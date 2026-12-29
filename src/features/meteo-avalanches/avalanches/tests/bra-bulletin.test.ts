@@ -4,7 +4,7 @@ import { parseBra, type Bra } from "@/features/meteo-avalanches/avalanches/logiq
 import { braAsBulletin, braLevelForDay, braSource } from "@/features/meteo-avalanches/avalanches/logique/bra-bulletin";
 import { crossTrack } from "@/features/meteo-avalanches/avalanches/logique/crossing";
 import { bulletinState, type Ring } from "@/features/meteo-avalanches/avalanches/logique/common";
-import { observeFrenchLevel } from "@/features/alertes/donnees/follow-observe";
+import { observeFrench } from "@/features/alertes/donnees/follow-observe";
 import { loadFrenchSource } from "@/features/meteo-avalanches/avalanches/donnees/bra-crossing";
 import type { BraAnswer } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
 
@@ -103,11 +103,14 @@ describe("loadFrenchSource (clé Météo-France absente ou panne)", () => {
   });
 });
 
-describe("observeFrenchLevel", () => {
-  it("rend le niveau du jour, ou rien quand le bulletin manque", async () => {
-    expect(await observeFrenchLevel(8, "2026-12-10", answerOf({ status: "ok", bulletin: bra, receivedAt: NOW }), NOW)).toMatchObject({ day: "2026-12-10", level: 3 });
-    expect(await observeFrenchLevel(8, "2026-12-10", answerOf({ status: "failed" }), NOW)).toBeNull();
-    expect(await observeFrenchLevel(8, "2026-12-10", answerOf({ status: "none" }), NOW)).toBeNull();
-    expect(await observeFrenchLevel(8, "", answerOf({ status: "ok", bulletin: bra, receivedAt: NOW }), NOW)).toBeNull();
+describe("observeFrench", () => {
+  it("rend le niveau du jour et les champs du bulletin ; rien à comparer quand la source manque", async () => {
+    const answered = answerOf({ status: "ok", bulletin: bra, receivedAt: NOW });
+    const found = await observeFrench(8, "2026-12-10", answered, NOW);
+    expect(found?.level).toMatchObject({ day: "2026-12-10", level: 3 });
+    expect(found?.digest).not.toBeNull();
+    expect((await observeFrench(8, "", answered, NOW))?.level).toBeNull();
+    expect(await observeFrench(8, "2026-12-10", answerOf({ status: "failed" }), NOW)).toBeNull();
+    expect(await observeFrench(8, "2026-12-10", answerOf({ status: "none" }), NOW)).toEqual({ digest: null, level: null });
   });
 });

@@ -1,5 +1,6 @@
+import { EMPTY_DETAILS } from "@/features/preparation-sorties/logique/sortie/details";
 import { describe, expect, it } from "vitest";
-import { describeChecks, describeProgress, keepChecks, PIECES, readChecks, setState, type Checks } from "@/features/preparation-sorties/logique/sortie/party-check";
+import { describeChecks, describeProgress, keepChecks, removePerson, PIECES, readChecks, setState, type Checks } from "@/features/preparation-sorties/logique/sortie/party-check";
 
 const checks: Checks = { Sam: { dva: "declare", sonde: "non-fait" } };
 
@@ -41,5 +42,13 @@ describe("déclarations par participant", () => {
     expect(describeProgress(checks.Sam)).toBe("2 sur 3 renseignés");
     expect(describeProgress({ dva: "non-fait" })).toBe("1 sur 3 renseigné");
     expect(describeProgress({ dva: "declare", pelle: "declare", sonde: "declare" })).not.toMatch(/prêt|sûr|complet|ok/i);
+  });
+});
+
+describe("retirer une personne", () => {
+  const details = { ...EMPTY_DETAILS, participants: ["Sam", "Alix"], checks: { Sam: { dva: "declare" as const }, Alix: { pelle: "non-fait" as const } } };
+
+  it("retire aussi ce qu'elle avait déclaré, et garde le reste", () => {
+    expect(removePerson(details, "Sam")).toEqual({ ...details, participants: ["Alix"], checks: { Alix: { pelle: "non-fait" } } });
   });
 });

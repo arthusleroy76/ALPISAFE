@@ -48,6 +48,8 @@ export type Providers = {
   hydroAt: { enabled: boolean; url: string };
   /** Vigilance crues (Vigicrues), fichier national lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   vigicrues: { enabled: boolean; url: string };
+  /** Vigilances de Météo-France redistribuées par MeteoAlarm, lues par le serveur d'AlpiSafe : aucune position ne lui est envoyée. */
+  meteoalarm: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   euregio: { enabled: boolean; url: string };
   /** Avalanches signalées aux services de l'Euregio et de Carinthie, relayées par le serveur : seule la région lui est envoyée. */
@@ -171,6 +173,7 @@ const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_LINDAS = "https://lindas.admin.ch/query";
 const DEFAULT_PEGEL_AT = "https://gis.lfrz.gv.at/api/geodata/i000501/ogc/features/v1";
 const DEFAULT_VIGICRUES = "https://www.vigicrues.gouv.fr/services/InfoVigiCru.geojson";
+const DEFAULT_METEOALARM = "https://feeds.meteoalarm.org";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
 const DEFAULT_AINEVA_BULLETIN = "https://bollettini.aineva.it/albina_files/latest";
@@ -289,6 +292,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     hydroCh: service(env.NEXT_PUBLIC_LINDAS_URL || DEFAULT_LINDAS),
     hydroAt: service(env.NEXT_PUBLIC_PEGEL_AT_URL || DEFAULT_PEGEL_AT),
     vigicrues: service(env.NEXT_PUBLIC_VIGICRUES_URL || DEFAULT_VIGICRUES),
+    meteoalarm: service(env.NEXT_PUBLIC_METEOALARM_URL || DEFAULT_METEOALARM),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     incidents: service(env.NEXT_PUBLIC_INCIDENTS_URL || DEFAULT_INCIDENTS),
     aineva: service(env.NEXT_PUBLIC_AINEVA_BULLETIN_URL || DEFAULT_AINEVA_BULLETIN),
@@ -360,6 +364,8 @@ export const providers = createProviders({
   NEXT_PUBLIC_REFUGES_LANGUES: process.env.NEXT_PUBLIC_REFUGES_LANGUES,
   NEXT_PUBLIC_REFUGES_GARDIENS: process.env.NEXT_PUBLIC_REFUGES_GARDIENS,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
+  NEXT_PUBLIC_SLF_SNOW_URL: process.env.NEXT_PUBLIC_SLF_SNOW_URL,
+  NEXT_PUBLIC_MF_NIVO_URL: process.env.NEXT_PUBLIC_MF_NIVO_URL,
   NEXT_PUBLIC_METEOSWISS_SMN_URL: process.env.NEXT_PUBLIC_METEOSWISS_SMN_URL,
   NEXT_PUBLIC_TYROL_STATIONS_URL: process.env.NEXT_PUBLIC_TYROL_STATIONS_URL,
   NEXT_PUBLIC_GEOSPHERE_URL: process.env.NEXT_PUBLIC_GEOSPHERE_URL,
@@ -370,6 +376,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_LINDAS_URL: process.env.NEXT_PUBLIC_LINDAS_URL,
   NEXT_PUBLIC_PEGEL_AT_URL: process.env.NEXT_PUBLIC_PEGEL_AT_URL,
   NEXT_PUBLIC_VIGICRUES_URL: process.env.NEXT_PUBLIC_VIGICRUES_URL,
+  NEXT_PUBLIC_METEOALARM_URL: process.env.NEXT_PUBLIC_METEOALARM_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
   NEXT_PUBLIC_INCIDENTS_URL: process.env.NEXT_PUBLIC_INCIDENTS_URL,
   NEXT_PUBLIC_AINEVA_BULLETIN_URL: process.env.NEXT_PUBLIC_AINEVA_BULLETIN_URL,
@@ -382,6 +389,9 @@ export const providers = createProviders({
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
   NEXT_PUBLIC_SWISS_ROUTES_URL: process.env.NEXT_PUBLIC_SWISS_ROUTES_URL,
+  NEXT_PUBLIC_PACA_ROUTES_URL: process.env.NEXT_PUBLIC_PACA_ROUTES_URL,
+  NEXT_PUBLIC_HG_ROUTES_URL: process.env.NEXT_PUBLIC_HG_ROUTES_URL,
+  NEXT_PUBLIC_NAVARRE_ROUTES_URL: process.env.NEXT_PUBLIC_NAVARRE_ROUTES_URL,
   NEXT_PUBLIC_DWD_WMS_URL: process.env.NEXT_PUBLIC_DWD_WMS_URL,
   NEXT_PUBLIC_RAINVIEWER_URL: process.env.NEXT_PUBLIC_RAINVIEWER_URL,
   NEXT_PUBLIC_EUMETVIEW_WMS_URL: process.env.NEXT_PUBLIC_EUMETVIEW_WMS_URL,
@@ -389,6 +399,8 @@ export const providers = createProviders({
   NEXT_PUBLIC_ACCOUNTS_ENABLED: process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED,
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  NEXT_PUBLIC_SWISS_ZONES_URL: process.env.NEXT_PUBLIC_SWISS_ZONES_URL,
+  NEXT_PUBLIC_APICARTO_URL: process.env.NEXT_PUBLIC_APICARTO_URL,
   NEXT_PUBLIC_FR_ZONES_WFS_URL: process.env.NEXT_PUBLIC_FR_ZONES_WFS_URL,
   NEXT_PUBLIC_VORARLBERG_ZONES_URL: process.env.NEXT_PUBLIC_VORARLBERG_ZONES_URL,
   NEXT_PUBLIC_BOLZANO_ZONES_URL: process.env.NEXT_PUBLIC_BOLZANO_ZONES_URL,

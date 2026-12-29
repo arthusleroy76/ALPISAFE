@@ -239,7 +239,7 @@ test("Itinéraire : horaire, passages, puis demi-tour avant les refuges et la va
   await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Itinéraire");
   const order = (await titles(page)).filter((title) => title !== "À renseigner ici" && !title.startsWith("Synthèse de la sortie"));
-  expect(order).toEqual(["Horaire estimé", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
+  expect(order).toEqual(["Horaire estimé", "Jour et nuit", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
 });
 
 test("Équipe et Fiche : carte masquée, deux colonnes ; carte rouverte à côté, une colonne dans le panneau de travail", async ({ page }) => {

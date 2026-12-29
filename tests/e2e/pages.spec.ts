@@ -8,6 +8,8 @@ const PAGES = [
   { path: "/fr/meteo", title: "Météo en montagne : prévision d’un lieu · AlpiSafe", heading: "Météo en montagne" },
   { path: "/fr/meteo/avalanche", title: "Bulletins d’avalanche officiels d’un lieu · AlpiSafe", heading: "Bulletins d’avalanche" },
   { path: "/fr/meteo/retours", title: "Retours de sorties en montagne : où les lire · AlpiSafe", heading: "Retours de sorties" },
+  { path: "/fr/meteo/webcams", title: "Webcams de montagne autour d’un lieu · AlpiSafe", heading: "Webcams de montagne" },
+  { path: "/fr/meteo/cartes", title: "Radar de pluie et cartes météo en montagne · AlpiSafe", heading: "Cartes météo" },
   { path: "/fr/sources", title: "Sources et données de la carte · AlpiSafe", heading: "Sources et données" },
   { path: "/fr/securite", title: "Sécurité, limites et confidentialité · AlpiSafe", heading: "Sécurité et limites" },
   { path: "/fr/refuges", title: "Refuges et abris des Alpes et des Pyrénées · AlpiSafe", heading: "Refuges & Abris" },

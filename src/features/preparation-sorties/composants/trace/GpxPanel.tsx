@@ -1,23 +1,27 @@
 "use client";
 
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
+import { deferred } from "@/ui/composants/deferred";
 import { Fold } from "@/ui/composants/Fold";
 import { More } from "@/ui/composants/More";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, routeWarning, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
-import { formatDistance, formatElevation } from "@/shared/trace/format";
+import { formatElevation } from "@/shared/trace/format";
 import type { ProfileSample } from "@/shared/trace/profile";
 import type { TrackStats } from "@/shared/trace/stats";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { providers } from "@/shared/providers";
 import { ElevationProfile } from "./ElevationProfile";
+import { TrackNotes, TrackNumbers } from "./TrackFigures";
 
 const t = fr.routes;
 const t2 = frExplorateur.traceStart;
+const reliefBlock = deferred(() => import("./ReliefCompare"));
 
 /**
  * D'où vient un tracé d'itinéraire en ligne : l'avertissement, toujours là et jamais refermable,
@@ -71,6 +75,10 @@ type Props = {
   elevated?: boolean;
   /** Altitudes lues sur le relief au chargement d'un itinéraire en ligne : seule la pastille le dit. */
   reliefAltitudes?: boolean;
+  /** Reçoit le GPX avec les altitudes choisies après comparaison ; absent sans relief. */
+  onAltitudes?: (text: string) => void;
+  /** GPX de la variante : il compte dans la taille de la sortie. */
+  variantText?: string;
   /** Section des itinéraires en ligne, dans « Changer » avec une trace. */
   routes?: ReactNode;
   /** Croisement avec le bulletin d'avalanche, chargé à la demande. */
@@ -80,7 +88,14 @@ type Props = {
   onToggle: (key: string) => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onConditions, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes, bulletin, isOpen, onToggle }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onConditions, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, onAltitudes, variantText, routes, bulletin, isOpen, onToggle }: Props) {
+  // La comparaison reste ouverte quand on change d'altitudes, pas quand on change de tracé.
+  const traceKey = track && `${track.fileName} ${track.stats.pointCount} ${track.stats.distanceM}`;
+  const [comparing, setComparing] = useState<string | null>(null);
+  const reliefCode = reliefBlock.use(!!traceKey && comparing === traceKey);
+  const usesRelief = elevated || reliefAltitudes || track?.gpx.altitudes === "relief";
+  // Un tracé fait ici, ou déjà lu sur le relief, n'a pas d'autre altitude à lui opposer.
+  const comparable = !!onAltitudes && (track?.gpx.altitudes === "relief" || !(elevated || reliefAltitudes || onResume || onElevate));
   const fileInput = (
     <input
       type="file" accept=".gpx,application/gpx+xml" className="sr-only" disabled={busy}
@@ -92,7 +107,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
     />
   );
 
-  const source = elevated || reliefAltitudes ? "du relief" : "du fichier";
+  const source = usesRelief ? "du relief" : "du fichier";
   /** « Raideur et altitudes » : les altitudes en une ligne, puis la légende et le tableau du profil. */
   const detail = (content: ReactNode) => track && (
     <Fold title={t2.detail} open={isOpen("detail")} onToggle={() => onToggle("detail")}>
@@ -149,29 +164,22 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           </div>
           {track.demo ? <p className="notice notice-warn">{frAtelier.demoNotice}</p> : <p role="status" className="notice">{elevated ? frExplorateur.draw.elevated : onResume ? frExplorateur.draw.done : frExplorateur.imported}</p>}
           {track.gpx.origin && <RouteOriginNotice origin={track.gpx.origin} />}
-          <dl className="stats">
-            <div><dt>Distance <small className="pill">calculée</small></dt><dd data-testid="stat-distance">{formatDistance(track.stats.distanceM)}</dd></div>
-            <div><dt>Montée <small className="pill">calculée</small></dt><dd data-testid="stat-ascent">{track.stats.ascentM === null ? "Inconnue" : `+ ${formatElevation(track.stats.ascentM)}`}</dd></div>
-            <div><dt>Descente <small className="pill">calculée</small></dt><dd data-testid="stat-descent">{track.stats.descentM === null ? "Inconnue" : `− ${formatElevation(track.stats.descentM)}`}</dd></div>
-            <div><dt>Point haut <small className="pill">{source}</small></dt><dd data-testid="stat-high">{track.stats.maxEleM === null ? "Inconnu" : formatElevation(track.stats.maxEleM)}</dd></div>
-          </dl>
+          <TrackNumbers stats={track.stats} source={source} />
           {track.stats.elevation !== "absent"
-            ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={elevated || reliefAltitudes} detail={detail} />
+            ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={usesRelief} detail={detail} />
             : detail(null)}
+          {/* Hors du pli : le profil qui apparaît ou disparaît le reconstruit, et le clavier perdrait le choix. */}
+          {comparable && isOpen("detail") && (
+            <div className="stack">
+              <button type="button" className="button" aria-expanded={comparing === traceKey} onClick={() => setComparing(comparing === traceKey ? null : traceKey)}>{frExplorateur.compareRelief}</button>
+              {comparing === traceKey && reliefCode.status}
+              {reliefCode.module && <reliefCode.module.ReliefCompare key={traceKey} gpx={track.gpx} stats={track.stats} text={track.text} variantText={variantText} onApply={onAltitudes} />}
+            </div>
+          )}
           {bulletin && (
             <Fold title={frAvalanche.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}
-          <p className="hint">
-            {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}.
-            {" "}<More label="Calcul du dénivelé">Le dénivelé compte les variations d’au moins {track.stats.ascentThresholdM} m.</More>
-          </p>
-          {track.gpx.warnings.length > 0 && (
-            <ul className="warnings" aria-label="À savoir sur ce fichier">
-              {track.gpx.warnings.map((warning) => (
-                <li key={warning.code}>{frAtelier.gpxWarnings[warning.code]}{warning.count ? ` (${warning.count})` : ""}</li>
-              ))}
-            </ul>
-          )}
+          <TrackNotes gpx={track.gpx} stats={track.stats} />
           {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
           {onElevate && (
             <>
@@ -194,13 +202,14 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
 
 /** Bas de « Sortie » : l'accès aux lieux et couches ; sans trace, aussi la trace fictive et ce qui part. */
 export function TraceFooter({ busy, onDemo, onPlaces }: { busy: boolean; onDemo?: () => void; onPlaces: () => void }) {
+  const [privacy, privacyMore] = frExplorateur.privacy(providers.accounts.enabled);
   return (
     <div className="stack">
       <div className="row">
         {onDemo && <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>}
         <button type="button" className="button button-quiet explore-link" onClick={onPlaces}>{frExplorateur.explore.openLong}</button>
       </div>
-      {onDemo && <p className="hint">{frExplorateur.privacy} <More label="Ce qui part, et ce qui reste">{frExplorateur.privacyMore}</More></p>}
+      {onDemo && <p className="hint">{privacy} <More label="Ce qui part, et ce qui reste">{privacyMore}</More></p>}
     </div>
   );
 }

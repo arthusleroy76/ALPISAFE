@@ -29,6 +29,7 @@ export const frClosures = {
 };
 
 export const frTraces = {
+  multiPitchOnly: "Escalade : seules les voies que camptocamp classe « plusieurs longueurs » sont gardées. Les falaises d’une longueur n’apparaissent pas ici.",
   /** Remplace `fr.routes.lead` quand La Suisse à pied est branchée : tout ne vient pas de contributeurs. */
   lead: "Écrits par des contributeurs ou publiés par leur source, non vérifiés par AlpiSafe.",
   adviceTitle: "Recommandations du parc",

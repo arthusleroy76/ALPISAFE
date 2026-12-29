@@ -4,10 +4,11 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { More } from "@/ui/composants/More";
 import { AINEVA_REGION_IDS, AINEVA_REGIONS, isAinevaRegion, OFFICIAL_AINEVA, OFFICIAL_ARAN, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
-import { EAWS_MEMBERS, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/coverage";
+import { EAWS_MEMBERS, hasNoFrenchBulletin, MOUNTAIN_SAFETY_BULLETIN, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/coverage";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { italyAranTexts } from "@/shared/i18n/fr-avalanche-italie";
+import { useEarlyChoice } from "@/shared/hooks/useEarlyChoice";
 import { providers } from "@/shared/providers";
 import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
@@ -50,6 +51,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
   titleClass?: string;
 }) {
   const [chosen, setChosen] = useState<Choice | null>(null);
+  const list = useEarlyChoice();
   const { coverage, search } = useCoverage(point);
   const italyAran = useItalyAranBulletins();
   const enabled: Record<BulletinSource, boolean> = {
@@ -70,7 +72,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       <div className="field">
         <label>
           <span>{texts.sourceLabel}</span>
-          <select value={chosen ?? ""} onChange={(event) => setChosen((event.target.value || null) as Choice | null)}>
+          <select ref={list} value={chosen ?? ""} onChange={(event) => setChosen((event.target.value || null) as Choice | null)}>
             <option value="">{proposed ? texts.auto(nameOf(proposed)) : texts.autoNone}</option>
             {sources.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
           </select>
@@ -88,8 +90,18 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       )}
       {uncovered && (
         <div className="stack" data-testid="bulletin-uncovered">
-          <p role="status" className="notice notice-warn"><strong>{texts.uncovered(coverage?.area ?? null)}</strong> {texts.uncoveredHelp}</p>
-          <p><a href={EAWS_MEMBERS} rel="noopener">{texts.directory}</a></p>
+          {hasNoFrenchBulletin(coverage?.area) ? (
+            <>
+              <p role="status" className="notice notice-warn"><strong>{texts.uncovered(coverage!.area)}</strong> {texts.noFrenchBulletin}</p>
+              <p className="notice">{texts.snowSlides}</p>
+              <p><a href={MOUNTAIN_SAFETY_BULLETIN} rel="noopener">{texts.mountainSafety}</a></p>
+            </>
+          ) : (
+            <>
+              <p role="status" className="notice notice-warn"><strong>{texts.uncovered(coverage?.area ?? null)}</strong> {texts.uncoveredHelp}</p>
+              <p><a href={EAWS_MEMBERS} rel="noopener">{texts.directory}</a></p>
+            </>
+          )}
         </div>
       )}
       {current === "slf" && point && <AvalancheSection avalanche={slf} point={point} source={readLabel ? { ...SLF_SOURCE, button: readLabel } : SLF_SOURCE} />}

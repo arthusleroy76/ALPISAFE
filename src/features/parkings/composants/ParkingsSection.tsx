@@ -8,6 +8,7 @@ import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast
 import { formatDistance } from "@/shared/trace/format";
 import { haversineM } from "@/shared/trace/stats";
 import { frParkings as t, type Origin } from "@/shared/i18n/fr-parkings";
+import type { Stop } from "@/features/parkings/logique/stops";
 import type { Parkings } from "./useParkings";
 import { StopsSection } from "./StopsSection";
 
@@ -67,12 +68,14 @@ type Props = {
   outingDate: string;
   /** Présent quand un repère de parking est posé sur la carte. */
   onUnmark?: () => void;
+  /** Sans lui, les arrêts ne proposent pas de repère. */
+  onShowStop?: (stop: Stop) => void;
 };
 
-export default function ParkingsSection({ parkings, origin, point, outingDate, onShow, onUnmark }: Props) {
+export default function ParkingsSection({ parkings, origin, point, outingDate, onShow, onUnmark, onShowStop }: Props) {
   const { search, find } = parkings;
-  // Une réponse sur le départ d'une autre trace ne vaut plus ; autour du centre, elle reste.
-  const stale = origin === "start" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
+  // Une réponse sur un autre point de départ ne vaut plus ; autour du centre, elle reste.
+  const stale = origin !== "center" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
   const shown = stale ? { step: "idle" as const } : search;
   const startEle = "ele" in point ? point.ele : null;
   const movedM = origin === "center" && shown.step === "found" ? haversineM({ lat: shown.from.lat, lon: shown.from.lng }, { lat: point.lat, lon: point.lng }) : 0;
@@ -102,7 +105,7 @@ export default function ParkingsSection({ parkings, origin, point, outingDate, o
       <ul className="limits" aria-label={t.limitsTitle}>
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>
-      <StopsSection stops={parkings.stops} origin={origin} point={point} outingDate={outingDate} />
+      <StopsSection stops={parkings.stops} origin={origin} point={point} outingDate={outingDate} onShow={onShowStop} />
       <p className="hint">{t.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>.</p>
     </>
   );

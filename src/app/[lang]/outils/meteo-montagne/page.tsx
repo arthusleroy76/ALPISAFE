@@ -4,11 +4,12 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
-import { panelHref } from "@/features/carte/logique/panel-tab";
 import { COMPARE_MODELS } from "@/features/meteo-avalanches/meteo/logique/compare";
+import { availableWeatherLayers } from "@/features/meteo-avalanches/meteo/logique/layer-state";
 import { WEATHER_LIMITS } from "@/features/meteo-avalanches/meteo/logique/layers";
 import { fr } from "@/shared/i18n/fr";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { meteoTexts } from "@/shared/i18n/fr-meteo";
 import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
@@ -50,9 +51,9 @@ export default function OutilMeteoPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
-          {mapLayers.length > 0 && (
+          {availableWeatherLayers(providers).length > 0 && (
             <>
-              <p>{t.coucheIntro} <Link href={panelHref("meteo")}>{t.coucheLink}</Link></p>
+              <p>{t.coucheIntro} <Link href={meteoTexts.pages.cartes.path}>{t.coucheLink}</Link></p>
               <ul>
                 {mapLayers.map((item) => (
                   <li key={item}>{item}</li>
@@ -101,7 +102,7 @@ export default function OutilMeteoPage() {
           <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
           <ul>
             <li>{fr.weather.sent}</li>
-            <li>{frExplorateur.privacy} {frExplorateur.privacyMore}</li>
+            <li>{frExplorateur.privacy(providers.accounts.enabled).join(" ")}</li>
           </ul>
         </section>
         <section aria-labelledby="sources">

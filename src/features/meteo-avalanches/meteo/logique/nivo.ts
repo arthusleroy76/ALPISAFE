@@ -3,6 +3,7 @@
  * Le degré de danger estimé par l'observateur (`aval_risque`) n'est pas lu : il se confondrait avec le bulletin officiel.
  * Champs et unités : descriptif de Météo-France du 22/04/2026, voir `docs/superpowers/specs/2026-12-24-mesures-neige-stations-design.md`.
  */
+import { dailyDepths, HISTORY_DAYS, type DayDepth } from "./depth-history";
 import { number, record, type Point } from "./forecast";
 import { distanceKm, KMH_PER_MS, SNOW_FAR_KM, SNOW_MAX_KM } from "./snow";
 
@@ -14,6 +15,8 @@ export type Post = {
   /** cm. */
   depth: number | null;
   fresh: number | null;
+  /** Une hauteur par jour : postes français seulement. */
+  history?: DayDepth[];
   /** °C, km/h, degrés : postes français seulement. */
   air?: number | null;
   windKmh?: number | null;
@@ -42,13 +45,22 @@ const height = (metres: number | null) => (metres === null || metres < 0 ? null 
 const celsius = (kelvin: number | null) => (kelvin === null ? null : Math.round((kelvin - KELVIN) * 10) / 10);
 const code = (read: number | null) => (read === null || !Number.isInteger(read) || read < 0 || read > 9 ? null : read);
 
-/** Le dernier relevé de chaque poste du fichier ; `null` quand le fichier n'a pas la forme attendue. */
-export function parseNivo(csv: string): Post[] | null {
-  const [header, ...lines] = csv.split(/\r?\n/);
-  const names = header.split(";");
-  if (!COLUMNS.every((column) => names.includes(column))) return null;
+/**
+ * Le dernier relevé de chaque poste, à partir d'un ou plusieurs fichiers annuels ; `null` quand aucun n'a la forme attendue.
+ * L'historique se construit sur les hauteurs de tous les fichiers réunis, des sept jours avant `now`.
+ */
+export function parseNivo(csv: string | string[], now = Date.now()): Post[] | null {
+  const files = [csv].flat().flatMap((file) => {
+    const [header, ...lines] = file.split(/\r?\n/);
+    const names = header.split(";");
+    return COLUMNS.every((column) => names.includes(column)) ? [{ names, lines }] : [];
+  });
+  if (files.length === 0) return null;
   const latest = new Map<string, Post>();
-  for (const line of lines) {
+  const depths = new Map<string, DayDepth[]>();
+  const oldest = now / 1000 - HISTORY_DAYS * 86_400;
+  const rows = files.flatMap(({ names, lines }) => lines.map((line) => ({ names, line })));
+  for (const { names, line } of rows) {
     const cells = line.split(";");
     const cell = (column: string) => cells[names.indexOf(column)];
     const id = cell("geo_id_wmo");
@@ -57,12 +69,14 @@ export function parseNivo(csv: string): Post[] | null {
     const lng = value(cell("lon"));
     const elevation = value(cell("Altitude"));
     if (!id || !Number.isFinite(stamp) || lat === null || lng === null || elevation === null) continue;
+    const depth = height(value(cell("ht_neige")));
+    if (depth !== null && stamp >= oldest) depths.set(id, [...(depths.get(id) ?? []), { at: stamp, depth }]);
     if (stamp <= (latest.get(id)?.measuredAt ?? -Infinity)) continue;
     const wind = value(cell("ff"));
     const kind = code(value(cell("aval_genre")));
     latest.set(id, {
       code: id, label: cell("name"), lat, lng, elevation, measuredAt: stamp,
-      depth: height(value(cell("ht_neige"))),
+      depth,
       fresh: height(value(cell("ssfrai"))),
       air: celsius(value(cell("t"))),
       windKmh: wind === null ? null : Math.round(wind * KMH_PER_MS * 10) / 10,
@@ -73,7 +87,10 @@ export function parseNivo(csv: string): Post[] | null {
       avalanche: kind === null ? null : { kind, altitude: code(value(cell("aval_depart"))), aspect: code(value(cell("aval_expo"))) },
     });
   }
-  return [...latest.values()];
+  return [...latest.values()].map((post) => {
+    const days = dailyDepths(depths.get(post.code) ?? [], "Europe/Paris");
+    return days.length > 1 ? { ...post, history: days } : post;
+  });
 }
 
 /** Sites de mesure à la main du SLF : hauteur et neige des 24 h, dernier relevé de chaque site. */

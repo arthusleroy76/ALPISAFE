@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { deferred } from "@/ui/composants/deferred";
 import { Fold } from "@/ui/composants/Fold";
@@ -90,8 +90,8 @@ import { useNow } from "@/shared/hooks/useNow";
 import { useWeather } from "@/features/meteo-avalanches/meteo/composants/useWeather";
 import { dayLabel, timeLabel, WeatherTimeBar } from "@/features/meteo-avalanches/meteo/composants/WeatherTimeBar";
 import { weatherNotices } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, GIBS_DEFAULT_FRAME, GIBS_SNOW_LAYER, gibsFrames, gibsTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
-import { fetchRainviewer, type RainviewerAnswer } from "@/features/meteo-avalanches/meteo/donnees/rainviewer";
+import type { WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
+import { useWeatherLayers } from "@/features/meteo-avalanches/meteo/composants/useWeatherLayers";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 import { bubblePanel } from "@/features/carte/logique/bubble-panel";
@@ -114,8 +114,6 @@ const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
-/** Les images satellite se renouvellent toutes les 30 min : un contrôle toutes les 10 min suffit. */
-const CLOUDS_REFRESH_MS = 10 * 60_000;
 /** Le parcours, dans l'ordre d'une préparation ; « Lieux et couches » n'en fait pas partie, il s'ouvre depuis la carte. */
 const RAIL: Array<{ id: RailId; label: string }> = [
   { id: "trace", label: "Sortie" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Conditions" }] : []),
@@ -185,12 +183,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [dataError, setDataError] = useState(false);
   /** Surcouches IGN dont des images ont échoué depuis leur dernier allumage. */
   const [overlayFailed, setOverlayFailed] = useState<Partial<Record<OverlayId, boolean>>>({});
-  // Météo animée : éteinte par défaut, une couche à la fois. Rien ne part vers le DWD ni RainViewer avant ce choix.
-  const [weatherLayerId, setWeatherLayerId] = useState<WeatherLayerId | "none">("none");
-  const [weatherFrame, setWeatherFrame] = useState(0);
-  const [weatherPlaying, setWeatherPlaying] = useState(false);
-  const [weatherImageFailed, setWeatherImageFailed] = useState(false);
-  const [radar, setRadar] = useState<RainviewerAnswer | null>(null);
+  const animated = useWeatherLayers();
   const [track, setTrack] = useState<LoadedTrack | null>(null);
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -385,8 +378,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const drawing = draft !== null && tab === "trace";
   const draftPoints = draft ?? NO_DRAFT;
 
-  // Météo animée : rien ne part vers le DWD ni RainViewer avant le choix d'une couche.
-  const weatherLayerDef = weatherLayerId === "none" ? null : weatherLayerById(weatherLayerId);
+  // Météo animée : rien ne part vers le DWD ni RainViewer avant le choix d'une couche (`useWeatherLayers`).
+  const weatherLayerDef = animated.def;
   // La barre de temps météo repousse les commandes de la carte vers le haut, sans les couvrir.
   const timeBar = !!weatherLayerDef && mapStatus !== "no-webgl";
   useEffect(() => {
@@ -413,76 +406,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     observer.observe(credit);
     return () => observer.disconnect();
   }, [mapStatus, compact]);
-  // Les images du DWD (24 h à venir), d'EUMETView (6 h passées) et de GIBS (6 jours) partent de l'heure du choix de la couche (jamais du rendu du serveur).
-  const [frameTimes, setFrameTimes] = useState<string[]>([]);
   const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
-    setWeatherLayerId(id);
-    const source = id === "none" ? null : weatherLayerById(id).source;
-    if (source === "dwd") setFrameTimes(dwdFrames(new Date()));
-    if (source === "eumetsat") setFrameTimes(eumetviewFrames(new Date()));
-    if (source === "gibs") setFrameTimes(gibsFrames(new Date()));
-    // Les nuages s'ouvrent sur l'image la plus récente, la neige sur la veille, les autres couches sur la première heure.
-    setWeatherFrame(source === "eumetsat" ? EUMETVIEW_FRAME_COUNT - 1 : source === "gibs" ? GIBS_DEFAULT_FRAME : 0);
-    setWeatherPlaying(false);
-    setWeatherImageFailed(false);
+    animated.choose(id);
     // Sur téléphone, la barre de temps n'a de place que panneau replié : il se replie au choix d'une couche.
     if (id !== "none") setSheet("peek");
   };
-  // Page laissée ouverte : les heures des nuages se recalculent toutes les 10 min et au retour sur l'onglet, jamais pendant la lecture.
-  const refreshClouds = useEffectEvent(() => {
-    if (weatherPlaying) return;
-    const next = eumetviewRefresh(frameTimes, weatherFrameIndex, new Date());
-    if (next.times === frameTimes) return;
-    setFrameTimes(next.times);
-    setWeatherFrame(next.index);
-  });
-  const cloudsActive = weatherLayerDef?.source === "eumetsat";
-  useEffect(() => {
-    if (!cloudsActive) return;
-    const timer = window.setInterval(() => refreshClouds(), CLOUDS_REFRESH_MS);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refreshClouds();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [cloudsActive]);
-  useEffect(() => {
-    if (weatherLayerId !== "radar" || radar) return;
-    let cancelled = false;
-    void fetchRainviewer().then((answer) => {
-      if (!cancelled) setRadar(answer);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [weatherLayerId, radar]);
-  const weatherTimes: number[] =
-    weatherLayerDef?.source === "dwd" || weatherLayerDef?.source === "eumetsat" || weatherLayerDef?.source === "gibs" ? frameTimes.map((iso) => new Date(iso).getTime())
-    : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" ? radar.frames.map((frame) => frame.time * 1000)
-    : [];
-  const weatherFrameIndex = Math.min(weatherFrame, Math.max(0, weatherTimes.length - 1));
-  const weatherTileUrl =
-    weatherLayerDef?.source === "dwd" ? dwdTileUrl(providers.dwdWms.url, weatherLayerDef.layer!, frameTimes[weatherFrameIndex])
-    : weatherLayerDef?.source === "eumetsat" && frameTimes[weatherFrameIndex] ? eumetviewTileUrl(providers.eumetview.url, frameTimes[weatherFrameIndex])
-    : weatherLayerDef?.source === "gibs" && frameTimes[weatherFrameIndex] ? gibsTileUrl(providers.gibs.url, GIBS_SNOW_LAYER, frameTimes[weatherFrameIndex])
-    : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" && radar.frames[weatherFrameIndex]
-      ? rainviewerTileUrl(radar.host, radar.frames[weatherFrameIndex].path)
-      : null;
-  const weatherLegendUrl = weatherLayerDef?.source === "dwd" ? dwdLegendUrl(providers.dwdWms.url, weatherLayerDef.layer!) : null;
-  const weatherLayer = useMemo(
-    () => (weatherLayerDef && weatherTileUrl
-      ? {
-        id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: weatherLayerDef.tileSize ?? 256, opacity: weatherLayerDef.opacity, paint: weatherLayerDef.paint,
-        maxzoom: weatherLayerDef.source === "rainviewer" ? RAINVIEWER_MAXZOOM : weatherLayerDef.maxzoom,
-        attribution: weatherLayerDef.source === "eumetsat" ? eumetviewAttributionText(frameTimes.at(-1)) : weatherLayerDef.attributionText,
-      }
-      : null),
-    [weatherLayerDef, weatherTileUrl, frameTimes],
-  );
-  useEffect(() => setWeatherImageFailed(false), [weatherTileUrl]);
+  const weatherLayer = animated.layer;
 
   const styleInput = useMemo(
     () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes, bulletinMatch, weatherLayer, live: { segments: live.segments, position: live.position } }),
@@ -622,8 +551,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   // Le point météo se choisit dans l'onglet Météo, ou dans l'étape Conditions de « Préparer » : nulle part ailleurs.
   const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));
-  const { timing, checkpoints, details } = outing;
-  const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details }) : null), [track, timing, checkpoints, details]);
+  const { timing, checkpoints, details, rating } = outing;
+  const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details, rating }) : null), [track, timing, checkpoints, details, rating]);
   const now = useNow();
   const notices = weatherNotices({ step: weather.step, shown: weather.shown, point: weather.point, now, outingDate: details.date, passage });
   const noticesShown = notices.length > 0 && (desktop ? size === "large" : sheet === "peek" && reading);
@@ -688,6 +617,13 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setElevating(false);
     if (result.status === "ok") loadDrawn(draftToGpx(resumable, result.elevated));
     else setElevateError(result.status === "incomplete" ? frExplorateur.draw.incomplete(result.missing) : result.status === "too-wide" ? frExplorateur.draw.tooWide : frExplorateur.draw.reliefOff);
+  };
+  /** Mêmes points, autres altitudes : la préparation en cours est gardée. */
+  const applyAltitudes = async (text: string) => {
+    const base = track;
+    if (!base) return;
+    const next = await readGpx(text, base.fileName, base.demo);
+    if (shownTrack.current === base) setTrack(next);
   };
   const showParking = (parking: Parking) => {
     setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom", kind: "parking", track });
@@ -928,9 +864,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const gpxPanel = onTrace && (track || !routes.open || gpxError) && (
     <GpxPanel
       key="gpx" isOpen={isOpen} onToggle={toggleFold}
-      onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onRecenter={recenter} onPrepare={() => openTab("sortie")}
+      onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} onAltitudes={providers.terrain.enabled ? (text) => void applyAltitudes(text) : undefined} variantText={outing.variant?.text} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onRecenter={recenter} onPrepare={() => openTab("sortie")}
       onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); toggleFold("change"); outing.clear(); }}
-      bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
+      bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount + track.gpx.altitudes} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
       onConditions={providers.weather.enabled ? () => openTab("meteo") : undefined}
       routes={<>{track && searchBlock}{routesSection}</>}
     />
@@ -966,9 +902,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   );
   const footer = onTrace && (track || !routes.open) && <TraceFooter key="footer" busy={busy} onDemo={track ? undefined : onDemo} onPlaces={() => openTab("explorer")} />;
 
-  const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0, photo: prefs.basemap === "photo" && (inSwitzerland ? providers.swissPhoto : providers.ignPhoto).enabled, swissPhoto: inSwitzerland });
+  const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: animated.id, pistes: ski.pistes.length > 0, photo: prefs.basemap === "photo" && (inSwitzerland ? providers.swissPhoto : providers.ignPhoto).enabled, swissPhoto: inSwitzerland });
   const weatherValidity = weatherLayerDef
-    ? `${weatherTimes[weatherFrameIndex] === undefined ? "heure inconnue" : weatherLayerDef.source === "gibs" ? dayLabel(weatherTimes[weatherFrameIndex]) : timeLabel(weatherTimes[weatherFrameIndex], weatherLayerDef.source === "eumetsat")} · ${frExplorateur.weatherLayers.nature[weatherLayerDef.nature]}`
+    ? `${animated.time === undefined ? "heure inconnue" : weatherLayerDef.source === "gibs" ? dayLabel(animated.time) : timeLabel(animated.time, weatherLayerDef.source === "eumetsat")} · ${frExplorateur.weatherLayers.nature[weatherLayerDef.nature]}`
     : null;
   /** Depuis la barre de temps, sur téléphone. */
   const changeLayer = () => {
@@ -1147,7 +1083,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 <div hidden={exploreView !== "couches"}>
                   <blocks.LayersPanel
                     layers={prefs.layers} shown={layersShown} ignActive={basemap.active !== "topo-alpes"} inSwitzerland={inSwitzerland} photoOn={prefs.basemap === "photo"} onPhoto={(on) => chooseBasemap(on ? "photo" : beforePhoto.current)} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
-                    weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
+                    weatherLayer={animated.id} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                     onRemovePistes={ski.clear}
                     observed={providers.incidents.enabled ? { on: observedOn, status: observedStatus, onChange: setObservedOn } : undefined}
                     carnet={{ on: carnetOn, onChange: setCarnetOn }}
@@ -1175,25 +1111,14 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             styleInput={styleInput} initialView={CARTE_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
             huts={mappedHuts} onHut={onHutMarker}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onOverlayError={(layer) => setOverlayFailed((failed) => ({ ...failed, [layer]: true }))}
-            onWeatherError={() => setWeatherImageFailed(true)} onTrackPoint={onTrackPoint}
+            onWeatherError={animated.onImageError} onTrackPoint={onTrackPoint}
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
         {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} noRoom={panelCovers || bubble === "carnet"} onBubble={(open) => takeBubble("observed", open)} />}
         {carnetOn && ready && <CarnetLayer api={api} noRoom={panelCovers || bubble === "observed"} onBubble={(open) => takeBubble("carnet", open)} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
-        {weatherLayerDef && mapStatus !== "no-webgl" && (
-          <WeatherTimeBar
-            layer={weatherLayerDef} times={weatherTimes} index={weatherFrameIndex} playing={weatherPlaying} imageFailed={weatherImageFailed}
-            serviceFailed={weatherLayerDef.source === "rainviewer" && radar?.status === "failed"} legend={weatherLegendUrl}
-            onIndex={setWeatherFrame} onChangeLayer={changeLayer}
-            onTogglePlay={() => {
-              // Depuis la dernière image, « Lecture » repart du début.
-              if (!weatherPlaying && weatherFrameIndex >= weatherTimes.length - 1) setWeatherFrame(0);
-              setWeatherPlaying((now) => !now);
-            }}
-          />
-        )}
+        {animated.bar && mapStatus !== "no-webgl" && <WeatherTimeBar {...animated.bar} onChangeLayer={changeLayer} />}
         {drawing && mapStatus !== "no-webgl" && (
           // La croix marque le centre de la partie visible : c'est là qu'« Ajouter le centre » pose un point.
           <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />
@@ -1237,7 +1162,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {slopes && (
             <p className="banner" data-testid="slopes-notice">
               {frExplorateur.slopes[slopes]}
-              {slopes === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>Recharger les pentes</button>}
+              {slopes === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>{frExplorateur.slopes.reload}</button>}
             </p>
           )}
           {ignOverlays.map(({ id, source, text, notice }) => notice && (
@@ -1254,7 +1179,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             <SlopesKey computed={computedSlopesOn && mapView.zoom >= COMPUTED_SLOPES_MIN_ZOOM} />
           )}
           {computedSlopesOn && mapStatus !== "no-webgl" && mapView.zoom < COMPUTED_SLOPES_MIN_ZOOM && (
-            <p className="banner" data-testid="computed-slopes-notice">Pentes calculées : visibles à partir du zoom {COMPUTED_SLOPES_MIN_ZOOM}. Zoome pour les lire.</p>
+            <p className="banner" data-testid="computed-slopes-notice">{frExplorateur.slopes.computedZoom(COMPUTED_SLOPES_MIN_ZOOM)}</p>
           )}
           {aspectsOn && mapStatus !== "no-webgl" && (mapView.zoom >= ASPECT_MIN_ZOOM
             ? <AspectsKey />

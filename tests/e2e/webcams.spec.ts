@@ -55,3 +55,76 @@ test("liste vide ou panne : la page le dit, sans image de remplacement", async (
 test("le relais refuse un point hors des Alpes et des Pyrénées", async ({ request }) => {
   expect((await request.get("/api/webcams?lat=48.85&lng=2.35")).status()).toBe(400);
 });
+
+const relayed = (network: Network) => network.requests.filter((r) => r.url.includes("/api/webcams")).map((r) => Object.fromEntries(new URL(r.url).searchParams));
+const chooseMassif = (page: Page, name: string) => page.getByLabel("Ou un massif").selectOption({ label: name });
+const aroundMassif = (page: Page) => section(page).getByRole("button", { name: "Voir les webcams autour du centre du massif" });
+const changePlace = (page: Page) => page.getByRole("button", { name: "Changer de lieu" });
+const categories = (page: Page) => page.getByRole("navigation", { name: "Catégories météo" });
+
+test("« Aller à » mène à la page Météo des webcams ; rien ne part avant le clic", async ({ page, network }) => {
+  await page.goto("/fr/sources");
+  await page.getByRole("button", { name: "Aller à" }).click();
+  await page.getByRole("combobox").fill("webcam");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.getByRole("option", { name: "Webcams" }).click();
+  await expect(page).toHaveURL(/\/fr\/meteo\/webcams$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Webcams de montagne");
+  await expect(categories(page).getByRole("link", { name: "Webcams" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Choisis un lieu ou un massif.")).toBeVisible();
+
+  await chooseMassif(page, "Vanoise");
+  await expect(section(page).getByText("le centre approximatif du massif", { exact: false })).toBeVisible();
+  await page.waitForTimeout(600);
+  expect(asked(network)).toEqual([]);
+
+  await aroundMassif(page).click();
+  await expect(items(page)).toHaveCount(2);
+  await expect(items(page).nth(0)).toContainText("du centre du massif");
+  // Sur ordinateur, les webcams se rangent côte à côte.
+  const [left, right] = [await items(page).nth(0).boundingBox(), await items(page).nth(1).boundingBox()];
+  expect(right!.x).toBeGreaterThan(left!.x + left!.width);
+  await expect(items(page).nth(1)).toContainText("Image ancienne");
+  await expect(section(page).getByRole("status")).toContainText("autour du centre du massif Vanoise");
+  await expect(section(page)).not.toContainText("carte");
+  await expect(items(page).nth(0).getByRole("link", { name: /Webcam Fictive/ })).toHaveAttribute("href", "https://www.windy.com/webcams/1");
+  await expect(section(page).getByRole("link", { name: "add a webcam" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(relayed(network)).toHaveLength(1);
+
+  await changePlace(page).click();
+  await chooseMassif(page, "Mont-Blanc");
+  await expect(items(page)).toHaveCount(0);
+  await expect(section(page).getByRole("status")).toBeEmpty();
+  expect(relayed(network)).toHaveLength(1);
+  await aroundMassif(page).click();
+  await expect(items(page)).toHaveCount(2);
+  expect(relayed(network)[1]).not.toEqual(relayed(network)[0]);
+  expect(network.unexpected).toEqual([]);
+});
+
+test("page Météo : panne dite, et réponse tardive d’un ancien lieu jamais affichée", async ({ page, network }) => {
+  await page.goto("/fr/meteo/webcams");
+  await chooseMassif(page, "Vanoise");
+  network.down.add("webcams");
+  await aroundMassif(page).click();
+  await expect(section(page).getByRole("alert")).toContainText("indisponibles");
+  await expect(section(page).getByRole("img")).toHaveCount(0);
+  network.down.delete("webcams");
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route(/\/api\/webcams/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await aroundMassif(page).click();
+  await changePlace(page).click();
+  await chooseMassif(page, "Mont-Blanc");
+  const late = page.waitForResponse(/\/api\/webcams/);
+  answer();
+  await (await late).finished();
+  await page.waitForTimeout(300);
+  await expect(items(page)).toHaveCount(0);
+  await expect(section(page).getByRole("status")).toBeEmpty();
+});

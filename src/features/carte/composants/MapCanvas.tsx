@@ -31,9 +31,9 @@ export type MapApi = {
   pin: (position: [number, number], element: HTMLElement) => () => void;
 };
 
-export type OverlayId = "slopes" | "ignTraces" | "ignRelief" | "swissRoutes";
+export type OverlayId = "slopes" | "computedSlopes" | "ignTraces" | "ignRelief" | "swissRoutes";
 
-const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
+const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "slopes-computed": "computedSlopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
 
 export type MapStatus = "ready" | "no-webgl";
 export type MapView = { lng: number; lat: number; zoom: number; /** Partie visible [ouest, sud, est, nord], donnée par la carte. */ bounds?: [number, number, number, number] };
@@ -61,8 +61,16 @@ type Props = {
   onView: (view: MapView) => void;
   onTile: (service: "ign" | "photo" | "swiss-map" | "swiss-photo" | "terrain", ok: boolean) => void;
   onDataError: () => void;
+  /** Fichier de contours des glaciers d'une année qui ne se charge pas. */
+  onGlacierError?: (year: "1973" | "2023") => void;
+  /** Au doigt, un seul doigt fait défiler la page : pour une carte posée au milieu d'un texte. */
+  cooperativeGestures?: boolean;
   /** Image d'une surcouche IGN en échec (hors 404, silencieux hors couverture) : sans effet sur la santé des fonds. */
   onOverlayError: (layer: OverlayId) => void;
+  /** Source dont la page suit le chargement (les pentes de « Préparer »), ou `null`. */
+  watch?: string | null;
+  /** `true` tant que la source suivie a des images en route ; un échec compte comme une fin. */
+  onWatch?: (source: string, loading: boolean) => void;
   /** Image météo en échec pour l'heure affichée : sans effet sur la santé du fond. */
   onWeatherError: () => void;
   onTrackPoint: (position: { lng: number; lat: number }) => void;
@@ -75,7 +83,7 @@ type Props = {
   words?: MapWords;
 };
 
-export type MapWords = { title: string; sources: string; marker: (name: string) => string };
+export type MapWords = { title: string; sources: string; marker: (name: string) => string; gestures?: { windows: string; mac: string; mobile: string } };
 
 const FRENCH: MapWords = {
   title: "Carte des Alpes. Flèches pour se déplacer, plus et moins pour zoomer.",
@@ -161,6 +169,8 @@ export default function MapCanvas(props: Props) {
   });
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
+  const onGlacierError = useEffectEvent((year: "1973" | "2023", error: unknown) => (props.onGlacierError ? props.onGlacierError(year) : console.warn(error)));
+  const cooperative = useEffectEvent(() => props.cooperativeGestures ?? false);
   const onOverlayError = useEffectEvent(props.onOverlayError);
   const onWeatherError = useEffectEvent(props.onWeatherError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
@@ -178,7 +188,13 @@ export default function MapCanvas(props: Props) {
         ...initial(),
         maxPitch: 78,
         attributionControl: false,
+        cooperativeGestures: cooperative(),
         locale: {
+          ...(words().gestures && {
+            "CooperativeGesturesHandler.WindowsHelpText": words().gestures!.windows,
+            "CooperativeGesturesHandler.MacHelpText": words().gestures!.mac,
+            "CooperativeGesturesHandler.MobileHelpText": words().gestures!.mobile,
+          }),
           "AttributionControl.ToggleAttribution": words().sources,
           "Map.Title": words().title,
         },
@@ -227,6 +243,8 @@ export default function MapCanvas(props: Props) {
       else if (sourceId === "openmaptiles") onDataError();
       else if (sourceId && sourceId in OVERLAY_SOURCES) onOverlayError(OVERLAY_SOURCES[sourceId]);
       else if (sourceId === "weather") onWeatherError();
+      else if (sourceId === "glacier-outlines-1973") onGlacierError("1973", event.error);
+      else if (sourceId === "glacier-outlines-2023") onGlacierError("2023", event.error);
       else console.warn(event.error);
     });
     instance.on("sourcedata", (event) => {
@@ -276,6 +294,18 @@ export default function MapCanvas(props: Props) {
       instance.remove();
     };
   }, []);
+
+  const watch = props.watch ?? null;
+  const onWatch = useEffectEvent((source: string, loading: boolean) => props.onWatch?.(source, loading));
+  // Au dessin suivant : la source demandée est dans le style, avec ses images demandées.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !watch) return;
+    const check = () => onWatch(watch, !(instance.getSource(watch) && instance.isSourceLoaded(watch)));
+    instance.on("render", check);
+    instance.triggerRepaint();
+    return () => void instance.off("render", check);
+  }, [watch]);
 
   // Les sources : dépliées sur une grande carte, derrière un bouton sur une petite (les mêmes mentions, jamais retirées).
   const compactCredit = props.compactCredit ?? false;

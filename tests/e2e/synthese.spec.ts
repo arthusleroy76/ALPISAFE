@@ -70,6 +70,34 @@ test("rassembler les infos : chaque rubrique dit sa source, sa date, et ce qu'el
   expect(Object.fromEntries(new URL(forecasts[0].url).searchParams)).toMatchObject({ latitude: "45.0000", longitude: "6.0000" });
 });
 
+test("neige : les altitudes du bulletin à côté du départ, sans comparaison, et rien sans bulletin en cours", async ({ page, network }) => {
+  await openPrepare(page);
+  await synthesis(page).getByLabel("Massif pour le bulletin français").selectOption({ label: "Belledonne" });
+  await gather(page).click();
+  await expect(line(page, "avalanche")).toContainText("Degré 3 sur 5");
+  const snow = line(page, "snow");
+  await snow.getByRole("button", { name: "Neige" }).click();
+  // Le départ de la trace est en Oisans : le bulletin de Belledonne est dit tel, sans comparaison ni profil.
+  await expect(snow).toContainText("Ton départ est dans le massif Oisans : les valeurs ci-dessous sont celles du massif Belledonne.");
+  await expect(snow).not.toContainText("Ton départ est à");
+  await expect(snow.getByRole("img")).toHaveCount(0);
+  await snow.getByRole("button", { name: "Lire le bulletin du massif Oisans" }).click();
+  await expect(snow).toContainText(/Ton départ est à 1000 m\. Bulletin Oisans du .+ : altitude d’enneigement continu \d+ m en versant nord/);
+  // Le bouton a disparu : le clavier reste sur les valeurs qu'il vient de changer.
+  await expect(snow.getByRole("list")).toBeFocused();
+  await expect(snow).toContainText("Enneigement : situation du");
+  await expect(snow).toContainText("épaisseur moyenne hors piste");
+  await expect(snow).toContainText("Elles ne disent pas si l’on peut chausser");
+  await expect(snow.getByRole("img", { name: /^Profil de ta trace/ })).toBeVisible();
+  await expect(snow).not.toContainText(/à pied|portage/);
+  expect((await new AxeBuilder({ page }).include("[data-testid=synthesis-snow]").analyze()).violations).toEqual([]);
+
+  network.down.add("bra-none");
+  await gather(page).click();
+  await expect(snow).toContainText("Aucun bulletin en cours pour ce massif.");
+  await expect(snow.getByRole("img")).toHaveCount(0);
+});
+
 test("bulletin périmé : dit périmé, sans reprendre le niveau", async ({ page, network }) => {
   network.down.add("bra-expired");
   await openPrepare(page);
@@ -87,6 +115,61 @@ test("récits : un lien de recherche camptocamp, aucun récit recopié ni date i
   await expect(stories).toContainText("ne recopie aucun récit");
   await expect(stories).toContainText("Lien seulement");
 });
+
+test("récits : les commentaires de refuges.info près de la trace, lus à la demande, datés", async ({ page, network }) => {
+  await page.clock.setFixedTime(new Date("2026-12-28T12:00:00Z"));
+  await openPrepare(page);
+  const stories = line(page, "stories");
+  const button = stories.getByRole("button", { name: "Lire les commentaires de refuges.info" });
+  await expect(button).toBeVisible();
+  expect(network.requests.filter((r) => r.url.includes("refuges.info/api"))).toEqual([]);
+
+  await button.click();
+  await expect(stories.getByRole("heading", { name: "Derniers commentaires sur refuges.info à moins de 5 km de ta trace, à vol d’oiseau" })).toBeVisible();
+  await expect(stories).toContainText("Aucun commentaire daté sur refuges.info, à moins de 5 km de ta trace, depuis le 12 août 2026. Cela ne dit rien du terrain.");
+  await expect(stories).toContainText("Gîte Imaginaire : commentaire écrit le 12 août 2026 (il y a 138 jours) par Pseudo Inventé.");
+  await expect(stories).toContainText("à refaire un jour.");
+  await expect(stories.getByRole("link", { name: "Voir le message sur refuges.info (nouvel onglet)" }).first()).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/#C48086");
+  await expect(stories).toContainText("pas forcément celle de la visite");
+  await expect(stories).not.toContainText(/passage écrit|derniers passages/i);
+  await expect(button).toHaveCount(0);
+});
+
+test("récits : refuges.info en panne n'est pas « aucun commentaire », et le bouton reste", async ({ page, network }) => {
+  network.down.add("refuges-comments");
+  await openPrepare(page);
+  const stories = line(page, "stories");
+  const button = stories.getByRole("button", { name: "Lire les commentaires de refuges.info" });
+  await button.click();
+  await expect(stories.getByRole("alert")).toHaveText("refuges.info n’a pas répondu : les commentaires ne sont pas lus.");
+  await expect(stories).not.toContainText("Aucun commentaire");
+  await expect(button).toBeEnabled();
+});
+
+/** 61 points inventés au départ de la trace : un de plus que ce qui est lu. */
+for (const [what, comments, phrase] of [
+  ["aucun commentaire", {}, "Aucun commentaire sur refuges.info dans les 60 points lus."],
+  ["des commentaires anciens et une date illisible", {
+    0: { id_point: 1, id_commentaire: 1, date_commentaire: "2026-08-12 10:00:00+02", texte_commentaire: "Texte inventé.", auteur_commentaire: "" },
+    1: { id_point: 1, id_commentaire: 2, date_commentaire: "", texte_commentaire: "Autre texte inventé.", auteur_commentaire: "" },
+  }, "Aucun commentaire daté sur refuges.info, dans les 60 points lus, depuis le 12 août 2026. Cela ne dit rien du terrain."],
+] as const) {
+  test(`récits : tous les points ne sont pas lus, ${what} : la phrase ne parle que des points lus`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-28T12:00:00Z"));
+    await page.route("https://www.refuges.info/api/**", (route) => {
+      const points = Array.from({ length: 61 }, (_, i) => ({ geometry: { coordinates: [6, 45] }, properties: { id: i + 1, nom: `Point inventé ${i + 1}` } }));
+      const json = route.request().url().includes("/api/bbox") ? { features: points } : { ...comments, copyright: "Données inventées." };
+      return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json });
+    });
+    await openPrepare(page);
+    const stories = line(page, "stories");
+    await stories.getByRole("button", { name: "Lire les commentaires de refuges.info" }).click();
+    await expect(stories).toContainText(phrase);
+    await expect(stories).not.toContainText("à moins de 5 km de ta trace.");
+    await expect(stories).not.toContainText("à moins de 5 km de ta trace, depuis");
+    if (what !== "aucun commentaire") await expect(stories).toContainText("Point inventé 1 : commentaire (date illisible), auteur non indiqué.");
+  });
+}
 
 test("une recherche de webcams faite ailleurs ne s'affiche pas comme celle du départ de la trace", async ({ page }) => {
   await openPrepare(page);
@@ -146,7 +229,7 @@ test("débits et gel : repliés, rien ne part avant leurs boutons, puis le dépa
   await expect(page.getByTestId("hydro-list")).toContainText("Débit : 1,17 m³/s, mesure du");
   await expect(page.getByTestId("hydro-section")).toContainText("Une station en aval ne dit pas le débit dans le canyon");
   await offSnow(page).getByRole("button", { name: "Calculer le repère de gel" }).click();
-  await expect(page.getByTestId("frost-result")).toContainText("Altitude demandée : 1000 m ; le modèle a retenu 1010 m.");
+  await expect(page.getByTestId("frost-result")).toContainText("Température calculée à 1010 m, l’altitude de ton départ. Si la cascade est plus haute ou plus basse");
   await expect(page.getByTestId("frost-section")).toContainText("Il ne dit pas si la glace est formée, ni si elle tient");
 
   // Un lien ouvert dans le même onglet ferait perdre une préparation pas encore enregistrée.
@@ -325,7 +408,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 900 }, {
     await page.setViewportSize(size);
     await openPrepare(page);
     const items = toc(page).getByRole("button");
-    await expect(items).toHaveText([/^Météo/, /^Avalanche/, /^Refuges/, /^Webcams/, /^Récits/, /^Parkings/, /^Routes/, /^Zones/, /^Débits/, /^Inconnues/, /^À vérifier/]);
+    await expect(items).toHaveText([/^Météo/, /^Avalanche/, /^Refuges/, /^Webcams/, /^Récits/, /^Neige/, /^Parkings/, /^Routes/, /^Zones/, /^Débits/, /^Inconnues/, /^À vérifier/]);
     for (const item of await items.all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await toc(page).boundingBox())!.height).toBeLessThanOrEqual(260);
 

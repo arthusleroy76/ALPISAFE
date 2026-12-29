@@ -1,5 +1,4 @@
 import type { GpxWarningCode } from "@/shared/gpx/types";
-import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 
 /** Textes des blocs de l’atelier de sortie et de sa fiche, hors de `fr.ts` : ils ne chargent qu’avec les écrans qui les lisent. */
 export const frAtelier = {
@@ -18,17 +17,11 @@ export const frAtelier = {
   schedule: {
     noElevation: "Pas d’horaire estimé : ce fichier n’a pas d’altitude. La distance seule donnerait une durée trompeuse.",
     caution: "Estimation, pas une promesse : elle ne compte ni la technique, ni la neige, ni l’altitude, ni la fatigue, ni la taille du groupe. Garde de la marge.",
-    otherActivity: {
-      alpinisme: "Cet horaire suit une règle de randonnée : elle ne vaut pas pour l’alpinisme. Règle les vitesses sur les temps de ta source.",
-      ski: "Cet horaire suit une règle de randonnée : elle ne vaut pas pour le ski de randonnée. Règle les vitesses sur ton rythme à la montée et à la descente.",
-      escalade: "Cet horaire suit une règle de randonnée : elle ne vaut pas pour l’escalade, les longueurs n’y sont pas comptées.",
-      "via-ferrata": "Cet horaire suit une règle de randonnée : elle ne vaut pas pour la via ferrata. Reprends les temps de ta source.",
-    } satisfies Record<Exclude<ActivityId, "randonnee">, string>,
     partialElevation: "Altitude incomplète : la durée est probablement sous-estimée.",
     gap: "La coupure de la trace n’est pas comptée : ajoute le temps pour la franchir.",
     straightLines: "Route en lignes droites : la distance et la durée réelles sont probablement plus grandes.",
     severalDays: "Sur plusieurs jours, pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes. Les durées s’additionnent sur toute la trace.",
-    method: "Règle de randonnée tirée de la norme DIN 33466, reprise par le Club alpin allemand. Pour la montée, puis pour la descente, on prend le plus long du temps à plat et du temps vertical, plus la moitié de l’autre, et on additionne. AlpiSafe regroupe toutes les montées, puis toutes les descentes. Un replat compte avec la pente qui suit, ou avec la dernière en fin de trace : un long plateau peut demander plus de temps. Les pauses s’ajoutent, réparties au prorata de la marche. En ski, en alpinisme ou sur la neige, ajuste les vitesses à ton rythme.",
+    method: "Pour la montée, puis pour la descente, le Club alpin allemand (norme DIN 33466) prend le plus long du temps à plat et du temps vertical, plus la moitié de l’autre ; swisstopo additionne les deux. AlpiSafe regroupe toutes les montées, puis toutes les descentes. Un replat compte avec la pente qui suit, ou avec la dernière en fin de trace : un long plateau peut demander plus de temps. Les pauses s’ajoutent, réparties au prorata de la marche.",
   },
   rating: {
     pickActivity: "Choisis l’activité pour voir ses échelles.",
@@ -83,6 +76,8 @@ export const frAtelier = {
     season: "Saison du rappel",
     noActivity: "Base commune seulement",
     fromSortie: "Choisies d’après ta sortie, tu peux les changer.",
+    seasonFromDate: "Saison d’après la date de ta sortie.",
+    activityUnknown: "Activité non connue : choisis-la pour voir ses lignes.",
     noDate: "Sans date de sortie, la saison affichée est celle d’aujourd’hui : change-la si besoin.",
     count: (done: number, total: number) => `${done} sur ${total} ${done > 1 ? "cochées" : "cochée"} sur cet appareil.`,
     add: "Ajouter à ma checklist",
@@ -141,6 +136,7 @@ export const frAtelier = {
   turnaround: {
     late: "L’horaire estimé atteint ou dépasse ta limite à ce point : pars plus tôt, raccourcis, ou prévois de faire demi-tour avant.",
     beforeStart: "Ta limite tombe avant l’heure de départ : vérifie les deux heures.",
+    longest: "Même la durée la plus longue est une estimation. L’heure limite reste la tienne.",
   },
   outingHeader: {
     label: "Ta préparation",

@@ -12,7 +12,7 @@
 .prep .row { align-items: center; }
 .prep .field :is(input, select, textarea) { border-radius: var(--prep-r-s); background: var(--prep-field); }
 /* Dans une nappe, les champs prennent le ton du bloc : ils ressortent des deux côtés. */
-:is(.prep-bulletin, .prep-note-form, .prep-kit, .prep-spread, .prep-reading, .prep-around) { --prep-field: var(--as-surface); }
+:is(.prep-bulletin, .prep-note-form, .prep-kit, .prep-nearby, .prep-spread, .prep-reading, .prep-around) { --prep-field: var(--as-surface); }
 .prep .segmented { border-color: transparent; background: var(--prep-field); }
 .prep :is(.prep-list, .prep-massifs) :is(a, button):hover { background: var(--as-surface-alt); }
 .prep .notice { border: 0; border-radius: var(--prep-r-s); padding: 0; background: none; }
@@ -53,6 +53,10 @@
 .prep-track { justify-items: start; width: 100%; overflow-wrap: anywhere; }
 .prep-track.stack > * + * { margin-top: .5rem; }
 .prep-track-state { display: flex; align-items: center; gap: .6rem; font-weight: 500; }
+.prep-figures { justify-self: stretch; min-width: 0; }
+/* Dans le parcours, les chiffres se rangent sans filets : l'espace suffit. */
+.prep-figures .stats { border: 0; column-gap: 1rem; }
+.prep-figures .stats > div, .prep-figures .stats > div:nth-child(even) { border: 0; padding: .5rem 0; }
 /* Le violet ne dit qu'une chose : une trace réelle est sur la carte. */
 .prep-track-line { flex: none; width: 1.75rem; height: 4px; border-radius: 2px; background: var(--as-trace); }
 .prep-links { display: flex; flex-wrap: wrap; column-gap: 1rem; }
@@ -76,6 +80,11 @@
 .prep-zoom .map-control { width: 44px; padding: 0; }
 .prep-zoom .map-control svg { margin: 0; }
 .prep-zone { position: absolute; z-index: 2; top: .6rem; left: .6rem; }
+.prep-slopes { position: absolute; z-index: 2; top: 6.6rem; right: .6rem; }
+.prep-slopes[aria-pressed="true"] { background: var(--as-accent); color: var(--as-accent-ink); }
+.prep-slopes-box { position: absolute; z-index: 2; top: 4rem; left: .6rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; width: min(19rem, 100% - 8rem); max-height: calc(100% - 7rem); overflow-y: auto; padding: .5rem .6rem; border-radius: var(--prep-r-in); background: var(--as-surface); }
+.prep-slopes-box:not([data-on]) { padding: 0; background: none; pointer-events: none; }
+.prep-slopes-box [role="status"]:empty, .prep-slopes-below [role="status"]:empty { position: absolute; }
 .prep-touched { position: absolute; z-index: 3; left: .6rem; right: .6rem; bottom: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 26rem; padding: .75rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface); }
 .prep-touched p { flex-basis: 100%; }
 
@@ -271,7 +280,8 @@
   .prep-lieu { position: relative; height: calc(100dvh - var(--header-h) - var(--prep-bar-h) - var(--prep-actions-h, 0px)); }
   .prep-lieu > .prep-map { position: absolute; inset: 0; height: auto; min-height: 0; }
   .prep-lieu > .prep-panel { position: absolute; z-index: 4; top: 16px; left: 16px; width: 360px; max-height: calc(100% - 32px); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
-  .prep-lieu .prep-zone { left: 392px; }
+  .prep-lieu .prep-zone, .prep-lieu .prep-slopes-box { left: 392px; }
+  .prep-lieu .prep-slopes-box { width: min(19rem, 100% - 392px - 7.5rem); }
   .prep-lieu .maplibregl-ctrl-bottom-left { left: 392px; }
   .prep-lieu .maplibregl-ctrl-bottom-right { max-width: calc(100% - 392px); }
   .prep-touched { left: 392px; right: auto; max-width: min(26rem, 100% - 400px); }
@@ -388,7 +398,7 @@
 .prep-stations > li:last-child { padding: 0 0 0 calc(1.5rem + 2px); border: 0; }
 .prep-stations > li:last-child::before { left: -5px; }
 .prep-stations > li::before { content: ""; position: absolute; top: .25rem; left: -7px; width: 12px; height: 12px; border: 2px solid var(--as-icon); border-radius: 50%; background: var(--as-surface); }
-.prep-stations > li > .field, .prep-night, .prep-night > .field, .prep-huts, .prep-add { justify-self: stretch; }
+.prep-stations > li > .field, .prep-night, .prep-night > .field, .prep-huts, .prep-add, .prep-nearby { justify-self: stretch; }
 .prep-stations h2 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
 .prep-question { font-size: 1.35rem; letter-spacing: -.02em; }
 .prep-night, .prep-huts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; justify-items: start; min-width: 0; }
@@ -416,6 +426,23 @@
 .prep .prep-kit > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-height: 56px; cursor: pointer; }
 .prep-kit > .prep-checks { margin-block: .5rem; }
 .prep-kit > .prep-checks li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+
+/* Parkings et transports : un seul bloc, les listes séparées par l'espace et non par des filets. */
+.prep-nearby { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 0 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }
+.prep-nearby[open] { padding-bottom: 1rem; }
+.prep .prep-nearby > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 56px; cursor: pointer; font-weight: 500; list-style: none; }
+.prep-nearby > summary::-webkit-details-marker { display: none; }
+.prep-nearby > summary::after { content: "+"; font-weight: 400; }
+.prep-nearby[open] > summary::after { content: "−"; }
+.prep-nearby > :not(summary) { margin-block: .3rem; }
+.prep-nearby > .button { justify-self: start; }
+.prep-nearby h3 { margin-top: .6rem; }
+.prep-nearby .parking-list { gap: .5rem; border: 0; }
+.prep-nearby .parking-list > li { padding: .7rem .8rem; border: 0; border-radius: var(--prep-r-s); background: var(--as-surface); }
+/* La carte reste à côté de la liste, pour voir le repère demandé sans perdre sa place. */
+@media (min-width: 900px) and (min-height: 700px) {
+  .prep-route > .prep-mini-map { position: sticky; top: calc(var(--header-h) + .5rem); }
+}
 
 /* 5. Repli : deux pages en regard, l'heure limite dans la reliure. */
 .prep-spread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }

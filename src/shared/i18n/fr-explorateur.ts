@@ -1,3 +1,5 @@
+import { mapWebcamTexts } from "@/shared/i18n/fr-webcams";
+
 /** Textes de la carte complète : couches, tracé à la main, webcams, hors de `fr.ts` : ils ne chargent qu’avec les écrans qui les lisent. */
 export const frExplorateur = {
   basemaps: { ign: "IGN topo", "topo-alpes": "Topo Alpes", photo: "Photo", "swiss-map": "swisstopo", "swiss-photo": "Photo swisstopo" } as const,
@@ -5,6 +7,9 @@ export const frExplorateur = {
     zoom: "Les pentes s’affichent à partir du zoom 10,5 : zoome pour les lire.",
     "outside-coverage": "Pentes : France seulement. Ici, l’absence de couleur ne veut rien dire.",
     incomplete: "Des images des pentes n’ont pas chargé : un vide ne veut rien dire. Vérifie ta connexion.",
+    computedZoom: (zoom: number) => `Pentes calculées : visibles à partir du zoom ${zoom}. Zoome pour les lire.`,
+    reload: "Recharger les pentes",
+    loading: "Chargement des pentes…",
   },
   weatherLayers: {
     legend: "Météo animée",
@@ -30,32 +35,19 @@ export const frExplorateur = {
     snowLegend: "Indice de neige (NDSI) : mauve pâle, indice faible ; bleu, indice fort. Ni une hauteur de neige ni un danger.",
   },
   mapDataSlow: "Une partie des données de la carte ne répond pas. Vérifie ta connexion.",
-  privacy: "Ton fichier reste sur ton appareil.",
-  privacyMore: "AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+  /** Ce qui part d'une trace, en deux phrases. Comptes allumés, « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase. */
+  privacy: (accounts: boolean): [string, string] => accounts
+    ? [
+      "Ton fichier reste sur ton appareil, sauf si tu demandes sa copie dans ton compte.",
+      "Avec « Garder aussi dans mon compte », la sortie entière, sa trace comprise, part chez Supabase, qui héberge les comptes. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+    ]
+    : [
+      "Ton fichier reste sur ton appareil.",
+      "AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+    ],
   imported: "Trace chargée sur la carte.",
-  webcams: {
-    title: "Webcams",
-    sent: "Webcams recensées par Windy, dans les Alpes et les Pyrénées. Quand tu lances la recherche, le centre de la carte, arrondi à environ 1 km, part chez Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion.",
-    around: "Voir les webcams autour du centre",
-    asking: "Demande des webcams…",
-    failed: "Webcams indisponibles : Windy ne répond pas, ou sa réponse est illisible.",
-    busy: "Trop de demandes de webcams à la fois : patiente une minute, puis relance.",
-    outside: "Ce centre de carte est hors des Alpes et des Pyrénées : déplace la carte, puis relance.",
-    list: "Webcams trouvées",
-    found: (shown: number, total: number, point: { lat: number; lng: number }, at: string) => {
-      const where = `à 15 km autour de ${[point.lat, point.lng].map((v) => v.toFixed(2).replace(".", ",")).join(", ")}, demande du ${at}`;
-      if (!shown) return `Aucune webcam active renvoyée par Windy ${where}. Cela ne prouve pas qu’il n’y en a pas.`;
-      const some = total > shown ? ` (sur ${total} annoncées)` : "";
-      return `${shown} ${shown > 1 ? "webcams" : "webcam"}${some} ${where}.`;
-    },
-    alt: (title: string) => `Dernière image de la webcam ${title}`,
-    distance: (value: string) => `à ${value} du centre`,
-    dated: (at: string) => `Image du ${at} (heure de ton appareil)`,
-    noDate: "Date de l’image inconnue",
-    old: "Image ancienne : elle ne dit rien des conditions actuelles",
-    expired: "Image indisponible ou adresse expirée : relance la recherche.",
-    limit: "Une webcam montre un seul angle à un instant donné : ce n’est ni une observation du terrain ni un feu vert.",
-  },
+  compareRelief: "Comparer avec le relief",
+  webcams: mapWebcamTexts,
   draw: {
     straight: "Tes points sont reliés en ligne droite : ce n’est pas un chemin. Vérifie sur la carte et dans ta source ce qu’il y a entre eux.",
     how: "Touche la carte pour poser un point. Au clavier : déplace la carte avec les flèches, puis ajoute son centre, marqué par la croix.",

@@ -2,16 +2,18 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRefuges } from "@/features/refuges/composants/useRefuges";
 import { Segmented } from "@/ui/composants/Segmented";
-import { addItem, countDone, ITEM_MAX, toggleItem } from "@/features/preparation-sorties/logique/sortie/checklist";
+import { countDone } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { addParticipant, PARTICIPANT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/details";
+import { removePerson } from "@/features/preparation-sorties/logique/sortie/party-check";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { chooseHut, settleHut, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { searchArea } from "@/features/refuges/logique/catalogue/around";
+import { searchFrom, type SearchFrom } from "@/features/parkings/logique/search-point";
 import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
@@ -22,10 +24,20 @@ import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { Reasons } from "./Reasons";
+import type { MapMark } from "./usePrepMap";
 import { useTrackRead } from "./useTrack";
 
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
 const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
+/** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
+const MissingBlock = () => <p role="alert" className="notice notice-warn">{fr.prepare.organisation.parkingsMissing}</p>;
+const NearbyTransport = dynamic(() => import("./NearbyTransport").catch(() => ({ default: MissingBlock })), {
+  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+});
+const loadKit = () => import("./KitBody");
+const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock })), {
+  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+});
 const t = fr.prepare.organisation;
 const SHOWN = 8;
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
@@ -100,7 +112,23 @@ function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
   );
 }
 
-/** Une ligne de texte et son bouton : pour un prénom comme pour une ligne du matériel. */
+type Nearby = { from: SearchFrom; placeHref: string; outingDate: string; onMark: (mark: MapMark) => void };
+
+function NearbyFold({ from, ...rest }: Nearby) {
+  // Le contenu reste monté une fois ouvert : replier ne perd pas les réponses.
+  const [opened, setOpened] = useState(false);
+  const point = from.kind === "waiting" ? "" : `${from.kind}-${from.point.lat},${from.point.lng}`;
+  return (
+    <details className="prep-nearby" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+      <summary>{t.parkings}</summary>
+      {opened && (from.kind === "waiting"
+        ? <p role="status" className="hint">{t.parkingsReading}</p>
+        : <NearbyTransport key={point} from={from} {...rest} />)}
+    </details>
+  );
+}
+
+/** Une ligne de texte et son bouton. */
 function AddLine({ label, button, max, onAdd }: { label: string; button: string; max: number; onAdd: (value: string) => void }) {
   const [value, setValue] = useState("");
   const submit = (event: FormEvent) => {
@@ -116,10 +144,13 @@ function AddLine({ label, button, max, onAdd }: { label: string; button: string;
   );
 }
 
-function Line({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
+function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | null; nearby: Nearby | null }) {
   const { update } = useParcours();
   const { participants } = outing.details;
-  const people = (next: (list: string[]) => string[]) => update((now) => withContent(now, "organisation", { details: { participants: next(now.details.participants) } }));
+  const people = (next: (details: SavedOuting["details"]) => SavedOuting["details"]) => update((now) => {
+    const { participants: list, checks } = next(now.details);
+    return withContent(now, "organisation", { details: { participants: list, checks } });
+  });
   return (
     <ol className="prep-stations">
       <Eve outing={outing} area={area} />
@@ -128,6 +159,7 @@ function Line({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
         <div className="field">
           <label>{t.accessField}<textarea rows={2} maxLength={NOTE_MAX} value={outing.prep!.access} onChange={(event) => update((now) => withContent(now, "organisation", { prep: { access: event.target.value } }))} /></label>
         </div>
+        {nearby && <NearbyFold {...nearby} />}
       </li>
       <li>
         <h2>{t.departure}</h2>
@@ -140,37 +172,26 @@ function Line({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
         {participants.length > 0 && (
           <ul className="prep-people">
             {participants.map((name) => (
-              <li key={name}>{name}<button type="button" aria-label={t.removePerson(name)} onClick={() => people((list) => list.filter((item) => item !== name))}>×</button></li>
+              <li key={name}>{name}<button type="button" aria-label={t.removePerson(name)} onClick={() => people((details) => removePerson(details, name))}>×</button></li>
             ))}
           </ul>
         )}
-        <AddLine label={t.person} button={t.addPerson} max={PARTICIPANT_NAME_MAX} onAdd={(name) => people((list) => addParticipant(list, name))} />
+        <AddLine label={t.person} button={t.addPerson} max={PARTICIPANT_NAME_MAX} onAdd={(name) => people((details) => ({ ...details, participants: addParticipant(details.participants, name) }))} />
       </li>
     </ol>
   );
 }
 
 function Kit({ outing }: { outing: SavedOuting }) {
-  const { update } = useParcours();
   const items = outing.checklist;
-  const set = (next: (list: SavedOuting["checklist"]) => SavedOuting["checklist"]) => update((now) => {
-    const checklist = next(now.checklist);
-    return checklist === now.checklist ? now : { ...now, checklist };
-  });
+  // Le contenu reste monté une fois ouvert : replier ne perd pas une saisie en cours.
+  const [opened, setOpened] = useState(false);
+  // Demandé dès l'étape, pour que le bloc s'ouvre encore si le réseau tombe ensuite.
+  useEffect(() => void loadKit().catch(() => {}), []);
   return (
-    <details className="prep-kit">
+    <details className="prep-kit" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary><span>{t.kit}</span> <span className="hint">{t.kitCount(countDone(items), items.length)}</span></summary>
-      {items.length > 0 && (
-        <ul className="prep-checks">
-          {items.map((item) => (
-            <li key={item.label}>
-              <label><input type="checkbox" checked={item.done} onChange={() => set((list) => toggleItem(list, item.label))} /><span>{item.label}</span></label>
-              <button type="button" className="prep-link" aria-label={t.removeLine(item.label)} onClick={() => set((list) => list.filter((other) => other.label !== item.label))}>{fr.prepare.conditions.remove}</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <AddLine label={t.line} button={t.addLine} max={ITEM_MAX} onAdd={(label) => set((list) => addItem(list, label))} />
+      {opened && <KitBody outing={outing} />}
     </details>
   );
 }
@@ -180,17 +201,26 @@ function Body() {
   const { outing, update } = useParcours();
   const place = outing?.prep?.place;
   const { track, failed } = useTrackRead(outing?.main?.text ?? null);
+  /** `from` : le lieu et le point pour lesquels le repère a été posé ; il ne les suit pas. */
+  const [marked, setMarked] = useState<(MapMark & { from: string }) | null>(null);
   if (!outing || !place) return <NeedPlace />;
   // Une trace illisible ne bloque pas la recherche : elle repart du lieu, et le bloc le dit.
   const attached = !!outing.main && !failed;
   const segments = track?.segments ?? null;
+  const from = searchFrom(place, !!outing.main, segments, failed);
+  const searched = `${placeKey(place)}|${from.kind === "waiting" ? "" : `${from.point.lat},${from.point.lng}`}`;
+  if (marked && from.kind !== "waiting" && marked.from !== searched) setMarked(null);
+  const mark = marked?.from === searched ? marked : null;
+  const nearby: Nearby | null = providers.routes.osm.enabled
+    ? { from, placeHref: `${prepHref("lieu", outing.id)}#changer`, outingDate: outing.details.date, onMark: (next) => setMarked({ ...next, from: searched }) }
+    : null;
   return (
     <>
       <Reasons step="organisation" />
-      {stepContent(outing, "organisation") === null && <p className="prep-nothing">{t.empty}</p>}
+      {stepContent(outing, "organisation") === null && !outing.checklist.length && !outing.pack.length && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
-        <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} />
-        <MiniMap step="organisation" />
+        <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} nearby={nearby} />
+        <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} />
       </div>
       {providers.catalogue.enabled && (
         <CorridorHuts
@@ -199,7 +229,7 @@ function Body() {
           onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
         />
       )}
-      <Kit outing={outing} />
+      <Kit key={outing.id} outing={outing} />
     </>
   );
 }

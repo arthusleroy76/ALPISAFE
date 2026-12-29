@@ -26,12 +26,12 @@ const OPEN: Record<Country, boolean> = {
 };
 
 /** `outing` : jour, heure et durée de la sortie quand ils sont connus, pour dire ce que le bulletin et les mesures ne couvrent pas. */
-type Props = { point: Point; elevation: number | null; outing?: PassageInput };
+type Props = { point: Point; elevation: number | null; typedElevation?: boolean; outing?: PassageInput };
 /** Les réponses arrivent une à une : `stations` et `vigilance` se remplissent au fil de l'eau. */
 type Water = { near: Country[]; stations: Partial<Record<Country, HydroAnswer>>; vigilance: VigilanceAnswer | null; askedAt: number };
 type Asked<T> = { answer: T; askedAt: number; elevation: number | null };
 
-export function OffSnowConditions({ point, elevation, outing }: Props) {
+export function OffSnowConditions({ point, elevation, typedElevation, outing }: Props) {
   const [hydro, setHydro] = useState<Water | null>(null);
   const [ice, setIce] = useState<Asked<IceAnswer> | null>(null);
   const [askingHydro, setAskingHydro] = useState(false);
@@ -106,7 +106,7 @@ export function OffSnowConditions({ point, elevation, outing }: Props) {
           <p role="status" className="hint">{askingIce ? t.frost.asking : ""}</p>
           {ice?.answer.status === "failed" && <p role="alert" className="notice notice-warn">{t.frost.failed}</p>}
           {ice?.answer.status === "busy" && <p role="alert" className="notice notice-warn">{t.frost.busy}</p>}
-          {ice?.answer.status === "ok" && <FrostResult series={ice.answer.series} askedAt={ice.answer.askedAt} askedElevation={ice.elevation} />}
+          {ice?.answer.status === "ok" && <FrostResult series={ice.answer.series} askedAt={ice.answer.askedAt} askedElevation={ice.elevation} typed={typedElevation} />}
           <h4>{t.frost.limitsTitle}</h4>
           <ul className="limits">{t.frost.limits.map((line) => <li key={line}>{line}</li>)}</ul>
           <p><a href="https://www.camptocamp.org/outings" target="_blank" rel="noopener noreferrer">{t.frost.storiesLink}</a></p>

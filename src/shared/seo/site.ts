@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { availableWeatherLayers } from "@/features/meteo-avalanches/meteo/logique/layer-state";
 import { LOCALE_TAGS, type RefugeLocale, type TranslatedLocale } from "@/shared/i18n/refuges/locales";
 import { providers, waterAvailable } from "@/shared/providers";
 
@@ -22,9 +23,13 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace", "/fr/outils/sites-de-montagne"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/meteo/cartes", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace", "/fr/outils/sites-de-montagne"] as const;
 /** Chemins du sitemap qui n'existent que si la météo est branchée (`providers.weather.enabled`) : exclus sinon. */
-const WEATHER_PATHS: readonly string[] = ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/outils/meteo-montagne"];
+const WEATHER_PATHS: readonly string[] = ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/meteo/cartes", "/fr/outils/meteo-montagne"];
+/** Demande aussi la clé des webcams, que seul le serveur connaît : `app/sitemap.ts` la dit. */
+const WEBCAMS_PATH = "/fr/meteo/webcams";
+/** Chemin du sitemap qui n'existe que si au moins une couche météo animée n'est pas coupée. */
+const WEATHER_MAPS_PATH = "/fr/meteo/cartes";
 /** Chemin du sitemap qui n'existe que si les refuges sont branchés (`providers.refuges.enabled`) : exclu sinon. */
 const REFUGES_PATH = "/fr/outils/refuges";
 /** Chemin du sitemap qui n'existe que si le catalogue est ouvert (`providers.catalogue.enabled`). */
@@ -63,9 +68,11 @@ export function sitemapFor(
   conditionsEnabled: boolean = waterAvailable || providers.weather.enabled,
   catalogueEnabled: boolean = providers.catalogue.enabled,
   languages: TranslatedLocale[] = providers.catalogue.languages,
+  webcamsEnabled = false,
+  weatherMapsEnabled: boolean = availableWeatherLayers(providers).length > 0,
 ): MetadataRoute.Sitemap {
   if (!config.indexable) return [];
-  const paths = PUBLIC_PATHS.filter((path) => (!WEATHER_PATHS.includes(path) || weatherEnabled) && (path !== REFUGES_PATH || refugesEnabled) && (path !== CONDITIONS_PATH || conditionsEnabled) && (path !== CATALOGUE_PATH || catalogueEnabled));
+  const paths = PUBLIC_PATHS.filter((path) => (!WEATHER_PATHS.includes(path) || weatherEnabled) && (path !== REFUGES_PATH || refugesEnabled) && (path !== CONDITIONS_PATH || conditionsEnabled) && (path !== CATALOGUE_PATH || catalogueEnabled) && (path !== WEBCAMS_PATH || webcamsEnabled) && (path !== WEATHER_MAPS_PATH || weatherMapsEnabled));
   const translated = catalogueEnabled ? languages.map((locale) => `/${locale}/refuges`) : [];
   return [...paths, ...translated].map((path) => ({ url: `${config.url}${path}` }));
 }

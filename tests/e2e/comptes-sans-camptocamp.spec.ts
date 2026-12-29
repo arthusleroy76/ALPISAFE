@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "./support";
+import { expect, openMap, test } from "./support";
 
 /**
  * Serveur de parcours « sans-camptocamp » (voir playwright.config.ts), construit avec les comptes allumés
@@ -322,4 +322,22 @@ test("captures de la page de compte", async ({ page }, testInfo) => {
       await page.evaluate(() => localStorage.clear());
     }
   }
+});
+
+for (const outil of ["gpx", "meteo-montagne"]) {
+  test(`outil ${outil}, comptes allumés : la copie volontaire dans le compte est dite, sans promettre que rien ne part`, async ({ page }) => {
+    await page.goto(`/fr/outils/${outil}`);
+    const section = page.locator("section", { has: page.locator("#confidentialite") });
+    await expect(section).toContainText("Garder aussi dans mon compte");
+    await expect(section).toContainText("Supabase");
+    await expect(section).not.toContainText("nulle part");
+  });
+}
+
+test("ancienne carte, comptes allumés : la bulle « Ce qui part » dit la copie dans le compte", async ({ page }) => {
+  await openMap(page);
+  await expect(page.getByText("Ton fichier reste sur ton appareil, sauf si tu demandes sa copie dans ton compte.")).toBeVisible();
+  await page.getByRole("button", { name: "Ce qui part, et ce qui reste : plus d’infos" }).click();
+  await expect(page.locator(".info-bubble").filter({ hasText: "part chez Supabase" })).toBeVisible();
+  await expect(page.getByText("ne l'envoie nulle part")).toHaveCount(0);
 });

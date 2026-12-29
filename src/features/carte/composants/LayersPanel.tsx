@@ -211,7 +211,7 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
                 <input type="checkbox" checked={layers.computedSlopes} onChange={(event) => onToggle("computedSlopes", event.target.checked)} />
                 <span>
                   Pentes de plus de 30° (calculées)
-                  <small>Tout l’arc alpin, moins fines que celles de l’IGN, à partir du zoom {COMPUTED_SLOPES_MIN_ZOOM}</small>
+                  <small>Tout l’arc alpin, finesse variable selon la région, à partir du zoom {COMPUTED_SLOPES_MIN_ZOOM}</small>
                 </span>
               </label>
             )}
