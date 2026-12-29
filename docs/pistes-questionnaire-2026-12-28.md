@@ -1,6 +1,6 @@
 # Nouvelles pistes tirées du questionnaire (recherche du 28/12/2026)
 
-**Statut** : recherche seule. Rien n'est codé. Les lots 35 et suivants sont des propositions, à valider par la personne.
+**Statut au 29/12/2026** : les lots 35 à 44 (vague 5) sont en ligne, PR #165 à #174 ; leur état et leurs points ouverts sont dans `suivi-questionnaire.md`. Les lots 45 et suivants restent des propositions, à valider par la personne. Le texte ci-dessous est celui de la recherche du 28/12, avant tout code.
 
 ## Méthode
 
