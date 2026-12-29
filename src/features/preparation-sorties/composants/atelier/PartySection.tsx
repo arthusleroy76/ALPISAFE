@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { addParticipant, PARTICIPANT_NAME_MAX, PARTICIPANTS_MAX, type Details } from "@/features/preparation-sorties/logique/sortie/details";
 import { describeProgress, PIECES, removePerson, setState, type State } from "@/features/preparation-sorties/logique/sortie/party-check";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { providers } from "@/shared/providers";
 
 type Props = {
   details: Details;
@@ -71,7 +72,7 @@ export function PartySection({ details, onChange, roster = true }: Props) {
         </ul>
       )}
       {details.participants.length > 0 && <p className="hint">{frAtelier.party.declaration}</p>}
-      {roster && <p className="hint">{frAtelier.details.party}</p>}
+      {roster && <p className="hint">{frAtelier.details.party(providers.accounts.enabled)}</p>}
     </section>
   );
 }

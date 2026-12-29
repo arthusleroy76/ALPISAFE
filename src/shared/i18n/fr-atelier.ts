@@ -48,7 +48,10 @@ export const frAtelier = {
     area: "Secteur",
     areaHelp: "Massif, vallée ou sommet, comme tu le dirais à quelqu’un. Ça sert à te repérer : AlpiSafe n’en déduit rien.",
     pastDate: "Cette date est passée : vérifie-la.",
-    party: "Un prénom suffit. La liste reste dans ce navigateur, avec la sortie si tu l’enregistres. Le groupe ne change pas l’horaire estimé.",
+    /** Comptes allumés : la sortie copiée dans le compte emporte la liste des prénoms. */
+    party: (accounts: boolean) => accounts
+      ? "Un prénom suffit. La liste reste dans ce navigateur, avec la sortie si tu l’enregistres, sauf si tu demandes sa copie : avec « Garder aussi dans mon compte », les prénoms partent avec la sortie chez Supabase, qui héberge les comptes. Le groupe ne change pas l’horaire estimé."
+      : "Un prénom suffit. La liste reste dans ce navigateur, avec la sortie si tu l’enregistres. Le groupe ne change pas l’horaire estimé.",
   },
   party: {
     declaration: "C’est ta déclaration : AlpiSafe ne contrôle ni les DVA ni le matériel, et ne juge pas ton équipe.",
