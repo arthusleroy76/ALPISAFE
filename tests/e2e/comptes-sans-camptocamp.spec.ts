@@ -338,6 +338,6 @@ test("ancienne carte, comptes allumés : la bulle « Ce qui part » dit la copie
   await openMap(page);
   await expect(page.getByText("Ton fichier reste sur ton appareil, sauf si tu demandes sa copie dans ton compte.")).toBeVisible();
   await page.getByRole("button", { name: "Ce qui part, et ce qui reste : plus d’infos" }).click();
-  await expect(page.locator(".info-bubble").filter({ hasText: "part chez Supabase" })).toBeVisible();
+  await expect(page.locator(".info-bubble").filter({ hasText: "la sortie et sa trace partent chez Supabase" })).toBeVisible();
   await expect(page.getByText("ne l'envoie nulle part")).toHaveCount(0);
 });
