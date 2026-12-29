@@ -4,6 +4,7 @@
  */
 import { isClock, type AgendaEvent } from "@/features/agenda/logique/ics";
 import { writeCopy } from "@/features/carnet/logique/copie";
+import { withoutPrivate } from "@/features/preparation-sorties/logique/sortie/on-device";
 import { EMPTY_PREP, prepHref, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { Checkpoint } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import { describeDate, parseDays } from "@/features/preparation-sorties/logique/sortie/details";
@@ -47,7 +48,7 @@ function givenVariant(variant: SavedOuting["variant"], slug: string, title: stri
  * Les refuges notés ne partent pas : leur fiche porte le jour de la copie, et se relit chez refuges.info.
  */
 function toGive(outing: SavedOuting, id: string, now: Date): SavedOuting {
-  const { title, main, variant, timing, planB, rating, details, prep } = outing;
+  const { title, main, variant, timing, planB, rating, details, prep } = withoutPrivate(outing);
   const slug = fileSlug(title);
   return {
     version: outing.version,

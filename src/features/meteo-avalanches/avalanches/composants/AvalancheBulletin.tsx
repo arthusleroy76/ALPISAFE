@@ -12,7 +12,7 @@ import { useEarlyChoice } from "@/shared/hooks/useEarlyChoice";
 import { providers } from "@/shared/providers";
 import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
-import { useItalyAranBulletins, type Avalanche } from "./useAvalanche";
+import { useItalyAranBulletins, type Avalanche, type ItalyAran } from "./useAvalanche";
 import { useCoverage } from "./useCoverage";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 
@@ -41,19 +41,24 @@ const nameOf = (choice: Choice) =>
  * Un seul bloc de bulletin d'avalanche : la source se propose d'après le point (contour grossier), la personne peut
  * en prendre une autre. Chaque source garde ses états, son texte et sa licence ; rien n'est demandé sans un geste.
  */
-export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPoint = texts.noPoint, titleClass }: {
+export function AvalancheBulletin({ point, slf, euregio, french, italyAran: held, readLabel, noPoint = texts.noPoint, titleClass, uncoveredNote }: {
   point: Point | null; slf: Avalanche; euregio: Avalanche; french: FrenchAvalanche | null;
+  /** Quand l'écran a besoin des réponses d'AINEVA et d'Aran (les garder, les reprendre), il les tient lui-même. */
+  italyAran?: ItalyAran;
   /** Le libellé du bouton de lecture, à la place de celui de chaque source. */
   readLabel?: string;
   /** Quoi faire sans point, là où il n’y a pas de carte pour en poser un. */
   noPoint?: string;
   /** « sr-only » quand le titre de la page dit déjà la même chose. */
   titleClass?: string;
+  /** À dire avec « aucun bulletin branché » : ce que la trace traverse ailleurs. */
+  uncoveredNote?: string;
 }) {
   const [chosen, setChosen] = useState<Choice | null>(null);
   const list = useEarlyChoice();
   const { coverage, search } = useCoverage(point);
-  const italyAran = useItalyAranBulletins();
+  const own = useItalyAranBulletins();
+  const italyAran = held ?? own;
   const enabled: Record<BulletinSource, boolean> = {
     slf: providers.avalanche.enabled, euregio: providers.euregio.enabled, france: !!french, aineva: providers.aineva.enabled, aran: providers.aran.enabled,
   };
@@ -90,6 +95,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       )}
       {uncovered && (
         <div className="stack" data-testid="bulletin-uncovered">
+          {uncoveredNote && <p role="status" className="notice notice-warn"><strong>{uncoveredNote}</strong></p>}
           {hasNoFrenchBulletin(coverage?.area) ? (
             <>
               <p role="status" className="notice notice-warn"><strong>{texts.uncovered(coverage!.area)}</strong> {texts.noFrenchBulletin}</p>

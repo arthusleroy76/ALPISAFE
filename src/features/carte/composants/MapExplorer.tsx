@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { deferred } from "@/ui/composants/deferred";
 import { Fold } from "@/ui/composants/Fold";
 import { Icon } from "@/ui/composants/Icon";
-import { useOuting } from "@/features/preparation-sorties/composants/atelier/useOuting";
+import { stateOfSaved, useOuting } from "@/features/preparation-sorties/composants/atelier/useOuting";
 import { Segmented } from "@/ui/composants/Segmented";
 import { ALPS_VIEW, CARTE_VIEW } from "@/features/massifs/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
@@ -59,7 +59,6 @@ import type { TouchedZone } from "@/features/zones-protegees/logique/zones";
 import { trackStart, type Parking } from "@/features/parkings/logique/parkings";
 import { GpxPanel, TraceFooter, type LoadedTrack } from "@/features/preparation-sorties/composants/trace/GpxPanel";
 import { LiveTrackPanel } from "@/features/partage-gps/composants/LiveTrackPanel";
-import { ShareSection } from "@/features/partage-gps/composants/SharePanel";
 import { useLiveTrack } from "@/features/partage-gps/composants/useLiveTrack";
 import { shownLayers } from "./shown-layers";
 import { MapNotices } from "./MapNotices";
@@ -84,7 +83,7 @@ import { useWebcams } from "@/features/webcams/composants/useWebcams";
 import { fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
 import { usePlaceSearch } from "@/shared/recherche-lieux/usePlaceSearch";
 import { BulletinCrossing } from "@/features/meteo-avalanches/avalanches/composants/BulletinCrossing";
-import { useAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
+import { useAvalanche, useItalyAranBulletins } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
 import { useFrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
 import { useNow } from "@/shared/hooks/useNow";
 import { useWeather } from "@/features/meteo-avalanches/meteo/composants/useWeather";
@@ -110,6 +109,8 @@ const CarnetLayer = dynamic(() => import("@/features/communaute/composants/Carne
 const ParkingsSection = dynamic(() => import("@/features/parkings/composants/ParkingsSection"), { loading });
 const RoutesSection = dynamic(() => import("@/features/routes-et-cols/composants/RoutesSection"), { loading });
 const SwissClosures = dynamic(() => import("@/features/itineraires/composants/SwissClosures"), { loading });
+// Comptes éteints en ligne : le code du partage n'est demandé que s'ils sont allumés.
+const ShareSection = dynamic(() => import("@/features/partage-gps/composants/SharePanel").then((module) => module.ShareSection), { loading: () => null });
 const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants/ZonesSection"), { loading });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
@@ -233,6 +234,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [bulletinMatch, setBulletinMatch] = useState<Array<Array<[number, number]>>>([]);
   const avalanche = useAvalanche();
   const euregio = useAvalanche(fetchEuregioBulletin);
+  const italyAran = useItalyAranBulletins();
   const french = useFrenchAvalanche(weather.point);
   const [openError, setOpenError] = useState<string | null>(null);
   /** Points du tracé à la main en cours, ou `null` hors saisie. */
@@ -524,7 +526,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       const variant = saved.variant ? { ...saved.variant, gpx: await readGpxOffThread(saved.variant.text, makeGpxWorker) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
-          title: saved.title, savedId: saved.id, base: saved, status: saved.status, done: saved.done, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, prep: saved.prep, variant,
+          ...stateOfSaved(saved), variant,
           checkpoints: saved.checkpoints.filter((c) => c.index < next.samples.length),
         }),
       );
@@ -598,7 +600,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   useEffect(() => {
     if (track) preloadBlocks();
   }, [track]);
-  const weatherPanel = weatherCode.module ? <>{weatherCode.status}<weatherCode.module.WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} segments={track?.gpx.segments ?? null} highPoint={track ? track.samples.reduce((top, s) => (s.ele !== null && (top === null || s.ele > top.ele) ? { lat: s.lat, lng: s.lon, ele: s.ele } : top), null as { lat: number; lng: number; ele: number } | null) : null} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} /></> : weatherCode.status;
+  const weatherPanel = weatherCode.module ? <>{weatherCode.status}<weatherCode.module.WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} italyAran={italyAran} french={braAvailable ? french : null} passage={passage} segments={track?.gpx.segments ?? null} highPoint={track ? track.samples.reduce((top, s) => (s.ele !== null && (top === null || s.ele > top.ele) ? { lat: s.lat, lng: s.lon, ele: s.ele } : top), null as { lat: number; lng: number; ele: number } | null) : null} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} /></> : weatherCode.status;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
     else if (weatherShown) weather.choose({ lat, lng });
@@ -1030,7 +1032,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             <outingCode.module.OutingPanel
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
               onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={(saved) => void openSaved(saved)} conditions={providers.weather.enabled ? weatherPanel : undefined}
-              synthesisSources={{ weather, avalanche, euregio, french: braAvailable ? french : null, webcams: webcamsAvailable ? webcams : null, passage }}
+              synthesisSources={{ weather, avalanche, euregio, italyAran, french: braAvailable ? french : null, webcams: webcamsAvailable ? webcams : null, passage }}
               nearby={{ parkings: providers.routes.osm.enabled ? startParkings : null, outingDate: details.date, roads: roadEvents, zones, isOpen, toggle: toggleFold, onShowParking: showParking, onShowZone: showZone, onUnmarkParking: unmarkParking, onUnmarkZone: unmarkZone }}
             />
           )}

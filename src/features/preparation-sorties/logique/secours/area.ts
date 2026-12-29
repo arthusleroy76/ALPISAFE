@@ -1,0 +1,35 @@
+/** Les points à situer pour choisir les numéros : le lieu et la trace. La lecture des limites se fait à part. */
+import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { placeKey, trackStamp } from "@/features/preparation-sorties/logique/parcours/prep";
+import { parseGpx } from "@/shared/gpx/parse";
+
+/** Assez serré pour la marge de 2 km des limites, sur une trace d'une journée ou de plusieurs. */
+const SAMPLES = 300;
+
+export const areaKey = ({ prep, main }: SavedOuting) => `${placeKey(prep?.place ?? null)}|${main ? trackStamp(main.text) : ""}`;
+
+export function areaPoints({ prep, main }: SavedOuting): Point[] {
+  const place = prep?.place ? [{ lat: prep.place.lat, lng: prep.place.lng }] : [];
+  if (!main) return place;
+  try {
+    const points = parseGpx(main.text).segments.flatMap((segment) => segment.points);
+    const step = Math.max(1, Math.ceil(points.length / SAMPLES));
+    const kept = points.filter((_, i) => i % step === 0 || i === points.length - 1);
+    return [...place, ...kept.map(({ lat, lon }) => ({ lat, lng: lon }))];
+  } catch {
+    return place;
+  }
+}
+
+const COUNTRIES = ["france", "suisse", "italie", "autriche", "andorre", "espagne"];
+export const UNKNOWN_ZONE = "inconnu";
+
+/** `perPoint` : les zones de chaque point. Un point hors des pays reconnus le dit au lieu de disparaître. */
+export function zonesOf(points: Point[], perPoint: string[][]): string[] {
+  const all = points.flatMap((_, i) => {
+    const zones = perPoint[i] ?? [];
+    return zones.some((zone) => COUNTRIES.includes(zone)) ? zones : [...zones, UNKNOWN_ZONE];
+  });
+  return [...new Set(all)].sort();
+}

@@ -22,8 +22,8 @@ describe("états des étapes", () => {
     expect(state(visit(draft(), "relire"), "relire")).toMatchObject({ state: "jamais", word: "" });
   });
 
-  it("dit qu'on peut lire la prévision quand la date est fixée", () => {
-    expect(state(markLater(dated(), "meteo"), "meteo")).toMatchObject({ state: "plus-tard", detail: "Date fixée : tu peux lire la prévision." });
+  it("dit que la prévision n'est pas lue quand la date est fixée, sans promettre qu'elle existe déjà", () => {
+    expect(state(markLater(dated(), "meteo"), "meteo")).toMatchObject({ state: "plus-tard", detail: "Date fixée, prévision pas encore lue." });
   });
 
   it("met la météo lue à revoir quand la date change", () => {

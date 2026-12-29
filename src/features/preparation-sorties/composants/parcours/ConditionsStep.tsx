@@ -1,17 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { AvalancheBulletin } from "@/features/meteo-avalanches/avalanches/composants/AvalancheBulletin";
-import { useAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
+import { useAvalanche, useItalyAranBulletins, type ShownBulletins } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
 import { useFrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
 import { ElsewhereAt } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { AINEVA_REGIONS, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { RiskIcon } from "@/ui/composants/RiskIcon";
 import { extractAt, extractOfBra, type BulletinExtract } from "@/features/preparation-sorties/logique/parcours/bulletin";
 import { restoreNote, withBulletinRead, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { placeKey, SIGNS, TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type Basis, type PrepPlace, type TerrainNote } from "@/features/preparation-sorties/logique/parcours/prep";
 import { observedAge } from "@/features/preparation-sorties/logique/parcours/review";
-import { terrainTimeline } from "@/features/preparation-sorties/logique/parcours/terrain";
+import { readRelief, terrainTimeline, trackKey } from "@/features/preparation-sorties/logique/parcours/terrain";
+import { keptZones, startSentence, zoneLabel } from "@/features/preparation-sorties/logique/parcours/zones";
+import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { zoneTexts } from "@/shared/i18n/fr-point-haut";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { fr } from "@/shared/i18n/fr";
@@ -24,6 +29,9 @@ import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { focusShown, Reasons } from "./Reasons";
 
+/** À la demande : les fiches et leurs textes ne pèsent pas sur les autres étapes. */
+const TrackTerrainBlock = dynamic(() => import("./TrackTerrainBlock"), { ssr: false });
+const DangersBlock = dynamic(() => import("@/features/preparation-sorties/composants/dangers/DangersBlock"));
 const t = fr.prepare.conditions;
 type Kind = TerrainNote["kind"];
 const blank = (kind: Kind): TerrainNote => ({ id: "", kind, text: "", observedOn: "", area: "", source: "", addedOn: "", signs: [] });
@@ -187,7 +195,21 @@ function useKeptBulletins(place: PrepPlace) {
     if (answer.status === "ok") keep(extractOfBra(answer.bulletin, placeKey(place), Math.max(Date.now(), answer.receivedAt)));
     return answer;
   };
-  return { slf: zoned("slf", fetchBulletin), euregio: zoned("euregio", fetchEuregioBulletin), massif };
+  const italyAran = (region: AinevaRegion | null, answer: ShownBulletins) => {
+    const at = Math.max(Date.now(), answer.receivedAt);
+    keep(region ? extractAt("aineva", answer.bulletins, place, at, [AINEVA_REGIONS[region].producer]) : extractAt("aran", answer.bulletins, place, at));
+  };
+  return { slf: zoned("slf", fetchBulletin), euregio: zoned("euregio", fetchEuregioBulletin), massif, italyAran };
+}
+
+/** Le lieu choisi n'a pas de bulletin, mais la trace peut en traverser : ne jamais laisser croire qu'il n'y en a aucun. */
+function traceNote(outing: SavedOuting): string | undefined {
+  if (!outing.main) return undefined;
+  const zones = keptZones(outing).filter((zone) => !zone.stale).map((zone) => zone.entry);
+  const relief = readRelief(outing.prep?.relief);
+  const read = relief?.track === trackKey(outing.main.text) && relief.bulletin?.day === outing.details.date ? relief.bulletin.area : undefined;
+  if (zones.length) return startSentence(read, zones) ?? zoneTexts.crossed(zones.map(zoneLabel).join(" ; "));
+  return read ? zoneTexts.noZone : zoneTexts.notReadYet;
 }
 
 function Compare({ place, braAvailable }: { place: PrepPlace; braAvailable: boolean }) {
@@ -195,12 +217,15 @@ function Compare({ place, braAvailable }: { place: PrepPlace; braAvailable: bool
   const slf = useAvalanche(kept.slf);
   const euregio = useAvalanche(kept.euregio);
   const french = useFrenchAvalanche(place, kept.massif);
+  const italyAran = useItalyAranBulletins(kept.italyAran);
   const point = { lat: place.lat, lng: place.lng };
+  const { outing } = useParcours();
+  const note = outing ? traceNote(outing) : undefined;
   return (
     <>
       <div className="prep-sources">
-        <div className="prep-bulletin">
-          <AvalancheBulletin point={point} slf={slf} euregio={euregio} french={braAvailable ? french : null} readLabel={t.bulletin} />
+        <div className="prep-bulletin" id="bulletin">
+          <AvalancheBulletin point={point} slf={slf} euregio={euregio} french={braAvailable ? french : null} italyAran={italyAran} readLabel={t.bulletin} uncoveredNote={note} />
         </div>
         <MiniMap step="conditions" />
         <Column kind="terrain" title={t.returns} add={t.addReturn} />
@@ -220,6 +245,8 @@ function Body({ braAvailable }: { braAvailable: boolean }) {
     <>
       <Reasons step="conditions" />
       <Compare key={`${outing.id}-${place.lat},${place.lng}`} place={place} braAvailable={braAvailable} />
+      <TrackTerrainBlock braAvailable={braAvailable} />
+      <DangersBlock key={outing.id} outing={outing} />
     </>
   );
 }

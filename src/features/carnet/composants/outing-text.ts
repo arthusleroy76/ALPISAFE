@@ -6,16 +6,16 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { fr } from "@/shared/i18n/fr";
 import { frCarnet } from "@/shared/i18n/fr-carnet";
 
-const label = (day: string) => describeDate(day, "")?.label.replace(/ 1 (?=\D)/, " 1er ") ?? "";
+export const dayLabel = (day: string) => describeDate(day, "")?.label.replace(/ 1 (?=\D)/, " 1er ") ?? "";
 const capital = (text: string) => text.replace(/^./, (first) => first.toLocaleUpperCase("fr-FR"));
 
 export function whenLine(outing: SavedOuting): string {
-  if (outing.status === "faite") return capital(label(doneDay(outing)));
+  if (outing.status === "faite") return capital(dayLabel(doneDay(outing)));
   const { first, last } = datesOf(outing);
   if (!first) return "";
-  if (!outing.details.date) return frCarnet.period(label(first), label(last));
+  if (!outing.details.date) return frCarnet.period(dayLabel(first), dayLabel(last));
   const days = parseDays(outing.details.days) ?? 1;
-  return [capital(label(first)), days > 1 ? frCarnet.days(days) : ""].filter(Boolean).join(" · ");
+  return [capital(dayLabel(first)), days > 1 ? frCarnet.days(days) : ""].filter(Boolean).join(" · ");
 }
 
 /** Le lieu et l'activité ; le lieu ne se répète pas quand il donne déjà son nom à la sortie. */

@@ -21,6 +21,7 @@ export function toSave(track: LoadedTrack, outing: OutingState, id: string, now 
     title: outing.title.trim() || track.gpx.name,
     status: outing.status,
     done: outing.done,
+    ...(outing.from && { from: outing.from }),
     main: { fileName: track.fileName, text: track.text, demo: track.demo },
     variant: variant ? { fileName: variant.fileName, text: variant.text, demo: variant.demo, prep: variant.prep, rating: variant.rating } : null,
     timing: outing.timing,

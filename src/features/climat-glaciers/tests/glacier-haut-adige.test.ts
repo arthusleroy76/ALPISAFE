@@ -114,7 +114,7 @@ describe("source affichée", () => {
       huts: [],
       nights: [],
       dayStarts: [],
-      glaciers,
+      glacierChanges: describeGlacierChanges(gpx, glaciers),
     });
 
   const southTyrol = parseSouthTyrolData(collection(feature("39", "Fiktivferner", "", 1)), collection(feature("39", "Fiktivferner", "", 0.5)));

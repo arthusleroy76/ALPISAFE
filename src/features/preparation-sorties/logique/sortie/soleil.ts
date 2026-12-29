@@ -101,6 +101,8 @@ function warningOf({ start, low, high }: Day, { set, dusk }: SunTimes, paris: bo
   const arrival = roundToStep(begin + high);
   const sunset = Math.round(minuteOf(set, paris));
   const civil = Math.round(minuteOf(dusk, paris));
+  // Parti de nuit : comparer une arrivée du lendemain au soir de la veille ne dirait rien.
+  if (begin > civil) return `Départ noté après la fin du crépuscule civil (${clockOf(civil)}).`;
   if (arrival > civil) return `La durée la plus longue arrive après la fin du crépuscule civil (${clockOf(civil)}).`;
   if (arrival <= sunset) return null;
   return `Arrivée estimée ${passageRange(start, low, high)!.text}. Le coucher du soleil est à ${clockOf(sunset)} : la durée la plus longue arrive ${arrival - sunset} min après.`;

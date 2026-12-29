@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_DETAILS } from "@/features/preparation-sorties/logique/sortie/details";
 import { EMPTY_RATING } from "@/features/preparation-sorties/logique/sortie/rating";
 import { DEFAULT_TIMING } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { synthesisHtml } from "@/features/preparation-sorties/logique/sortie/sheet-synthesis";
 import { buildSheet, type SheetInput } from "@/features/preparation-sorties/logique/sortie/sheet";
 import { EMPTY_PLAN_B } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
@@ -217,12 +218,12 @@ describe("synthèse dans la fiche imprimable", () => {
     rating: EMPTY_RATING, details: EMPTY_DETAILS, variant: null, includeNames: false, checklist: [], pack: [], huts: [], nights: [], dayStarts: [],
   };
   it("sans synthèse, la fiche ne change pas d'un octet", () => {
-    expect(buildSheet({ ...sheetInput, synthesis: null })).toBe(buildSheet(sheetInput));
+    expect(buildSheet({ ...sheetInput, synthesisSection: "" })).toBe(buildSheet(sheetInput));
     expect(buildSheet(sheetInput)).not.toContain(synthesisTexts.title);
   });
   it("avec synthèse : chaque rubrique avec son état et sa source, le non chargé dit non chargé, tout est échappé", () => {
     const entry = { ...eawsEntry(bulletin(), "SLF", NOW, "Europe/Zurich"), area: "<b>Zone</b>" };
-    const html = buildSheet({ ...sheetInput, synthesis: buildSynthesis({ ...base, avalanche: { entries: [entry], withoutBulletin: [], unreachable: [], frenchMassifMissing: false } }) });
+    const html = buildSheet({ ...sheetInput, synthesisSection: synthesisHtml(buildSynthesis({ ...base, avalanche: { entries: [entry], withoutBulletin: [], unreachable: [], frenchMassifMissing: false } })) });
     expect(html).toContain(`<h2>${synthesisTexts.title}</h2>`);
     expect(html).toContain("&lt;b&gt;Zone&lt;/b&gt;");
     expect(html).not.toContain("<b>Zone</b>");

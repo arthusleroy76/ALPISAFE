@@ -31,6 +31,8 @@ export type OutingState = {
   status: OutingStatus;
   /** Noté depuis « Mes sorties » : la carte le transporte sans y toucher. */
   done: Done | null;
+  /** La sortie faite dont celle-ci repart : transportée de même. */
+  from?: string;
   timing: Timing;
   checkpoints: Checkpoint[];
   /** Repères du fichier trop éloignés de la trace pour avoir une heure de passage. */
@@ -54,28 +56,34 @@ export type OutingState = {
   step: StepId;
 };
 
-const EMPTY: OutingState = {
+export const EMPTY_OUTING: OutingState = {
   title: "", savedId: null, base: null, opened: 0, status: "preparation", done: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
   details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], prep: null, step: "objectif",
 };
 
 let openings = 0;
 
+/** Ce que la carte reprend d'une sortie gardée ; la variante, à relire du fichier, est ajoutée par l'appelant. */
+export function stateOfSaved(saved: SavedOuting) {
+  const { title, status, done, from, timing, checkpoints, tooFar, planB, rating, details, checklist, pack, huts, nights, dayStarts, prep } = saved;
+  return { title, savedId: saved.id, base: saved, status, done, from, timing, checkpoints, tooFar, planB, rating, details, checklist, pack, huts, nights, dayStarts, prep };
+}
+
 /** Tout ce que la personne prépare autour de la trace affichée. */
 export function useOuting() {
-  const [state, setState] = useState<OutingState>(() => ({ ...EMPTY, step: typeof window === "undefined" ? "objectif" : parseStep(new URLSearchParams(location.search).get(STEP_PARAM)) }));
+  const [state, setState] = useState<OutingState>(() => ({ ...EMPTY_OUTING, step: typeof window === "undefined" ? "objectif" : parseStep(new URLSearchParams(location.search).get(STEP_PARAM)) }));
   const update = (patch: Partial<OutingState> | ((now: OutingState) => Partial<OutingState>)) =>
     setState((now) => ({ ...now, ...(typeof patch === "function" ? patch(now) : patch) }));
   /** Nouvelle trace : seules les vitesses de marche, propres à la personne, sont gardées. */
   const startFrom = (title: string, checkpoints: Checkpoint[], tooFar: number) =>
-    setState((now) => ({ ...EMPTY, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace }, title, checkpoints, tooFar }));
+    setState((now) => ({ ...EMPTY_OUTING, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace }, title, checkpoints, tooFar }));
   const restore = (next: Omit<OutingState, "variantError" | "step" | "opened">) => {
     const opened = ++openings;
     // Une copie venue du compte n'a pas été lue ici : elle n'a pas de base, et l'enregistrer remplace ce qui est gardé.
     const base = next.base && readFromDevice(next.base) ? next.base : null;
     setState((now) => ({ ...next, base, opened, variantError: null, step: now.step }));
   };
-  const clear = () => setState((now) => ({ ...EMPTY, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace } }));
+  const clear = () => setState((now) => ({ ...EMPTY_OUTING, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace } }));
   return { ...state, update, startFrom, restore, clear };
 }
 
