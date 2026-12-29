@@ -10,7 +10,6 @@ import { computeStats } from "@/shared/trace/stats";
 import { buildBriefing, glacierSources } from "./briefing";
 import { scheduleCautions } from "./cautions";
 import { countDone, type Item } from "./checklist";
-import { frPorteurs } from "@/shared/i18n/fr-porteurs";
 import { roadbook, type Checkpoint } from "./checkpoints";
 import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type VariantInput } from "./compare";
 import { describeDate, parseDays, type Details } from "./details";
@@ -260,7 +259,7 @@ export function buildSheet(input: SheetInput): string {
   // Les porteurs suivent la règle des déclarations : prénoms sur demande, sinon « Personne 1 ».
   const carried = input.checklist.some((item) => item.holders);
   const carrier = (name: string) => (input.includeNames ? name : `Personne ${details.participants.indexOf(name) + 1}`);
-  const carriedBy = ({ holders }: Item) => (!carried ? "" : ` · ${holders ? frPorteurs.by(holders.map(carrier).join(", ")) : frPorteurs.nobody}`);
+  const carriedBy = ({ holders }: Item) => (!carried ? "" : ` · ${holders ? `porté par ${holders.map(carrier).join(", ")}` : "personne de noté"}`);
   const checklist = input.checklist.length
     ? section(
         "Checklist",

@@ -204,3 +204,57 @@ test("la fiche des sorties hors ligne reprend ce qui est saisi dans Préparer", 
   await expect(sheet.locator("body")).toContainText("pelle : déclarée");
   await expect(sheet.locator("body")).not.toContainText("Alix Fictif");
 });
+
+test("qui porte quoi : noté sur la ligne, lu par personne, retiré avec le prénom", async ({ page }) => {
+  await seed(page, { details: { participants: ["Sam Fictif", "Lou Fictive"] }, checklist: [{ label: "Corde fictive", done: false }, { label: "Réchaud fictif", done: false }] });
+  await openKit(page);
+  const rope = checklist(page).filter({ hasText: "Corde fictive" });
+  await rope.locator(".prep-holders > summary").click();
+  await rope.getByRole("checkbox", { name: "Lou Fictive" }).check();
+  await expect(rope.locator(".prep-holders > summary")).toHaveText("porté par Lou Fictive");
+  await openFold(page, "Qui porte quoi");
+  const carried = fold(page, "Qui porte quoi");
+  await expect(carried.locator("dl > div").filter({ hasText: "Lou Fictive" }).locator("dd")).toHaveText("Corde fictive");
+  await expect(carried.locator("dl > div").filter({ hasText: "Sam Fictif" }).locator("dd")).toHaveText("rien de noté");
+  await expect(carried).toContainText("Sans porteur noté : 1 ligne.");
+  await saved(page);
+
+  await page.reload();
+  await openKit(page);
+  await expect(rope.locator(".prep-holders > summary")).toHaveText("porté par Lou Fictive");
+  await page.getByRole("button", { name: "Retirer Lou Fictive" }).click();
+  await addPerson(page, "Lou Fictive");
+  await expect(rope.locator(".prep-holders > summary")).toHaveText("personne de noté");
+});
+
+test("mon matériel garde deux dates et donne l’ancienneté, sans jugement", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-29T12:00:00"));
+  await page.addInitScript(() => { if (!localStorage.getItem("alpisafe.materiel")) localStorage.setItem("alpisafe.materiel", '[{"name":"DVA fictif","weight":null}]'); });
+  await seed(page);
+  await openKit(page);
+  await openFold(page, "Sac et poids");
+  const pack = fold(page, "Sac et poids");
+  await pack.getByText("Mon matériel (1)").click();
+  await pack.getByLabel("Objet de mon matériel").selectOption("DVA fictif");
+  await pack.getByLabel("Mise en service").fill("2023-03-12");
+  await expect(pack).toContainText("il y a 3 ans et 9 mois");
+  await expect(pack).toContainText("lis la notice du fabricant");
+  await expect(pack).not.toContainText(/périmé|valable|en bon état/i);
+
+  await page.reload();
+  await openKit(page);
+  await openFold(page, "Sac et poids");
+  await pack.getByText("Mon matériel (1)").click();
+  await pack.getByLabel("Objet de mon matériel").selectOption("DVA fictif");
+  await expect(pack.getByLabel("Mise en service")).toHaveValue("2023-03-12");
+});
+
+test("« Relire » compte ce qui reste à faire sur le matériel, sans prénom", async ({ page }) => {
+  await seed(page, {
+    rating: { activity: "ski", scale: "", grade: "", source: "", year: "" },
+    details: { participants: ["Sam Fictif", "Lou Fictive"] },
+    checklist: [{ label: "Corde fictive", done: false, holders: ["Lou Fictive"] }, { label: "Réchaud fictif", done: false }],
+  });
+  await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Relire/ }).click();
+  await expect(page.getByText("Checklist : 2 lignes non cochées. 1 ligne sans porteur noté. DVA non déclaré pour 2 personnes sur 2.")).toBeVisible();
+});

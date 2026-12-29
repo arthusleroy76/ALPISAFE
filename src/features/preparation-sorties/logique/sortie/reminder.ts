@@ -4,14 +4,10 @@
  */
 import { addItem, type Item } from "./checklist";
 import { ACTIVITIES } from "./rating";
-import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { REMINDER_SEASONS, seasonOfDate, type ReminderSeason } from "./season";
+import { frRappel } from "@/shared/i18n/fr-rappel";
 
-export const REMINDER_SEASONS = [
-  { id: "hiver", label: "Hiver" },
-  { id: "printemps", label: "Printemps" },
-  { id: "ete-automne", label: "Été et automne" },
-] as const;
-export type ReminderSeason = (typeof REMINDER_SEASONS)[number]["id"];
+export { REMINDER_SEASONS, seasonOfDate, type ReminderSeason };
 
 /** La cotation ne connaît pas ces deux pratiques : elles n'existent que dans le rappel. */
 export const REMINDER_ACTIVITIES = [
@@ -23,7 +19,7 @@ export type ReminderActivity = (typeof REMINDER_ACTIVITIES)[number]["id"];
 
 /** `scope` : ce que la source dit à emporter par chacun, ou une fois pour le groupe. Absent quand elle n'en dit rien. */
 export type ReminderLine = { id: string; label: string; scope?: "chacun" | "groupe" };
-type LineId = keyof typeof frAtelier.reminder.lines;
+type LineId = keyof typeof frRappel.lines;
 
 const BASE: LineId[] = ["eau", "frontale", "premiers-secours", "couverture", "telephone", "carte-hors-ligne", "soleil", "couches", "boussole", "altimetre", "sifflet", "couteau"];
 
@@ -65,22 +61,14 @@ export function reminderLines(activity: ReminderActivity | "", season: ReminderS
   const replaced = glacier ? new Set<LineId>(["corde", "piolet-crampons-course"]) : null;
   return [...new Set(all)].filter((id) => !replaced?.has(id)).map((id) => ({
     id,
-    label: frAtelier.reminder.lines[id],
+    label: frRappel.lines[id],
     ...(GROUP_LINES.has(id) ? { scope: "groupe" as const } : EACH_LINES.has(id) ? { scope: "chacun" as const } : {}),
   }));
 }
 
-/** La saison d'une date « AAAA-MM-JJ » : hiver de décembre à février, printemps de mars à mai. `null` si la date n'est pas lisible. */
-export function seasonOfDate(date: string): ReminderSeason | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  const month = match ? Number(match[2]) : 0;
-  if (month < 1 || month > 12) return null;
-  return month <= 2 || month === 12 ? "hiver" : month <= 5 ? "printemps" : "ete-automne";
-}
-
 /** D'où viennent la saison et l'activité affichées. Sans activité, rien ne doit laisser croire que la liste est adaptée. */
 export function reminderHint(activity: ReminderActivity | "", derivedSeason: ReminderSeason | null, seasonPicked: boolean, activityFromOuting = false): string {
-  const t = frAtelier.reminder;
+  const t = frRappel;
   const dated = derivedSeason !== null && !seasonPicked;
   if (!activity) return dated ? `${t.seasonFromDate} ${t.activityUnknown}` : t.activityUnknown;
   if (derivedSeason === null && !seasonPicked) return t.noDate;

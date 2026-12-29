@@ -10,7 +10,7 @@ import { withContent } from "@/features/preparation-sorties/logique/parcours/dra
 import { setHolder, type Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { fr } from "@/shared/i18n/fr";
-import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frRappel } from "@/shared/i18n/fr-rappel";
 import { frPorteurs } from "@/shared/i18n/fr-porteurs";
 import { frSac } from "@/shared/i18n/fr-sac";
 import { ByPerson, Holders } from "./Holders";
@@ -49,7 +49,7 @@ export default function KitBody({ outing }: { outing: SavedOuting }) {
           <ByPerson items={outing.checklist} participants={participants} />
         </Fold>
       )}
-      <Fold title={frAtelier.reminder.title}>
+      <Fold title={frRappel.title}>
         <ReminderSection titled={false} glacier={glacier} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date || (outing.prep?.period?.from ?? "")} onChange={setChecklist} />
       </Fold>
       <Fold title={frSac.pack} count={outing.pack.length ? frSac.lines(outing.pack.length) : undefined}>

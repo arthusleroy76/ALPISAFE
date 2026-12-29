@@ -12,7 +12,7 @@
 /* Deux champs côte à côte coupent « Base commune seulement » sur téléphone. */
 @media (max-width: 560px) { .prep-kit section:has(.reminder-lines) .fields { grid-template-columns: 1fr; } }
 /* « Qui porte quoi » : sous la ligne, sur toute sa largeur. */
-.prep-holders { grid-column: 1 / -1; }
+.prep-holders { grid-column: 1 / -1; margin: -.5rem 0 0 2.25rem; }
 .prep-holders summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: .875rem; }
 .prep-holders fieldset { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; padding: 0; border: 0; }
 .prep-holders label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }

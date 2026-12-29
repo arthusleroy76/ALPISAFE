@@ -6,13 +6,13 @@ import type { PrepPlace } from "@/features/preparation-sorties/logique/parcours/
 import { buildReview } from "@/features/preparation-sorties/logique/parcours/review";
 import { trackKey } from "@/features/preparation-sorties/logique/parcours/terrain";
 import { addItem, applyModel, ITEM_MAX, keepHolders, makeModel, readItems, setHolder, toggleItem, type Item } from "@/features/preparation-sorties/logique/sortie/checklist";
-import { kitReview } from "@/features/preparation-sorties/logique/sortie/kit-review";
+import { kitReview } from "@/features/preparation-sorties/logique/groupe/gaps";
 import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
 import { ageText, keepGear, parseGear, setGearDates } from "@/features/preparation-sorties/logique/sortie/pack";
 import { reminderLines, REMINDER_ACTIVITIES, REMINDER_SEASONS } from "@/features/preparation-sorties/logique/sortie/reminder";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { sheetFromSaved } from "@/features/preparation-sorties/logique/sortie/sheet-from-saved";
-import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frRappel } from "@/shared/i18n/fr-rappel";
 
 const place: PrepPlace = { kind: "gpx", name: "Trace fictive", where: "", lat: 45.9, lng: 6.9, zoom: 12, source: "gpx", url: null };
 const now = new Date(2026, 11, 29, 15, 0);
@@ -133,7 +133,7 @@ describe("rappel complété", () => {
 
   it("garde chaque ligne entière dans la checklist", () => {
     for (const { id } of REMINDER_ACTIVITIES) for (const season of REMINDER_SEASONS) for (const l of reminderLines(id, season.id, true)) expect(l.label.length).toBeLessThanOrEqual(ITEM_MAX);
-    expect(Object.values(frAtelier.reminder.lines).join(" ")).not.toMatch(/\bsûr|obligatoire|feu vert|prêt\b|complète/i);
+    expect(Object.values(frRappel.lines).join(" ")).not.toMatch(/\bsûr|obligatoire|feu vert|prêt\b|complète/i);
   });
 });
 
