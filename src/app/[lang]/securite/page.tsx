@@ -45,8 +45,11 @@ export default function SafetyPage() {
         <section aria-labelledby="trace">
         <h2 id="trace">Ta trace GPX</h2>
         <p>
-          Elle est lue dans ton navigateur : aucun serveur d’AlpiSafe ne la reçoit, et elle disparaît quand tu fermes ou recharges la page, sauf si tu enregistres la sortie. Les fournisseurs de cartes reçoivent les demandes d’images de la zone affichée, avec ton adresse IP et ton navigateur.
-          {" "}<More label="Ce que ton appareil garde">Sur ton appareil sont mémorisés tes choix d’affichage (fond, 2D ou 3D, couches, thème), les préparations de « Préparer une sortie », gardées toutes seules dès qu’un lieu est choisi, l’observation en cours de saisie (photos comprises), et ce que tu choisis de garder : sorties enregistrées depuis la carte (trace comprise), modèles de checklist, objets de ton matériel, ton carnet d’observations (photos comprises), jamais envoyé. Tu peux tout supprimer. Il n’y a ni compte, ni mesure d’audience.</More>
+          {providers.accounts.enabled
+            ? "Elle est lue dans ton navigateur et reste sur ton appareil, sauf si tu demandes sa copie dans ton compte : avec « Garder aussi dans mon compte », la sortie part chez Supabase, qui héberge les comptes, avec sa trace et les prénoms du groupe."
+            : "Elle est lue dans ton navigateur : aucun serveur d’AlpiSafe ne la reçoit."}
+          {" "}Dans « Préparer une sortie », elle est enregistrée avec la sortie sur ton appareil, jusqu’à ce que tu la retires ou que tu supprimes la sortie. Dans les outils de la carte, elle disparaît quand tu fermes ou recharges la page, sauf si tu enregistres la sortie. Les fournisseurs de cartes reçoivent les demandes d’images de la zone affichée, avec ton adresse IP et ton navigateur.
+          {" "}<More label="Ce que ton appareil garde">Sur ton appareil sont mémorisés tes choix d’affichage (fond, 2D ou 3D, couches, thème), les préparations de « Préparer une sortie », gardées toutes seules dès qu’un lieu est choisi (trace comprise), l’observation en cours de saisie (photos comprises), et ce que tu choisis de garder : sorties enregistrées depuis la carte (trace comprise), modèles de checklist, objets de ton matériel, ton carnet d’observations (photos comprises), jamais envoyé. Tu peux tout supprimer. {providers.accounts.enabled ? "Le compte est facultatif. Il n’y a pas de mesure d’audience." : "Il n’y a ni compte, ni mesure d’audience."}</More>
         </p>
         </section>
       </TextPage>
