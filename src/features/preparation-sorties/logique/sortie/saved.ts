@@ -5,7 +5,7 @@ import { readStatus, type OutingStatus } from "./status";
 import { withGroup } from "@/features/preparation-sorties/logique/groupe/group";
 import { readHuts, type KeptHut } from "./huts";
 import { readNights, readStarts } from "./stages";
-import { isDay, NOTE_MAX, readPrep, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
+import { isDay, NOTE_MAX, readPrep, upgradeChecks, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
 import { readLines, type Line } from "./pack";
 import { readReport, type Report } from "./report";
 import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, scaleOf, SOURCE_MAX, YEAR_MAX, type ActivityId, type Rating, type TrackRating } from "./rating";
@@ -146,5 +146,5 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     prep,
   };
   // Des réponses sans prénom dans le groupe ne s'attachent à personne.
-  return withGroup(outing);
+  return upgradeChecks(withGroup(outing));
 }

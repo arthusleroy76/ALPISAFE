@@ -25,6 +25,9 @@ export function LieuDate({ outing }: { outing: SavedOuting }) {
   const [draft, setDraft] = useState(fresh);
   // La date a changé ailleurs (météo, repli) : les champs la suivent.
   if (draft.written !== written) setDraft(fresh());
+  // Montré une fois, le champ des jours reste : le vider pour le retaper ne l'enlève pas sous les doigts.
+  const [daysShown, setDaysShown] = useState(false);
+  if (!daysShown && ((draft.mode === "day" && date) || days.trim())) setDaysShown(true);
 
   const choose = (mode: Mode) => {
     setDraft({ ...draft, mode });
@@ -56,7 +59,7 @@ export function LieuDate({ outing }: { outing: SavedOuting }) {
         </div>
       )}
       {/* Déjà noté, il reste visible sans jour choisi : il change l'horaire. */}
-      {((draft.mode === "day" && date) || days.trim()) && (
+      {daysShown && (
         <div className="field">
           <label>{t.days}<input type="text" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="1" value={days} aria-invalid={wrongDays} aria-describedby={wrongDays ? "prep-days-wrong" : undefined} onChange={(event) => update((now) => withDays(now, event.target.value))} /></label>
           {wrongDays && <p id="prep-days-wrong" role="alert" className="field-error">{t.daysWrong(DAYS_MAX)}</p>}

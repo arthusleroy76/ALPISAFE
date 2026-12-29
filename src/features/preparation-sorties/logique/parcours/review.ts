@@ -6,6 +6,7 @@ import { shownDangers } from "@/features/preparation-sorties/logique/dangers/sho
 import { SIGN_LABELS } from "@/shared/i18n/fr-pictos";
 import { frTerrain } from "@/shared/i18n/fr-terrain";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { isStale } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { horaireLines } from "./horaire";
@@ -103,6 +104,8 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
     else if (range.status === "past") check("lieu", "date", "Date", `Date passée : ${whenText(when)}.`, "Modifier");
     else if (!date) check("lieu", "date", "Date", `Jour pas encore choisi, ${whenText(when)}.`, "Compléter");
   }
+
+  if (!done && parseDays(outing.details.days) === null) check("lieu", "jours", "Nombre de jours", "Illisible : les calculs comptent un seul jour.", "Modifier");
 
   states.lieu.reasons.forEach((reason, i) => check("lieu", `trace-${i}`, "Lieu et date", reason, "Revoir"));
 
