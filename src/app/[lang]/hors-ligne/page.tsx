@@ -27,7 +27,7 @@ export default function OfflinePage() {
           <p className="notice">{fr.emergency112}</p>
         </section>
       </OfflineOutings>
-      <SiteFooter />
+      <SiteFooter prefetch={false} />
     </>
   );
 }

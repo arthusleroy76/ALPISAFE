@@ -90,3 +90,20 @@ test("l'accueil ne précharge pas la carte avant une intention de l'ouvrir", asy
   await page.getByRole("link", { name: /Ouvrir la carte/ }).hover();
   await expect.poll(() => prefetches.length, "la carte est préchargée au survol du lien").toBeGreaterThan(0);
 });
+
+/**
+ * La liste des sorties allonge la page juste après l'affichage et pousse le pied hors de l'écran : selon la vitesse de
+ * la machine, ses premiers liens étaient préchargés ou non (236 ou 275 Ko). Ici l'écran est assez haut pour montrer
+ * tout le pied : le résultat ne dépend plus de cette course.
+ */
+test("la page hors ligne ne précharge pas les pages du pied", async ({ page }) => {
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) prefetches.push(new URL(request.url()).pathname);
+  });
+  await page.setViewportSize({ width: 1280, height: 1800 });
+  await page.goto("/fr/hors-ligne", { waitUntil: "load" });
+  await expect(page.locator("footer").getByRole("link", { name: "Mentions légales" })).toBeInViewport();
+  await page.waitForTimeout(2500);
+  expect(prefetches).toEqual([]);
+});
