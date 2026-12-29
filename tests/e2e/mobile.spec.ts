@@ -519,14 +519,23 @@ test("configurateur au téléphone : la recherche d'abord, la fiche à la place 
 });
 
 test("au toucher, un bouton s'écrase à l'appui et aucun survol ne reste collé", async ({ page }) => {
-  await page.goto("/fr/carte/outils", { waitUntil: "networkidle" });
+  await page.goto("/fr/design", { waitUntil: "networkidle" });
   const bouton = page.locator(".theme-toggle");
-  const forme = () => bouton.evaluate((el) => [el.matches(":active"), Number(getComputedStyle(el).scale.replace("none", "1")) < .98, el.getAttribute("data-liquide"), getComputedStyle(el).borderTopLeftRadius]);
   const box = (await bouton.boundingBox())!;
+  // Noté à chaque image dans la page : l'état d'appui ne dure qu'un instant, une lecture depuis le test peut le manquer.
+  await bouton.evaluate((el) => {
+    const vu = { ecrase: false, liquide: false };
+    Object.assign(window, { vu });
+    const noter = () => {
+      vu.ecrase ||= el.matches(":active") && Number(getComputedStyle(el).scale.replace("none", "1")) < .98;
+      vu.liquide ||= el.hasAttribute("data-liquide");
+      requestAnimationFrame(noter);
+    };
+    noter();
+  });
   const doigt = await page.context().newCDPSession(page);
-  // Un appui tenu : `touchStart` seul ne passe pas par la reconnaissance de gestes, donc ne pose jamais `:active`.
-  const appui = doigt.send("Input.synthesizeTapGesture", { x: box.x + box.width / 2, y: box.y + box.height / 2, duration: 2000, gestureSourceType: "touch" });
-  await expect.poll(forme).toEqual([true, true, null, "75px"]);
-  await appui;
-  await expect.poll(forme).toEqual([false, false, null, "75px"]);
+  // Plus court que l'appui long, qui ouvre un menu. `touchStart` seul ne passe pas par la reconnaissance de gestes, donc ne pose jamais `:active`.
+  await doigt.send("Input.synthesizeTapGesture", { x: box.x + box.width / 2, y: box.y + box.height / 2, duration: 500, gestureSourceType: "touch" });
+  await expect.poll(() => bouton.evaluate((el) => [el.matches(":active"), getComputedStyle(el).scale, getComputedStyle(el).borderTopLeftRadius])).toEqual([false, "none", "75px"]);
+  expect(await page.evaluate(() => (window as unknown as { vu: object }).vu)).toEqual({ ecrase: true, liquide: false });
 });
