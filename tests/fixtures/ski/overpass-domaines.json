@@ -2,7 +2,7 @@
   "version": 0.6,
   "generator": "Overpass API (réponse fabriquée pour les tests, données fictives)",
   "elements": [
-    { "type": "way", "id": 900001, "tags": { "landuse": "winter_sports", "name": "Domaine fictif du Col" }, "center": { "lat": 45.55, "lon": 6.56 } },
+    { "type": "way", "id": 900001, "tags": { "landuse": "winter_sports", "name": "Domaine fictif du Col" }, "center": { "lat": 45.55, "lon": 6.56 }, "timestamp": "2024-11-12T09:00:00Z" },
     { "type": "relation", "id": 900002, "tags": { "landuse": "winter_sports" }, "center": { "lat": 45.58, "lon": 6.50 } },
     { "type": "way", "id": 900011, "tags": { "piste:type": "downhill", "piste:difficulty": "red", "name": "Piste fictive" }, "geometry": [{ "lat": 45.52, "lon": 6.55 }, { "lat": 45.52, "lon": 6.56 }, { "lat": 45.51, "lon": 6.57 }] }
   ]

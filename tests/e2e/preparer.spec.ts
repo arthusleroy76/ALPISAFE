@@ -1001,6 +1001,8 @@ test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la n
   await expect(hut.getByText("Choisir", { exact: true })).toBeVisible();
   await expect(hut).toHaveAccessibleDescription(/2\s100\sm · à moins de 100 m du tracé/);
   await expect(page.getByRole("button", { name: "Choisir Cabane Inventée" })).toContainText("État indiqué : Fermée");
+  // Sans altitude déclarée par refuges.info, c'est dit plutôt que tenu pour silencieux.
+  await expect(page.getByRole("button", { name: "Choisir Cabane Inventée" })).toContainText("altitude inconnue");
 });
 
 test("refuges autour de la trace : lien de réservation selon le pays, limites dites une fois", async ({ page }) => {

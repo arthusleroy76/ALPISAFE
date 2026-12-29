@@ -48,6 +48,7 @@ export const SLF_SOURCE: AvalancheSource = {
   button: "Voir le bulletin pour ce point",
   timezoneLabel: "heure suisse",
   texts: frAvalanche.avalanche,
+  publishedLabel: "Publié le",
   official: { href: OFFICIAL_BULLETIN, label: "Lire le bulletin officiel" },
   footer: () => ({
     credit: (
@@ -67,6 +68,7 @@ export const EUREGIO_SOURCE: AvalancheSource = {
   button: "Voir le bulletin de l’Euregio pour ce point",
   timezoneLabel: "heure d’Europe centrale",
   texts: frAvalanche.avalancheEuregio,
+  publishedLabel: "Publié le",
   official: { href: OFFICIAL_EUREGIO_BULLETIN, label: "Lire le bulletin officiel" },
   footer: (bulletin) => ({
     credit: (

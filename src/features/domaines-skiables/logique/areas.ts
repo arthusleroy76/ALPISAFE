@@ -10,18 +10,25 @@ import { number, object, text } from "@/shared/validation/read";
 export type LngLat = [number, number];
 import { haversineM } from "@/shared/trace/stats";
 
-export type SkiArea = { id: number; type: "way" | "relation" | "node"; name: string | null; center: { lat: number; lng: number }; distanceKm: number };
+/** `modified` : jour de la dernière modification de l'élément dans OSM (AAAA-MM-JJ), `null` si Overpass ne le donne pas. */
+export type SkiArea = { id: number; type: "way" | "relation" | "node"; name: string | null; center: { lat: number; lng: number }; distanceKm: number; modified: string | null };
 export type SkiAnswer = { areas: SkiArea[]; pistes: LngLat[][] };
 
 const round = (degrees: number) => Number(degrees.toFixed(5));
 const overpassBox = ([west, south, east, north]: Bbox) => [south, west, north, east].map(round).join(",");
+
+/** Jour de modification seulement : ni auteur, ni identifiant de contributeur ne sont demandés ni gardés. */
+const day = (element: Record<string, unknown>) => {
+  const value = text(element.timestamp).slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+};
 
 /**
  * Les domaines (leur centre seulement), puis les pistes de ski alpin avec leur tracé.
  * Overpass ne rend qu'un mode de géométrie par sortie : « center bb » perd le centre (relevé le 11/12/2026).
  */
 export const skiQuery = (area: Bbox) =>
-  `[out:json][timeout:25];nwr["landuse"="winter_sports"](${overpassBox(area)});out tags center 40;way["piste:type"="downhill"](${overpassBox(area)});out geom 800;`;
+  `[out:json][timeout:25];nwr["landuse"="winter_sports"](${overpassBox(area)});out tags center meta 40;way["piste:type"="downhill"](${overpassBox(area)});out geom 800;`;
 
 /** `null` : réponse illisible, à ne pas confondre avec une zone sans domaine. */
 export function parseSkiAnswer(json: unknown, center: { lat: number; lng: number }): SkiAnswer | null {
@@ -41,7 +48,7 @@ export function parseSkiAnswer(json: unknown, center: { lat: number; lng: number
       const lng = number(c.lon) ?? number(element.lon);
       if (lat === null || lng === null) continue;
       const distanceKm = haversineM({ lat, lon: lng }, { lat: center.lat, lon: center.lng }) / 1000;
-      areas.push({ id, type, name: text(tags.name) || null, center: { lat, lng }, distanceKm });
+      areas.push({ id, type, name: text(tags.name) || null, center: { lat, lng }, distanceKm, modified: day(element) });
     } else if (text(tags["piste:type"]) === "downhill" && Array.isArray(element.geometry)) {
       const line = element.geometry
         .map((point) => object(point))

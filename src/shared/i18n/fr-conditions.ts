@@ -29,6 +29,7 @@ export const frConditions = {
     notAsked: "Aucune demande envoyée, l’explication est ci-dessous.",
     measuredBefore: "Ta sortie est prévue après ces mesures : d’ici là, l’eau peut monter ou baisser.",
     swissFlowOnly: "En Suisse, AlpiSafe montre le débit seul : le niveau publié est l’altitude de la surface de l’eau, pas une hauteur d’eau.",
+    missingAbroad: "Une station sans hauteur ou sans débit affiché ici ne veut pas dire une eau basse : la source ne publie pas toujours les deux mesures.",
     unverifiedUnit: "Débit : valeur non affichée, AlpiSafe n’a pas pu établir comment la lire pour cette station.",
     place: (km: string, river: string | null) => `À ${km} km du départ${river ? ` · ${river}` : ""}`,
     reading: (kind: string, value: string, moment: string, method: string | null) => `${kind} : ${value}, mesure du ${moment}${method ? ` (${method.toLowerCase()})` : ""}`,

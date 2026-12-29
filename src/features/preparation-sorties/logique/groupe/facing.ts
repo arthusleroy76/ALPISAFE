@@ -57,12 +57,14 @@ function highest(track: ParsedGpx): number | null {
 function trackRows(outing: SavedOuting, track: Track): Row[] {
   if (!outing.main) return [lack("track", t.lack.track, "lieu"), row(outing, "climb", undefined), row(outing, "altitude", undefined)];
   const unread = track === undefined ? lack("track", t.lack.reading) : track === null ? lack("track", t.lack.unreadable, "lieu") : null;
-  const climb = track ? computeStats(track.segments).ascentM : null;
+  const stats = track ? computeStats(track.segments) : null;
+  const climb = stats ? stats.ascentM : null;
   const high = track ? highest(track) : null;
+  const partial = stats?.elevation === "partial";
   return [
     ...(unread ? [unread] : climb === null || high === null ? [lack("elevation", t.lack.elevation, "lieu")] : []),
-    row(outing, "climb", climb === null ? undefined : t.climbCourse(formatElevation(climb), parseDays(outing.details.days) ?? 1)),
-    row(outing, "altitude", high === null ? undefined : t.altitudeCourse(formatElevation(high))),
+    row(outing, "climb", climb === null ? undefined : t.climbCourse(formatElevation(climb), parseDays(outing.details.days) ?? 1, partial)),
+    row(outing, "altitude", high === null ? undefined : t.altitudeCourse(formatElevation(high), partial)),
   ];
 }
 

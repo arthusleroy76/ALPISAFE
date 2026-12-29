@@ -34,6 +34,11 @@ describe("braAsBulletin", () => {
   it("sans pente citée, aucun problème", () => {
     expect(braAsBulletin({ ...bra, aspects: [] }).problems).toEqual([]);
   });
+  it("sans date de publication, ne la remplace pas par la date de rédaction", () => {
+    const withoutPublication = braAsBulletin({ ...bra, publishedAt: null });
+    expect(withoutPublication.publishedAt).toBeNull();
+    expect(withoutPublication.writtenAt).toBe(bra.writtenAt);
+  });
   it("lit « en dessous de » comme borne haute", () => {
     const below: Bra = { ...bra, levels: [{ level: 2, where: "en dessous de 1800 m", evolution: null }] };
     expect(braAsBulletin(below).problems[0].elevationRange).toEqual({ lower: null, upper: 1800, treeline: false });

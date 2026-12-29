@@ -21,6 +21,8 @@ export function FrostResult({ series, askedAt, askedElevation, typed = false }: 
   const last3 = blocks.slice(-3);
   const below72 = last3.reduce((sum, b) => sum + b.hoursBelowZero, 0);
   const known72 = last3.reduce((sum, b) => sum + b.hoursKnown, 0);
+  // Une tranche sans donnée (max inconnu) ne compte ni comme froide ni comme chaude : elle sort aussi du total.
+  const knownDays = blocks.filter((b) => b.max !== null).length;
   const coldDays = blocks.filter((b) => b.max !== null && b.max < 0).length;
   return (
     <div className="stack" data-testid="frost-result">
@@ -52,7 +54,7 @@ export function FrostResult({ series, askedAt, askedElevation, typed = false }: 
         </table>
       </div>
       <p>{t.summary72(below72, known72)}</p>
-      <p>{t.summaryDays(coldDays, blocks.length)}</p>
+      <p>{t.summaryDays(coldDays, knownDays)}</p>
       <p className="hint">{t.asked(formatMoment(now, ZONE))}</p>
     </div>
   );

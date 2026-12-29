@@ -14,7 +14,10 @@ import type { Avalanche } from "./useAvalanche";
 
 const t = frAvalanche.bulletinCrossing;
 const SOURCES = ["SLF (Suisse)", "Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie", "Météo-France"] as const;
-const day = (value: number | null) => (value === null ? t.publishedUnknown : new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value));
+const dayFormat = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+/** `publishedAt` manquant : la date de rédaction est dite pour ce qu'elle est, jamais confondue avec une date de diffusion. */
+const publishedLabel = (publishedAt: number | null, writtenAt: number | null) =>
+  publishedAt !== null ? t.published(dayFormat.format(publishedAt)) : writtenAt !== null ? t.written(dayFormat.format(writtenAt)) : t.publishedUnknown;
 
 type Props = { track: LoadedTrack; avalanche: Avalanche; euregio: Avalanche; onPortions: (portions: Array<Array<[number, number]>>) => void };
 
@@ -91,7 +94,7 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
       {result?.status === "ok" && done && "resolutionM" in done && (
         <div className="stack">
           {result.used.map((used) => (
-            <p key={`${used.source}-${used.id}`}><strong>{t.cited(day(used.publishedAt), used.source)}</strong>{used.regions.length > 0 && <small> · {used.regions.join(", ")}</small>}</p>
+            <p key={`${used.source}-${used.id}`}><strong>{t.cited(publishedLabel(used.publishedAt, used.writtenAt), used.source)}</strong>{used.regions.length > 0 && <small> · {used.regions.join(", ")}</small>}</p>
           ))}
           {result.portions.length === 0
             ? <p role="status" className="notice">{t.noneFound}</p>
@@ -105,7 +108,7 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
                 </ul>
               </>
             )}
-          {result.treelineOnly && <p className="notice notice-warn">{t.treeline}</p>}
+          {result.treelineHit && <p className="notice notice-warn">{t.treeline}</p>}
           {result.altitudeMissing && <p className="notice notice-warn">{t.altitudeMissing}</p>}
           <p className="notice notice-warn">{t.limit(done.resolutionM)}</p>
           <p className="hint">{t.notDanger}</p>

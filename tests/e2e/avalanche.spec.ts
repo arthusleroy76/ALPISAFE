@@ -27,6 +27,7 @@ test("à la demande seulement, sans envoyer le point : degré, altitudes, orient
   await expect(bulletin.getByTestId("orientation-rose").first()).toBeVisible();
   await expect(bulletin.locator('.risk-altitude[data-side="above"]').first()).toBeVisible();
   await expect(bulletin).toContainText("Commentaire fictif du bulletin.");
+  await expect(bulletin).toContainText("Publié le");
   await expect(bulletin).toContainText("Valable du");
   await expect(bulletin).toContainText("pas d’une pente");
   await expect(bulletin.getByRole("link", { name: "Lire le bulletin officiel" })).toHaveAttribute("href", /slf\.ch\/fr\/bulletin/);

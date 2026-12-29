@@ -63,7 +63,7 @@ function Huts({ area, onPick }: { area: HutArea | null; onPick: (name: string) =
               <li key={hut.id}>
                 <button type="button" aria-label={t.choose(hut.name)} aria-describedby={`refuge-${hut.id}`} onClick={() => onPick(hut.name.slice(0, HUT_MAX))}>
                   <strong>{hut.name}</strong>
-                  <span id={`refuge-${hut.id}`}>{[hut.kind, hut.altitude !== null && formatElevation(hut.altitude), t.distance(hut.distanceM < 100 ? t.closer : formatDistance(hut.distanceM), along), hut.state && fr.refuges.state(hut.state)].filter(Boolean).join(" · ")}</span>
+                  <span id={`refuge-${hut.id}`}>{[hut.kind, hut.altitude !== null ? formatElevation(hut.altitude) : fr.refuges.noAltitude, t.distance(hut.distanceM < 100 ? t.closer : formatDistance(hut.distanceM), along), hut.state ? fr.refuges.state(hut.state) : fr.refuges.noState].filter(Boolean).join(" · ")}</span>
                   <em aria-hidden="true">{t.around.choose}</em>
                 </button>
               </li>

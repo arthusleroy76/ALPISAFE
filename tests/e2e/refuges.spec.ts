@@ -286,6 +286,7 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
   await expect(kept.getByRole("listitem")).toHaveCount(1);
   await expect(kept.getByRole("listitem")).toContainText("Gîte Imaginaire");
   await expect(kept.getByRole("listitem")).toContainText("copié le");
+  await expect(kept).toContainText("refuges.info");
   await expect(kept).toContainText("n’est pas un refuge ouvert");
   // Sous « Retirer », pas de trait : arrondi par le bouton, il dessinait un arc sous le mot.
   await expect(kept.getByRole("button", { name: "Retirer Gîte Imaginaire" })).toHaveCSS("border-bottom-width", "0px");

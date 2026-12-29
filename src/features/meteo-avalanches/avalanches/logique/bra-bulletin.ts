@@ -26,7 +26,7 @@ export function braAsBulletin(bra: Bra): Bulletin {
   const elevation = elevationOf(top?.where ?? null);
   const label = `Pentes citées par Météo-France${top ? ` (degré ${top.level}${elevation ? `, ${elevation.words}` : ""})` : ""}`;
   return {
-    id: `bra-${bra.massifId}`, publishedAt: bra.publishedAt ?? bra.writtenAt, validFrom: bra.publishedAt ?? bra.writtenAt ?? 0, validTo: bra.validTo, nextUpdate: null,
+    id: `bra-${bra.massifId}`, publishedAt: bra.publishedAt, writtenAt: bra.writtenAt, validFrom: bra.publishedAt ?? bra.writtenAt ?? 0, validTo: bra.validTo, nextUpdate: null,
     regions: [bra.massif], ratings: [],
     problems: bra.aspects.length ? [{ label, period: "all_day", elevation: elevation?.words ?? null, aspects: bra.aspects, text: "", elevationRange: elevation?.range ?? null }] : [],
     rings: [],
