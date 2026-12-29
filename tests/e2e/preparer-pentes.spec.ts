@@ -103,6 +103,8 @@ for (const [name, down, massif] of [["IGN", "slopes", "Écrins"], ["calculées",
     await open(page, massif);
     await button(page).click();
     if (down === "terrain") {
+      // Arrivée hors de France avant de zoomer : un échec plus bas vient alors de l'annonce, pas du trajet de la carte.
+      await expect(notice(page)).toContainText("Pentes calculées : visibles à partir du zoom 12");
       await expect(async () => {
         if (!/n’ont pas chargé/.test((await notice(page).textContent({ timeout: 500 }).catch(() => "")) ?? "")) await map(page).getByRole("button", { name: "Zoomer", exact: true }).click();
         await expect(notice(page)).toContainText("n’ont pas chargé", { timeout: 1500 });
