@@ -1162,7 +1162,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {slopes && (
             <p className="banner" data-testid="slopes-notice">
               {frExplorateur.slopes[slopes]}
-              {slopes === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>Recharger les pentes</button>}
+              {slopes === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>{frExplorateur.slopes.reload}</button>}
             </p>
           )}
           {ignOverlays.map(({ id, source, text, notice }) => notice && (
@@ -1179,7 +1179,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             <SlopesKey computed={computedSlopesOn && mapView.zoom >= COMPUTED_SLOPES_MIN_ZOOM} />
           )}
           {computedSlopesOn && mapStatus !== "no-webgl" && mapView.zoom < COMPUTED_SLOPES_MIN_ZOOM && (
-            <p className="banner" data-testid="computed-slopes-notice">Pentes calculées : visibles à partir du zoom {COMPUTED_SLOPES_MIN_ZOOM}. Zoome pour les lire.</p>
+            <p className="banner" data-testid="computed-slopes-notice">{frExplorateur.slopes.computedZoom(COMPUTED_SLOPES_MIN_ZOOM)}</p>
           )}
           {aspectsOn && mapStatus !== "no-webgl" && (mapView.zoom >= ASPECT_MIN_ZOOM
             ? <AspectsKey />

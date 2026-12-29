@@ -10,6 +10,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **29/12/2026, sortir de l'ancienne carte, lot 2 sur six** : dans `/fr/preparer`, sous la trace jointe, distance, dénivelés, point haut, provenance des altitudes, avertissements et profil lié à la carte ; `/fr/outils/gpx` mène à Préparer et ne décrit que lui. **Reste** : lots 3 à 6 ; pas d'horaire estimé, de variante ni de comparaison au relief dans Préparer ; profil non essayé sur un vrai téléphone.
 
+**29/12/2026, sortir de l'ancienne carte, lot 5 sur six** : bouton « Pentes » sur la carte de Préparer, étape Lieu et date (IGN en France, pente calculée sur le relief ailleurs), avec clé, source et limites ; « pentes » dans « Aller à » mène à `/fr/preparer`. **Reste** : essai sur un vrai téléphone et un autre navigateur ; pas de repli automatique sur la pente calculée quand l'IGN est en panne en France ; finesse du relief en Italie (30 m cité pour le global, non vérifié par `mountain-expert`) : aucune phrase affichée là-dessus ; pas de bouton sur les petites cartes des autres étapes.
+
 **29/12/2026, lot 6, première moitié** : la page `/fr/climat/glaciers-suisses` montre les contours de 1973 et de 2023 sur sa propre carte, chargée à la demande, et ne renvoie plus à l’ancienne carte. **Reste** : essai sur un vrai téléphone et sur Safari et Firefox ; vérifier « Réessayer » de l’ancienne carte, qui ne redemande sans doute pas une tuile vectorielle en échec ; la seconde moitié du lot 6 (sac pesé, déclaration DVA).
 
 ## 0. À traiter en premier (demande du 30/11 au soir, mot pour mot)
