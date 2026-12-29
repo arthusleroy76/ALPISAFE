@@ -31,6 +31,8 @@ export function useWeatherLayers() {
     setFrame(start.index);
     setPlaying(false);
     setImageFailed(false);
+    // Un service en panne est redemandé au prochain choix du radar.
+    if (radar?.status === "failed") setRadar(null);
   };
 
   // Page laissée ouverte : les heures des nuages se recalculent toutes les 10 min et au retour sur l'onglet, jamais pendant la lecture.

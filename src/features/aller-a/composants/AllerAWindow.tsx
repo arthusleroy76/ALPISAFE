@@ -7,6 +7,7 @@ import { search } from "@/features/aller-a/logique/search";
 import { reloadOutings, useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { frAllerA } from "@/shared/i18n/fr-aller-a";
 import { providers } from "@/shared/providers";
+import { availableWeatherLayers } from "@/features/meteo-avalanches/meteo/logique/layer-state";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { parseSlash, SLASH_KEY } from "./preference";
 import "./aller-a.css";
@@ -18,6 +19,7 @@ const ENABLED = {
   catalogue: providers.catalogue.enabled,
   refuges: providers.refuges.enabled,
   accounts: providers.accounts.enabled,
+  maps: availableWeatherLayers(providers).length > 0,
   conditions: providers.hubeau.enabled || providers.weather.enabled,
 };
 
