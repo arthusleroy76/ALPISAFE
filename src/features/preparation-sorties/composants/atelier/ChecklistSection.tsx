@@ -20,11 +20,14 @@ const kept = (models: Model[]) => {
   }
 };
 
-export function ChecklistSection({ items, activity, days, onChange }: {
+export function ChecklistSection({ items, activity, days, onChange, titled = true, addText = { field: "Ajouter une ligne", button: "Ajouter" } }: {
   items: Item[];
   activity: ActivityId | "";
   days: string;
   onChange: (items: Item[]) => void;
+  /** `false` : le titre est déjà celui du repli qui contient ce bloc. */
+  titled?: boolean;
+  addText?: { field: string; button: string };
 }) {
   const [label, setLabel] = useState("");
   const [models, setModels] = useStoredValue(KEY, parseModels);
@@ -66,8 +69,8 @@ export function ChecklistSection({ items, activity, days, onChange }: {
     );
 
   return (
-    <section aria-labelledby="checklist-title" className="stack">
-      <h2 id="checklist-title">Checklist</h2>
+    <section aria-labelledby={titled ? "checklist-title" : undefined} aria-label={titled ? undefined : "Checklist"} className="stack">
+      {titled && <h2 id="checklist-title">Checklist</h2>}
       {items.length > 0 && (
         <ul className="checks checklist" aria-label="Lignes de la checklist">
           {items.map((item) => (
@@ -84,11 +87,11 @@ export function ChecklistSection({ items, activity, days, onChange }: {
       <form className="search-line" onSubmit={(event) => { event.preventDefault(); add(); }}>
         <div className="field">
           <label>
-            <span>Ajouter une ligne</span>
+            <span>{addText.field}</span>
             <input type="text" value={label} maxLength={ITEM_MAX} autoComplete="off" disabled={full} onChange={(event) => setLabel(event.target.value)} />
           </label>
         </div>
-        <button type="submit" className="button" disabled={full || !label.trim()}>Ajouter</button>
+        <button type="submit" className="button" disabled={full || !label.trim()}>{addText.button}</button>
       </form>
       {full && <p className="hint">{frAtelier.checklist.full}</p>}
       {items.length > 0 && <p className="hint">{frAtelier.checklist.count(countDone(items), items.length)}</p>}
