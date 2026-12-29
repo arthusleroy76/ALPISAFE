@@ -125,7 +125,7 @@ function readOrigin(root: Node): RouteOrigin | undefined {
   };
 }
 
-/** Lit un fichier GPX 1.0 ou 1.1 dans le navigateur : le contenu n'est envoyé nulle part. */
+/** Lit un fichier GPX 1.0 ou 1.1 dans le navigateur ; cette lecture n'envoie rien. */
 export function parseGpx(text: string, options: { maxBytes?: number; maxPoints?: number } = {}): ParsedGpx {
   const maxBytes = options.maxBytes ?? GPX_LIMITS.maxBytes;
   const maxPoints = options.maxPoints ?? GPX_LIMITS.maxPoints;

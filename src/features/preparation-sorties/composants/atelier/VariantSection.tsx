@@ -5,6 +5,7 @@ import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type Side } from 
 import { describeRating, type Rating, type TrackRating } from "@/features/preparation-sorties/logique/sortie/rating";
 import type { Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { providers } from "@/shared/providers";
 import { RouteOriginNotice } from "@/features/preparation-sorties/composants/trace/GpxPanel";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
@@ -42,7 +43,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
   return (
     <section aria-labelledby="variant-title" className="stack">
       <h2 id="variant-title">Variante</h2>
-      <p className="hint">Importe une seconde trace : repli plus court, autre descente… Elle s’affiche en trait mixte et reste sur ton appareil. La trace principale est ton plan : horaire, points de passage et fiche partent d’elle.</p>
+      <p className="hint">Importe une seconde trace : repli plus court, autre descente… Elle s’affiche en trait mixte et reste sur ton appareil{providers.accounts.enabled && ", sauf si tu demandes la copie de la sortie dans ton compte"}. La trace principale est ton plan : horaire, points de passage et fiche partent d’elle.</p>
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
       <label className="button">
         <Icon name="upload" />
