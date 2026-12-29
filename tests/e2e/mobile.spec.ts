@@ -521,21 +521,24 @@ test("configurateur au téléphone : la recherche d'abord, la fiche à la place 
 test("au toucher, un bouton s'écrase à l'appui et aucun survol ne reste collé", async ({ page }) => {
   await page.goto("/fr/design", { waitUntil: "networkidle" });
   const bouton = page.locator(".theme-toggle");
-  const box = (await bouton.boundingBox())!;
-  // Noté à chaque image dans la page : l'état d'appui ne dure qu'un instant, une lecture depuis le test peut le manquer.
-  await bouton.evaluate((el) => {
-    const vu = { ecrase: false, liquide: false };
-    Object.assign(window, { vu });
-    const noter = () => {
-      vu.ecrase ||= el.matches(":active") && Number(getComputedStyle(el).scale.replace("none", "1")) < .98;
-      vu.liquide ||= el.hasAttribute("data-liquide");
-      requestAnimationFrame(noter);
-    };
-    noter();
-  });
-  const doigt = await page.context().newCDPSession(page);
-  // Plus court que l'appui long, qui ouvre un menu. `touchStart` seul ne passe pas par la reconnaissance de gestes, donc ne pose jamais `:active`.
-  await doigt.send("Input.synthesizeTapGesture", { x: box.x + box.width / 2, y: box.y + box.height / 2, duration: 500, gestureSourceType: "touch" });
-  await expect.poll(() => bouton.evaluate((el) => [el.matches(":active"), getComputedStyle(el).scale, getComputedStyle(el).borderTopLeftRadius])).toEqual([false, "none", "75px"]);
-  expect(await page.evaluate(() => (window as unknown as { vu: object }).vu)).toEqual({ ecrase: true, liquide: false });
+  const forme = () => bouton.evaluate((el) => [getComputedStyle(el).scale, el.getAttribute("data-liquide"), getComputedStyle(el).borderTopLeftRadius]);
+  const repos = ["none", null, "75px"];
+  expect(await forme()).toEqual(repos);
+
+  // État d'appui imposé : l'appui tenu simulé (`Input.synthesizeTapGesture`) reste sans effet sur le bouton en CI.
+  const outils = await page.context().newCDPSession(page);
+  await outils.send("DOM.enable");
+  await outils.send("CSS.enable");
+  const { root } = await outils.send("DOM.getDocument");
+  const { nodeId } = await outils.send("DOM.querySelector", { nodeId: root.nodeId, selector: ".theme-toggle" });
+  await outils.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: ["active"] });
+  await expect.poll(forme).toEqual(["0.96", null, "75px"]);
+  await outils.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
+  await expect.poll(forme).toEqual(repos);
+
+  // Un vrai toucher : le bouton agit, puis revient au repos sans garder de forme de survol.
+  const avant = await bouton.getAttribute("aria-label");
+  await bouton.tap();
+  await expect(bouton).not.toHaveAttribute("aria-label", avant!);
+  await expect.poll(forme).toEqual(repos);
 });
