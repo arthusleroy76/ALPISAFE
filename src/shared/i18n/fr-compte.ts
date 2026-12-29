@@ -1,7 +1,7 @@
 /** Textes du compte, des sorties gardées en ligne et des alertes, hors de `fr.ts` : ils ne chargent qu’avec les écrans qui les lisent. */
 export const frCompte = {
   account: {
-    where: "Garder ici envoie toute la sortie dans ton compte AlpiSafe (Supabase, Paris) : trace, prénoms des participants, notes, checklist et sac compris. Supprime-la ici quand tu veux.",
+    where: "Garder ici envoie la sortie dans ton compte AlpiSafe (Supabase, Paris) : trace, prénoms des participants, notes, checklist et sac compris. Le prénom et le téléphone du proche à prévenir, et ce que chacun a déjà fait, restent sur cet appareil. Supprime-la ici quand tu veux.",
     keepButton: "Garder aussi dans mon compte",
     keeping: "Envoi…",
     kept: "Sortie gardée dans ton compte.",

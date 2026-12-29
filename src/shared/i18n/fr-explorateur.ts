@@ -39,7 +39,7 @@ export const frExplorateur = {
   privacy: (accounts: boolean): [string, string] => accounts
     ? [
       "Ton fichier reste sur ton appareil, sauf si tu demandes sa copie dans ton compte.",
-      "Avec « Garder aussi dans mon compte », la sortie entière, sa trace comprise, part chez Supabase, qui héberge les comptes. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+      "Avec « Garder aussi dans mon compte », la sortie et sa trace partent chez Supabase, qui héberge les comptes. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
     ]
     : [
       "Ton fichier reste sur ton appareil.",
