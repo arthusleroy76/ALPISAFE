@@ -1,4 +1,5 @@
 /** Ce que le parcours guidé ajoute à une sortie : types, lecture défensive et clés. Conception : docs/refonte/2026-12-23-parcours-guide-design.md. */
+import { PIECES } from "@/features/preparation-sorties/logique/sortie/party-check";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { describeDate } from "@/features/preparation-sorties/logique/sortie/details";
 import { isTimezone, number, record } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -257,7 +258,11 @@ export function stepSignature(outing: SavedOuting, step: PrepStepId): string {
   const { place, when } = basisOf(outing);
   let hash = 0x811c9dc5;
   const reads = step === "conditions" ? Object.values(outing.prep?.bulletins ?? {}).map((bulletin) => bulletin.readAt).sort() : [];
-  for (const char of JSON.stringify([place, when, stepContent(outing, step), ...(reads.length ? [reads] : [])])) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
+  // Ajoutées seulement quand il y en a : sans déclaration, l'empreinte d'une coche déjà posée ne change pas.
+  const { participants, checks } = outing.details;
+  const declared = step === "organisation" ? participants.map((name) => PIECES.map((piece) => checks[name]?.[piece.id] ?? "")) : [];
+  const extra = [...(reads.length ? [reads] : []), ...(declared.flat().some(Boolean) ? [declared] : [])];
+  for (const char of JSON.stringify([place, when, stepContent(outing, step), ...extra])) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
   return (hash >>> 0).toString(36);
 }
 
