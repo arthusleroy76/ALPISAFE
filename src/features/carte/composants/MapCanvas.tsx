@@ -165,7 +165,7 @@ export default function MapCanvas(props: Props) {
   });
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
-  const onGlacierError = useEffectEvent((year: "1973" | "2023") => props.onGlacierError?.(year));
+  const onGlacierError = useEffectEvent((year: "1973" | "2023", error: unknown) => (props.onGlacierError ? props.onGlacierError(year) : console.warn(error)));
   const cooperative = useEffectEvent(() => props.cooperativeGestures ?? false);
   const onOverlayError = useEffectEvent(props.onOverlayError);
   const onWeatherError = useEffectEvent(props.onWeatherError);
@@ -239,8 +239,8 @@ export default function MapCanvas(props: Props) {
       else if (sourceId === "openmaptiles") onDataError();
       else if (sourceId && sourceId in OVERLAY_SOURCES) onOverlayError(OVERLAY_SOURCES[sourceId]);
       else if (sourceId === "weather") onWeatherError();
-      else if (sourceId === "glacier-outlines-1973") onGlacierError("1973");
-      else if (sourceId === "glacier-outlines-2023") onGlacierError("2023");
+      else if (sourceId === "glacier-outlines-1973") onGlacierError("1973", event.error);
+      else if (sourceId === "glacier-outlines-2023") onGlacierError("2023", event.error);
       else console.warn(event.error);
     });
     instance.on("sourcedata", (event) => {

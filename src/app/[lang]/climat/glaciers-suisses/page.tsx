@@ -82,7 +82,7 @@ export default async function GlaciersSuissesPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <th scope="row">{bounds[row.id] ? <GlacierName name={row.name} bounds={bounds[row.id]} /> : row.name}</th>
+                    <th scope="row">{bounds[row.id] ? <GlacierName id={row.id} name={row.name} bounds={bounds[row.id]} /> : row.name}</th>
                     <td className="num">
                       {formatSignedMeters(row.totalM)}, {row.firstYear}-{row.lastYear}
                     </td>

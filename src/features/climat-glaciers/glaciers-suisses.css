@@ -9,6 +9,7 @@
 .glacier-section { scroll-margin-top: 4.5rem; }
 .map-area.glacier-carte { --panel-w: 0px; --sheet-h: 0px; --tabs-h: 0px; --map-top: 0px; position: relative; height: min(34rem, 70dvh); min-height: 20rem; overflow: clip; border-radius: .75rem; }
 .page-text .glacier-section > .hint { margin-top: .75rem; }
+.page-text .glacier-choisi:empty, .page-text .glacier-attente:empty { margin: 0; }
 .glacier-carte .maplibregl-ctrl-attrib-button { position: relative; }
 .glacier-carte .maplibregl-ctrl-attrib-button::after { content: ""; position: absolute; inset: -10px; }
 .glacier-zoom { position: absolute; top: .6rem; right: .6rem; z-index: 2; display: grid; gap: .4rem; }

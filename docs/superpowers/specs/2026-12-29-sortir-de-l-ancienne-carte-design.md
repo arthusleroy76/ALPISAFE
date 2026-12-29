@@ -25,8 +25,11 @@ La page `/fr/climat/glaciers-suisses` porte sa propre carte. Le lien « Voir ces
 - Les deux années sont affichées ensemble, chacune avec sa case. La légende est écrite : 1973 vert tireté, 2023 cyan plein, comme dans `style.ts`. La glace d'OpenStreetMap est masquée : son contour tireté se confondrait avec celui de 1973.
 - Vue de départ sur le rectangle des deux fichiers. Dans le tableau, le nom d'un glacier cadre la carte sur l'emprise de ses contours de 1973 et de 2023 réunis (`glacierBounds`), et charge la carte si besoin. Sans JavaScript, le nom reste un simple texte.
 - Au doigt, un seul doigt fait défiler la page, deux déplacent la carte. À la molette, il faut Ctrl ou ⌘.
-- Pannes écrites : fichier de contours (décocher puis recocher réessaie), fond ou relief, WebGL absent, code de la carte non chargé.
-- `MapCanvas` gagne deux options sans effet ailleurs : `onGlacierError` et `cooperativeGestures`.
+- Choisir un glacier l'annonce (« Glacier choisi : … »), place le clavier sur le groupe « Carte des contours » et offre « Retour à sa ligne du tableau ».
+- Pannes écrites : fichier de contours (décocher puis recocher le redemande), fond ou relief (« Réessayer » recrée la carte), WebGL absent, code de la carte non chargé. Revenir sur la page oublie les pannes d'avant et redemande tout.
+- « Chargement des contours… » reste tant qu'un fichier affiché n'est pas arrivé. La page demande donc chaque fichier avant de poser sa couche, puis la carte le redemande et le navigateur le revalide. MapLibre redemande aussi un fichier déjà posé à chaque changement de style : au premier affichage, les deux couches sont posées ensemble.
+- « Réessayer » recrée la carte parce que `refreshTiles` de MapLibre 6.20 ne redemande pas une tuile vectorielle en échec (vu le 29/12/2026). Le même bouton de l'ancienne carte a sans doute ce défaut : à vérifier par `carte-trace`.
+- `MapCanvas` gagne deux options sans effet ailleurs : `onGlacierError` et `cooperativeGestures`. Sans `onGlacierError`, l'erreur reste écrite dans la console.
 
-L'ancienne carte et ses deux cases ne changent pas. Non fait : indication de chargement des contours eux-mêmes, essai sur un vrai téléphone.
+L'ancienne carte et ses deux cases ne changent pas. Non fait : essai sur un vrai téléphone.
 
