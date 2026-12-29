@@ -8,8 +8,18 @@ export const aloftTexts = {
   models: {
     dwd_icon_seamless: { label: "Allemand (DWD)", note: "Modèle ICON, celui de la prévision ci-dessus. Limite pluie-neige jusqu’à environ 5 jours et demi." },
     meteofrance_seamless: { label: "Météo-France", note: "Modèles AROME puis ARPEGE, jusqu’à environ 4 jours et demi. Ils ne donnent ici ni probabilité de précipitations, ni limite pluie-neige." },
-    meteoswiss_icon_seamless: { label: "MétéoSuisse", note: "Modèle ICON-CH, jusqu’à environ 5 jours et demi, Alpes seulement : ni Pyrénées ni Corse. Il ne donne pas ici le vent en altitude." },
+    meteoswiss_icon_seamless: { label: "MétéoSuisse", note: "Modèle ICON-CH, jusqu’à environ 5 jours et demi, Alpes seulement : ni Pyrénées ni Corse. Il ne sert pas les niveaux de pression : pas de vent en altitude avec lui." },
   },
+  freeWind: "Vent prévu loin du relief (« atmosphère libre »).",
+  top: {
+    trace: (metres: string) => `Point haut de ta trace : ${metres} m.`,
+    point: (metres: string) => `Altitude du point choisi : ${metres} m.`,
+  },
+  tooLow: "Point haut sous 1 500 m : pas de vent d’altitude à ajouter.",
+  noElevation: "Altitude du point inconnue : pas de vent d’altitude.",
+  from: "de",
+  noWind: "—",
+  underMesh: "niveaux sous le relief de la maille",
   asking: "Demande en cours…",
   busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",
   outside: "Ce modèle ne couvre pas ce lieu : aucune valeur à afficher. Choisis un autre modèle.",
@@ -23,7 +33,7 @@ export const aloftTexts = {
   snowLine: "limite pluie-neige",
   towards: "vers",
   limits: [
-    "Le vent libre est celui de l’air loin du relief, pas celui d’une crête. Si le terrain est plus haut que l’altitude indiquée, la valeur ne représente rien sur place.",
+    "Ce n’est pas le vent de l’arête : le relief change sa direction et sa force, il peut y être nettement plus fort ou plus faible.",
     "Le CAPE est l’énergie disponible pour l’orage, pas une probabilité d’orage : zéro ne veut pas dire « pas d’orage ».",
   ],
   definitionsLabel: "Ce que veulent dire ces colonnes",
@@ -31,6 +41,6 @@ export const aloftTexts = {
     "Nuages : part du ciel couverte. Bas jusqu’à 3 km d’altitude, brouillard compris ; moyens de 3 à 8 km ; hauts au-dessus de 8 km.",
     "Pluie, neige : le pourcentage est la part des calculs répétés du même modèle (son « ensemble ») qui donnent plus de 0,1 mm dans l’heure écoulée. La limite pluie-neige est une altitude au-dessus de la mer, là où la température du thermomètre mouillé dépasse d’abord 1,3 °C.",
     "Soleil : minutes de soleil dans l’heure écoulée (rayonnement direct au-dessus de 120 W/m², définition de l’Organisation météorologique mondiale).",
-    "Vent libre : direction d’où il vient et vitesse à la pression de 700 hPa. L’altitude de cette pression au-dessus de la mer change d’heure en heure ; elle est arrondie à 100 m.",
+    "Vent libre : vitesse et direction d’où il vient aux niveaux de pression (850, 700, 600 ou 500 hPa) juste sous et juste au-dessus du point haut, sans calcul entre les deux. La hauteur de chaque niveau change d’heure en heure ; elle est arrondie à 10 m. Un niveau plus bas que le relief de la maille n’est pas montré.",
   ],
 };

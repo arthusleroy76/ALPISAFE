@@ -7,7 +7,7 @@ import { toolPages } from "@/ui/layout/outils";
 export const GROUPS = ["pages", "outils", "massifs", "sorties"] as const;
 export type GroupId = (typeof GROUPS)[number];
 export type Destination = { group: GroupId; href: string; title: string; words: string[]; main?: boolean };
-export type Enabled = { weather: boolean; catalogue: boolean; refuges: boolean; accounts: boolean; conditions: boolean; webcams: boolean };
+export type Enabled = { weather: boolean; catalogue: boolean; refuges: boolean; accounts: boolean; conditions: boolean; webcams: boolean; maps: boolean };
 
 const t = frAllerA;
 
@@ -15,11 +15,12 @@ const page = (href: string, group: GroupId = "pages", main = false): Destination
 
 /** Tout ce qui ne dépend pas de l'appareil. Une destination éteinte par configuration n'y entre pas. */
 export function destinations(enabled: Enabled): Destination[] {
-  const { weather, catalogue, accounts, webcams } = enabled;
+  const { weather, catalogue, accounts, webcams, maps } = enabled;
   return [
     page("/fr/carte", "pages", true),
     page("/fr/preparer", "pages", true),
     ...(weather ? [page("/fr/meteo", "pages", true), page("/fr/meteo/avalanche", "pages", true), page("/fr/meteo/retours")] : []),
+    ...(weather && maps ? [page("/fr/meteo/cartes")] : []),
     ...(weather && webcams ? [page("/fr/meteo/webcams")] : []),
     ...(catalogue ? [page("/fr/refuges", "pages", true)] : []),
     page("/fr/sorties", "pages", true),

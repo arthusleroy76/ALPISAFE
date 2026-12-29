@@ -32,7 +32,8 @@ function Shown({ line }: { line: Line }) {
   );
 }
 
-export function PackSection({ lines, onChange }: { lines: Line[]; onChange: (lines: Line[]) => void }) {
+/** `titled={false}` : le titre est déjà celui du repli qui contient ce bloc. */
+export function PackSection({ lines, onChange, titled = true }: { lines: Line[]; onChange: (lines: Line[]) => void; titled?: boolean }) {
   const [name, setName] = useState("");
   const [grams, setGrams] = useState("");
   const [basis, setBasis] = useState<Basis>("pese");
@@ -63,8 +64,8 @@ export function PackSection({ lines, onChange }: { lines: Line[]; onChange: (lin
   };
 
   return (
-    <section aria-labelledby="pack-title" className="stack">
-      <h2 id="pack-title">Sac et poids</h2>
+    <section aria-labelledby={titled ? "pack-title" : undefined} aria-label={titled ? undefined : "Sac et poids"} className="stack">
+      {titled && <h2 id="pack-title">Sac et poids</h2>}
       {lines.length > 0 && (
         <ul className="pack" aria-label="Lignes du sac">
           {lines.map((line) => (

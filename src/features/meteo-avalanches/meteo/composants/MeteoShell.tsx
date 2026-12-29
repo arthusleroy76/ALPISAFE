@@ -17,7 +17,7 @@ export const useMeteo = () => useContext(Context)!;
 const PAGES = Object.values(t.pages);
 
 /** Le lieu et la prévision vivent ici : ils survivent au changement de catégorie. Rien n'est gardé après la page. */
-export function MeteoShell({ children, webcams }: { children: ReactNode; webcams: boolean }) {
+export function MeteoShell({ children, webcams, maps }: { children: ReactNode; webcams: boolean; maps: boolean }) {
   const [place, setPlace] = useState<MeteoPlace | null>(null);
   const weather = useWeather();
   const pathname = usePathname();
@@ -41,7 +41,7 @@ export function MeteoShell({ children, webcams }: { children: ReactNode; webcams
           {/* Une fois un lieu choisi, changer de catégorie referme la recherche : la réponse reste en haut. */}
           <PlacePicker key={place ? pathname : ""} place={place} onPick={choose} titleRef={title} />
           <nav className="meteo-categories" aria-label={t.categories}>
-            {PAGES.filter((item) => webcams || item !== t.pages.webcams).map((item) => (
+            {PAGES.filter((item) => (webcams || item !== t.pages.webcams) && (maps || item !== t.pages.cartes)).map((item) => (
               <Link key={item.path} href={item.path} aria-current={item.path === pathname ? "page" : undefined}>{item.nav}</Link>
             ))}
           </nav>

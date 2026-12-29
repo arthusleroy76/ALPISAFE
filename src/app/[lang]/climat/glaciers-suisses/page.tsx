@@ -5,7 +5,9 @@ import Link from "next/link";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
-import { formatArea, formatAreaChangePercent, formatSignedMeters, glacierTable, parseGlacierData, yearOf, type GlacierRow } from "@/features/climat-glaciers/glacier-changes";
+import { formatArea, formatAreaChangePercent, formatSignedMeters, glacierBounds, glacierTable, parseGlacierData, yearOf, type GlacierRow } from "@/features/climat-glaciers/glacier-changes";
+import { GlacierMap } from "@/features/climat-glaciers/composants/GlacierMap";
+import { GlacierName } from "@/features/climat-glaciers/composants/GlacierName";
 import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 import "@/features/climat-glaciers/glaciers-suisses.css";
@@ -23,14 +25,15 @@ async function readJson(relativePath: string): Promise<unknown> {
 }
 
 /** Lus une seule fois à la construction : mêmes fichiers et mêmes calculs que la fiche de sortie (`glacier-changes.ts`). */
-async function readGlacierRows(): Promise<GlacierRow[]> {
+async function readGlaciers(): Promise<{ rows: GlacierRow[]; bounds: ReturnType<typeof glacierBounds> }> {
   "use cache";
   const [oldGeojson, newGeojson, fronts] = await Promise.all([
     readJson("data/climat/suisse-1973.geojson"),
     readJson("data/climat/suisse-2023.geojson"),
     readJson("data/climat/suisse-fronts.json"),
   ]);
-  return glacierTable(parseGlacierData(oldGeojson, newGeojson, fronts));
+  const data = parseGlacierData(oldGeojson, newGeojson, fronts);
+  return { rows: glacierTable(data), bounds: glacierBounds(data) };
 }
 
 /** Seul un appariement non redécoupé donne un écart de surface chiffré. */
@@ -48,15 +51,19 @@ function interval(start: string, end: string): string {
 }
 
 export default async function GlaciersSuissesPage() {
-  const rows = await readGlacierRows();
+  const { rows, bounds } = await readGlaciers();
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Glaciers suisses", path: "/fr/climat/glaciers-suisses" }])} />
       <TextPage
         title={t.title}
         lede={t.lede}
-        summary={[{ id: "tableau", label: "Le tableau" }, { id: "methode", label: "Méthode et limites" }, { id: "sources", label: "Sources et licences" }]}
+        summary={[{ id: "carte", label: t.map.summary }, { id: "tableau", label: "Le tableau" }, { id: "methode", label: "Méthode et limites" }, { id: "sources", label: "Sources et licences" }]}
       >
+        <section id="carte" aria-labelledby="carte-titre">
+          <h2 id="carte-titre">{t.map.title}</h2>
+          <GlacierMap texts={t.map} />
+        </section>
         <section id="tableau" aria-label="Tableau des glaciers suisses">
           <p>{t.dataDate}</p>
           {/* Légende visible hors du conteneur qui défile : dans le tableau, elle prendrait sa largeur et serait coupée sur téléphone. */}
@@ -75,7 +82,7 @@ export default async function GlaciersSuissesPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <th scope="row">{row.name}</th>
+                    <th scope="row">{bounds[row.id] ? <GlacierName id={row.id} name={row.name} bounds={bounds[row.id]} /> : row.name}</th>
                     <td className="num">
                       {formatSignedMeters(row.totalM)}, {row.firstYear}-{row.lastYear}
                     </td>
@@ -102,8 +109,6 @@ export default async function GlaciersSuissesPage() {
             <li>{t.sourcesFronts}</li>
           </ul>
           <p>
-            <Link href="/fr/carte/outils?onglet=couches&section=glaciers">{t.exploreLink}</Link>
-            {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
           </p>
         </section>

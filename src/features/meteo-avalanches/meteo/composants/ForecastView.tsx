@@ -92,7 +92,7 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
         </details>
         <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setAloft(true)}>
           <summary>{aloftTexts.title}</summary>
-          {aloft && <AloftSection key={`${lat},${lng},${shown.askedAt}`} point={point} day={day} timezone={timezone} now={now} />}
+          {aloft && <AloftSection key={`${lat},${lng},${shown.askedAt}`} point={point} day={day} timezone={timezone} now={now} top={{ elevation: forecast.elevation, source: "point" }} />}
         </details>
         {providers.ensemble.enabled && (
           <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setScenarios(true)}>

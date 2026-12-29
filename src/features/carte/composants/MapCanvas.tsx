@@ -61,6 +61,10 @@ type Props = {
   onView: (view: MapView) => void;
   onTile: (service: "ign" | "photo" | "swiss-map" | "swiss-photo" | "terrain", ok: boolean) => void;
   onDataError: () => void;
+  /** Fichier de contours des glaciers d'une année qui ne se charge pas. */
+  onGlacierError?: (year: "1973" | "2023") => void;
+  /** Au doigt, un seul doigt fait défiler la page : pour une carte posée au milieu d'un texte. */
+  cooperativeGestures?: boolean;
   /** Image d'une surcouche IGN en échec (hors 404, silencieux hors couverture) : sans effet sur la santé des fonds. */
   onOverlayError: (layer: OverlayId) => void;
   /** Source dont la page suit le chargement (les pentes de « Préparer »), ou `null`. */
@@ -79,7 +83,7 @@ type Props = {
   words?: MapWords;
 };
 
-export type MapWords = { title: string; sources: string; marker: (name: string) => string };
+export type MapWords = { title: string; sources: string; marker: (name: string) => string; gestures?: { windows: string; mac: string; mobile: string } };
 
 const FRENCH: MapWords = {
   title: "Carte des Alpes. Flèches pour se déplacer, plus et moins pour zoomer.",
@@ -165,6 +169,8 @@ export default function MapCanvas(props: Props) {
   });
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
+  const onGlacierError = useEffectEvent((year: "1973" | "2023", error: unknown) => (props.onGlacierError ? props.onGlacierError(year) : console.warn(error)));
+  const cooperative = useEffectEvent(() => props.cooperativeGestures ?? false);
   const onOverlayError = useEffectEvent(props.onOverlayError);
   const onWeatherError = useEffectEvent(props.onWeatherError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
@@ -182,7 +188,13 @@ export default function MapCanvas(props: Props) {
         ...initial(),
         maxPitch: 78,
         attributionControl: false,
+        cooperativeGestures: cooperative(),
         locale: {
+          ...(words().gestures && {
+            "CooperativeGesturesHandler.WindowsHelpText": words().gestures!.windows,
+            "CooperativeGesturesHandler.MacHelpText": words().gestures!.mac,
+            "CooperativeGesturesHandler.MobileHelpText": words().gestures!.mobile,
+          }),
           "AttributionControl.ToggleAttribution": words().sources,
           "Map.Title": words().title,
         },
@@ -231,6 +243,8 @@ export default function MapCanvas(props: Props) {
       else if (sourceId === "openmaptiles") onDataError();
       else if (sourceId && sourceId in OVERLAY_SOURCES) onOverlayError(OVERLAY_SOURCES[sourceId]);
       else if (sourceId === "weather") onWeatherError();
+      else if (sourceId === "glacier-outlines-1973") onGlacierError("1973", event.error);
+      else if (sourceId === "glacier-outlines-2023") onGlacierError("2023", event.error);
       else console.warn(event.error);
     });
     instance.on("sourcedata", (event) => {
