@@ -20,6 +20,7 @@ export const synthesisTexts = {
   gathering: "Demande des infos…",
   gatherSent: "Le bouton lance les demandes que tu ferais une à une, par le serveur d’AlpiSafe : le départ de ta trace, arrondi, part chez Open-Meteo (météo, il remplace le point choisi dans Conditions) et chez Windy (webcams) ; les bulletins de Météo-France (massif choisi), du SLF et de l’Euregio sont lus pour toute leur zone, sans coordonnée. Les tuiles du relief, demandées à Mapterhorn pour calculer les orientations, laissent deviner la zone approximative de ta trace, pas la trace elle-même. Pour les vigilances, seuls des numéros de département partent. Rien ne part avant ton clic.",
   noStart: "Cette trace n’a pas de point de départ lisible : AlpiSafe ne peut rien rassembler.",
+  zonesNotLoaded: "Les zones de bulletin gardées avec la sortie n’ont pas pu se charger : retrouve-les à l’étape Conditions.",
   notLoaded: "Pas encore chargé : lance « Rassembler les infos ».",
   state: { known: "Chargé", "not-loaded": "Non chargé", none: "Rien trouvé", expired: "Périmé", link: "Lien seulement" },
   massif: "Massif pour le bulletin français",
@@ -60,7 +61,7 @@ export const synthesisTexts = {
     trackAspectsUnknown: "Orientations sous ta trace : pas encore calculées.",
     trackAspectsFailed: "Orientations sous ta trace : le relief n’a pas pu être lu, ou la trace est trop étendue.",
     cross: "À croiser toi-même : le bulletin vaut pour une région entière, le modèle de relief ne voit ni les replats ni les couloirs fins. Ni l’un ni l’autre ne dit si ton itinéraire est raisonnable.",
-    source: "Météo-France (Licence Ouverte 2.0), SLF (CC BY 4.0), Euregio (CC BY 4.0)",
+    source: "Météo-France (Licence Ouverte 2.0), SLF (CC BY 4.0), Euregio (CC BY 4.0), AINEVA (CC BY 4.0), Lauegi (CC BY 4.0)",
   },
   huts: {
     title: "Refuges de la sortie",

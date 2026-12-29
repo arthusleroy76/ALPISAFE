@@ -1,0 +1,11 @@
+.prep-group { justify-self: stretch; }
+.group-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; --prep-field: var(--as-surface); overflow-wrap: anywhere; }
+.group-body h3 { font-size: .95rem; font-weight: 600; }
+.group-people, .group-rows { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.prep .group-people summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.group-people summary::after { content: "+"; margin-left: auto; padding-left: .75rem; font-size: 1.25rem; font-weight: 400; }
+.group-people details[open] > summary::after { content: "−"; }
+.group-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .75rem; align-items: end; }
+.group-fields fieldset { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.group-rows > li + li { padding-top: .25rem; }
+.group-rows ul { margin: .25rem 0 0; padding-left: 1.1rem; }

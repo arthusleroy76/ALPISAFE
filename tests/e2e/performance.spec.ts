@@ -90,3 +90,21 @@ test("l'accueil ne précharge pas la carte avant une intention de l'ouvrir", asy
   await page.getByRole("link", { name: /Ouvrir la carte/ }).hover();
   await expect.poll(() => prefetches.length, "la carte est préchargée au survol du lien").toBeGreaterThan(0);
 });
+
+/**
+ * La page de repli est courte tant que les sorties de l'appareil ne sont pas lues : son pied de page passe alors
+ * à l'écran, et un préchargement ajoutait ou non ~28 Ko selon la machine. La grande fenêtre le montre à coup sûr.
+ */
+test("la page hors ligne ne précharge aucune page du pied", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 3000 });
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) prefetches.push(new URL(request.url()).pathname);
+  });
+  await page.goto("/fr/hors-ligne", { waitUntil: "load" });
+  await page.locator("footer.site-footer").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(2500);
+  expect(prefetches).toEqual([]);
+  const weight = await weigh(page);
+  expect(weight.js, "JavaScript de /fr/hors-ligne, pied à l'écran (Ko compressés)").toBeLessThanOrEqual(BUDGET_KO["/fr/hors-ligne"].js);
+});

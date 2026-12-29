@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { when } from "@/features/preparation-sorties/composants/atelier/SavedOutings";
+import { when } from "@/features/preparation-sorties/composants/atelier/when";
 import { MASSIFS, type Massif } from "@/features/massifs/massifs";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";

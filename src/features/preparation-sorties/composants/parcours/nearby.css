@@ -1,0 +1,12 @@
+/* Parkings et transports : un seul bloc, les listes séparées par l'espace et non par des filets. */
+.prep-nearby { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 0 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }
+.prep-nearby[open] { padding-bottom: 1rem; }
+.prep .prep-nearby > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 56px; cursor: pointer; font-weight: 500; list-style: none; }
+.prep-nearby > summary::-webkit-details-marker { display: none; }
+.prep-nearby > summary::after { content: "+"; font-weight: 400; }
+.prep-nearby[open] > summary::after { content: "−"; }
+.prep-nearby > :not(summary) { margin-block: .3rem; }
+.prep-nearby > .button { justify-self: start; }
+.prep-nearby h3 { margin-top: .6rem; }
+.prep-nearby .parking-list { gap: .5rem; border: 0; }
+.prep-nearby .parking-list > li { padding: .7rem .8rem; border: 0; border-radius: var(--prep-r-s); background: var(--as-surface); }

@@ -158,9 +158,9 @@ function levelsBody(url: URL) {
     const time = body.hourly.time;
     return {
       ...body, elevation,
-      hourly_units: { ...body.hourly_units, snow_depth: "m" },
+      hourly_units: { ...body.hourly_units, snow_depth: "m", cape: "J/kg" },
       // Neige au sol du modèle en mètres, comme le service : 0,5 m, 0,6 m, 0,7 m selon l'étage.
-      hourly: { ...body.hourly, snow_depth: time.map(() => 0.5 + index * 0.1), temperature_2m: time.map(() => -elevation / 100), freezing_level_height: time.map(() => 2000 + index * 100) },
+      hourly: { ...body.hourly, cape: time.map(() => 120), snow_depth: time.map(() => 0.5 + index * 0.1), temperature_2m: time.map(() => -elevation / 100), freezing_level_height: time.map(() => 2000 + index * 100) },
     };
   });
 }
@@ -645,7 +645,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             const run = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
             return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 5400 } });
           }
-          if (url.searchParams.has("past_days") && url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: pastBody(url) });
+          // Les quatorze jours passés ; `past_days=1` accompagne les étages de la préparation.
+          if (Number(url.searchParams.get("past_days")) > 1 && url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: pastBody(url) });
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
           if (/cloud_cover_low|hPa/.test(url.searchParams.get("hourly") ?? "")) {

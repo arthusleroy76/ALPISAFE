@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import type { LoadedTrack } from "@/features/preparation-sorties/composants/trace/GpxPanel";
-import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
+import { describeGlacierChanges, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import { buildGpx, fileSlug } from "@/features/preparation-sorties/logique/sortie/export-gpx";
 import { buildSheet } from "@/features/preparation-sorties/logique/sortie/sheet";
+import { synthesisHtml } from "@/features/preparation-sorties/logique/sortie/sheet-synthesis";
 import type { Synthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { fr } from "@/shared/i18n/fr";
 import { canShareFile, downloadFile } from "@/shared/stockage/files";
@@ -20,7 +21,7 @@ export function ExportSection({ track, outing, glaciers, synthesis }: { track: L
   const gpxFile = () => new File([buildGpx({ name: title, gpx: track.gpx, checkpoints: outing.checkpoints })], `alpisafe-${slug}.gpx`, { type: "application/gpx+xml" });
   const sheetFile = () => {
     const { checkpoints, timing, planB, rating, details, variant, checklist, pack, huts, nights, dayStarts } = outing;
-    const html = buildSheet({ title, demo: track.demo, madeOn: today(), gpx: track.gpx, checkpoints, timing, planB, rating, details, status: outing.status, variant, includeNames, checklist, pack, huts, nights, dayStarts, glaciers, synthesis });
+    const html = buildSheet({ title, demo: track.demo, madeOn: today(), gpx: track.gpx, checkpoints, timing, planB, rating, details, status: outing.status, variant, includeNames, checklist, pack, huts, nights, dayStarts, glacierChanges: describeGlacierChanges(track.gpx, glaciers), synthesisSection: synthesis ? synthesisHtml(synthesis) : "" });
     return new File([html], `alpisafe-fiche-${slug}.html`, { type: "text/html" });
   };
   const canShare = canShareFile();

@@ -11,6 +11,7 @@ export function startAgain(outing: SavedOuting, id: string, now: Date): SavedOut
   return {
     ...outing,
     id,
+    ...(outing.done && { from: outing.id }),
     savedAt: now.toISOString(),
     status: "preparation",
     done: null,

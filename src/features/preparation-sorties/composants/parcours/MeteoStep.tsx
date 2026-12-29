@@ -17,6 +17,7 @@ import { providers } from "@/shared/providers";
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
 import { DaySlotsList } from "@/features/meteo-avalanches/meteo/composants/DaySlotsList";
 import { Gate, NeedPlace } from "./Gate";
+import { MeteoTop, useTraceTop } from "./MeteoTop";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 
@@ -36,6 +37,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
   const [picked, setPicked] = useState<{ day: string; date: string } | null>(null);
   const [askedFor, setAskedFor] = useState("");
   const [hourly, setHourly] = useState(false);
+  const trace = useTraceTop(outing, place);
 
   const today = localDay(new Date(now));
   const line = Array.from({ length: FORECAST_DAYS }, (_, i) => addDays(today, i));
@@ -56,6 +58,8 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
   const ask = async () => {
     const key = placeKey(place);
     setAskedFor(key);
+    // Les deux lectures partent ensemble : la panne de l'une ne retient pas l'autre.
+    void trace.ask(day);
     const answer = await weather.ask(point);
     if (answer?.status !== "ok") return;
     update((current) => {
@@ -105,6 +109,8 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
       </div>
       {trouble && <p role="alert" className="notice notice-warn">{trouble}</p>}
 
+      <MeteoTop outing={outing} place={place} trace={trace} model={copy?.elevation ?? read?.copy?.elevation ?? null} day={day} liveDay={liveDay} timezone={live?.forecast.timezone ?? null} />
+
       {!read || reasons.length ? (
         <div className="prep-ask">
           {!read && <p className="prep-none">{t.notRead}</p>}
@@ -113,6 +119,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
             {range.status !== "in" && changeDate}
           </div>
           <p className="hint">{fr.weather.sent}</p>
+          {trace.sent && readable && <p className="hint">{trace.sent}</p>}
         </div>
       ) : (
         <section className="prep-day" aria-labelledby="prep-day-title">
@@ -139,6 +146,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
             {copy && day !== date && <button type="button" className="button" onClick={takeDate}>{t.takeDate}</button>}
             {readButton(t.reread, false)}
           </div>
+          {trace.sent && readable && <p className="hint">{trace.sent}</p>}
           {live && liveDay ? (
             <>
               <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setHourly(true)}>

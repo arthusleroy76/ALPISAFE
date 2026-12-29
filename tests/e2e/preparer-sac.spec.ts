@@ -22,8 +22,8 @@ async function seed(page: Page, extra: Record<string, unknown> = {}) {
   await page.goto("/fr/preparer/organisation?sortie=posee");
 }
 
-const kit = (page: Page) => page.locator(".prep-kit");
-const openKit = (page: Page) => page.locator(".prep-kit > summary").click();
+const kit = (page: Page) => page.locator(".prep-kit:not(.prep-group)");
+const openKit = (page: Page) => page.locator(".prep-kit:not(.prep-group) > summary").click();
 const fold = (page: Page, title: string) => kit(page).locator("details.prep-sub", { has: page.locator("summary", { hasText: title }) });
 const openFold = (page: Page, title: string) => fold(page, title).locator("> summary").click();
 const addPerson = async (page: Page, name: string) => {

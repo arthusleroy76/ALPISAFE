@@ -1,7 +1,7 @@
 /** L'état de chaque étape : ouverte, renseignée ou vérifiée par la personne sont trois choses différentes. Aucun pourcentage. */
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { basisOf, EMPTY_PREP, PREP_STEPS, stepContent, stepSignature, type Basis, type Night, type PrepStepId } from "./prep";
+import { basisOf, EMPTY_PREP, PREP_STEPS, stepContent, stepSignature, trackStamp, type Basis, type Night, type PrepStepId } from "./prep";
 
 export type PrepState = "jamais" | "ouverte" | "plus-tard" | "renseignee" | "verifiee" | "a-revoir";
 export type StepState = { state: PrepState; word: string; detail: string; reasons: string[] };
@@ -70,8 +70,16 @@ function reasonsFor(outing: SavedOuting, step: PrepStepId): string[] {
         ...(moved && (prep.access.trim() || hut.trim()) ? [place("Accès et refuge notés pour")] : []),
       ];
     }
-    case "repli":
-      return moved && (prep.triggers.trim() || outing.planB.note.trim()) ? [place("Repli écrit pour")] : [];
+    case "repli": {
+      const written = moved && (prep.triggers.trim() || outing.planB.note.trim() || prep.decisions || outing.planB.limit) ? [place("Repli écrit pour")] : [];
+      // Une heure limite ou un point de décision dépendent aussi du jour et de la trace.
+      if (!basis || !(prep.decisions || outing.planB.limit)) return written;
+      return [
+        ...written,
+        ...(basis.when && basis.when !== now.when ? [`Heures limites et décisions notées pour ${whenText(basis.when)}. ${nowWhen(now.when)}`] : []),
+        ...(basis.track && basis.track !== (outing.main ? trackStamp(outing.main.text) : "") ? ["La trace a changé depuis tes heures limites et points de décision."] : []),
+      ];
+    }
     default:
       return [];
   }
@@ -87,7 +95,7 @@ function detailFor(outing: SavedOuting, step: PrepStepId): string {
       const { read } = prep.weather;
       if (read) return `Prévision lue pour le ${longDate(read.day)}.`;
       if (written) return "Note écrite, prévision pas encore lue.";
-      return when ? "Date fixée : tu peux lire la prévision." : "Prévision pas encore lue.";
+      return when ? "Date fixée, prévision pas encore lue." : "Prévision pas encore lue.";
     }
     case "conditions": return written ? `${prep.terrain.length} ${prep.terrain.length > 1 ? "notes" : "note"}.` : "Aucune note de terrain.";
     case "organisation": return isHutFull(prep.night) ? hutFull(prep.night) : written ? "Organisation notée." : "Rien de noté pour l’organisation.";

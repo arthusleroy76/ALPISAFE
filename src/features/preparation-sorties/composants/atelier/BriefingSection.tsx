@@ -1,7 +1,7 @@
 "use client";
 
 import type { LoadedTrack } from "@/features/preparation-sorties/composants/trace/GpxPanel";
-import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
+import { describeGlacierChanges, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import { buildBriefing, glacierSources } from "@/features/preparation-sorties/logique/sortie/briefing";
 import { fr } from "@/shared/i18n/fr";
 import { today } from "@/features/climat-glaciers/useGlaciers";
@@ -12,7 +12,7 @@ const SHOWN_GLACIERS = 3;
 
 /** La relecture finale, à l'écran : les rubriques et le texte de la fiche imprimable, ce qui reste à vérifier en premier. */
 export function BriefingSection({ track, outing, glaciers, loading }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData[] | null; loading: boolean }) {
-  const { changes, toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today(), glaciers });
+  const { changes, toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today(), changes: describeGlacierChanges(track.gpx, glaciers) });
 
   return (
     <section aria-labelledby="briefing-title" className="stack" data-testid="briefing">

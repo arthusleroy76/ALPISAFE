@@ -134,9 +134,9 @@ export const frAtelier = {
     notKept: "Cet objet n’a pas pu être gardé sur cet appareil (navigation privée, stockage plein ou refusé). Il ne vaudra que pour cette visite.",
   },
   turnaround: {
-    late: "L’horaire estimé atteint ou dépasse ta limite à ce point : pars plus tôt, raccourcis, ou prévois de faire demi-tour avant.",
+    late: "La durée la plus longue de l’horaire estimé atteint ou dépasse ta limite à ce point.",
     beforeStart: "Ta limite tombe avant l’heure de départ : vérifie les deux heures.",
-    longest: "Même la durée la plus longue est une estimation. L’heure limite reste la tienne.",
+    longest: "Même la durée la plus longue est une estimation : tu peux mettre plus longtemps. L’heure limite reste la tienne.",
   },
   outingHeader: {
     label: "Ta préparation",

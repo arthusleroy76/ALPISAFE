@@ -1,16 +1,23 @@
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useNow } from "@/shared/hooks/useNow";
+import { isStale } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { KeptHutCredit, KeptHutList } from "@/features/preparation-sorties/composants/atelier/HutsSection";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { TITLE_MAX } from "@/features/preparation-sorties/logique/sortie/saved";
 import { basisOf, CHECKABLE, PREP_STEPS, prepHref, type PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
+import { DANGERS_HEAD } from "@/features/preparation-sorties/logique/dangers/table";
 import { buildReview, type Review, type ReviewLine } from "@/features/preparation-sorties/logique/parcours/review";
 import { checkedText, dateTitle, prepStates } from "@/features/preparation-sorties/logique/parcours/states";
 import { fr } from "@/shared/i18n/fr";
+import { RescueSheet } from "@/features/preparation-sorties/composants/secours/RescueSheet";
 import { ForecastCopy } from "./ForecastCopy";
 import { ReviewBulletins } from "./ReviewBulletins";
+import { TopValues } from "./TopValues";
+import { highPassage } from "@/features/preparation-sorties/logique/parcours/high-passage";
+import { topTexts } from "@/shared/i18n/fr-point-haut";
 
 const t = fr.prepare.review;
 const labelOf = (step: ReviewLine["step"]) => PREP_STEPS.find((item) => item.id === step)!.label;
@@ -20,6 +27,9 @@ export type ReviewEdit = {
   id: string | null;
   rename: (title: string) => void;
   check: (step: PrepStepId, done: boolean) => void;
+  /** La saisie de la fiche de secours et la décision, sur la page en ligne seulement. */
+  rescueForm?: ReactNode;
+  decision?: ReactNode;
 };
 
 function Lines({ lines, edit }: { lines: ReviewLine[]; edit?: ReviewEdit }) {
@@ -108,6 +118,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           {review.toCheck.length ? <Lines lines={review.toCheck} edit={edit} /> : <p>{t.nothingToCheck}</p>}
         </section>
       )}
+      {edit?.decision}
       <section className="prep-part" aria-labelledby="prep-unknown">
         <h2 id="prep-unknown">{t.notAssessed}</h2>
         <Lines lines={review.notAssessed} edit={edit} />
@@ -117,6 +128,21 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
         <h2 id="prep-notes">{t.notesTitle}</h2>
         {review.notes.length ? <Lines lines={review.notes} edit={edit} /> : <p>{t.noNotes}</p>}
       </section>
+      {review.dangers.length > 0 && (
+        <section className="prep-part" aria-labelledby="prep-dangers">
+          <h2 id="prep-dangers">{DANGERS_HEAD.title}</h2>
+          <div>
+            <p className="hint">{DANGERS_HEAD.notAll}</p>
+            <ul className="prep-opinions">
+              {review.dangers.map((danger) => (
+                <li key={danger.id}>{danger.name}{danger.note && <p className="hint prep-line-text">{danger.note}</p>}</li>
+              ))}
+            </ul>
+            {edit && !done && <p className="prep-links"><Link href={`${prepHref("conditions", edit.id)}#dangers`}>{DANGERS_HEAD.cards}</Link></p>}
+          </div>
+        </section>
+      )}
+      <RescueSheet outing={outing} at={at} linked={!!edit} form={edit?.rescueForm} />
       {outing.huts.length > 0 && (
         <section className="prep-part" aria-labelledby="prep-kept-huts">
           <h2 id="prep-kept-huts">{fr.refuges.keptTitle}</h2>
@@ -134,6 +160,15 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           {filled.length ? <Lines lines={filled} edit={edit} /> : <p>{t.nothingFilled}</p>}
         </div>
       </section>
+      {review.top && (
+        <section className="prep-part" aria-labelledby="prep-top">
+          <h2 id="prep-top">{topTexts.title}</h2>
+          <div className="stack">
+            {!done && isStale(review.top.askedAt, at) && <p className="notice notice-warn">{topTexts.old}</p>}
+            <TopValues top={review.top} passage={highPassage(outing)} start={outing.timing.start} days={parseDays(outing.details.days)} />
+          </div>
+        </section>
+      )}
       {review.forecast && <ForecastCopy forecast={review.forecast} />}
     </>
   );

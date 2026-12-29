@@ -15,6 +15,7 @@ import { MASSIFS, type Massif } from "@/features/massifs/massifs";
 import { readGpxOffThread } from "@/shared/gpx/off-thread";
 import { GPX_LIMITS, GpxError } from "@/shared/gpx/parse";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { fromRoute } from "@/features/preparation-sorties/logique/dangers/activity";
 import { withTrack } from "@/features/preparation-sorties/logique/parcours/draft";
 import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText, whenText } from "@/features/preparation-sorties/logique/parcours/states";
@@ -28,6 +29,7 @@ import { traceSearch } from "@/shared/i18n/fr-recherche";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { providers } from "@/shared/providers";
 import { Gate } from "./Gate";
+import { LieuActivity, routeNotice } from "./LieuActivity";
 import { LieuDate } from "./LieuDate";
 import { LieuMap, written, type Spot } from "./LieuMap";
 import { useChoosePlace, useParcours, useStepVisit } from "./PrepContext";
@@ -164,11 +166,21 @@ function Body({ head }: { head: ReactNode }) {
     return () => turn === turns.current && stamp() === before;
   };
 
-  /** Joint la trace et son lieu. Une trace déjà là ne part qu'avec l'accord de la personne. */
+  /** Ce que le dernier changement d'activité a fait, dit sous le champ. */
+  const [notice, setNotice] = useState<string[]>([]);
+  /** Une activité choisie par la personne ne change pas. */
+  const prefill = (activities: string[]) => update((now) => {
+    const result = fromRoute(now, activities);
+    if (result.changed !== null) setNotice(routeNotice(result.changed, result.dropped));
+    return result.outing;
+  });
+
+  /** Joint la trace et son lieu. Une trace déjà là ne part qu'avec l'accord de la personne. `false` : rien n'a changé. */
   const join = (main: NonNullable<SavedOuting["main"]>, at: PrepPlace) => {
-    if (currentOuting()?.main && !window.confirm(t.replaceTrack)) return;
+    if (currentOuting()?.main && !window.confirm(t.replaceTrack)) return false;
     pick(at);
     update((now) => withTrack(now, main, at));
+    return true;
   };
 
   const pickRoute = async (summary: RouteSummary) => {
@@ -194,12 +206,14 @@ function Body({ head }: { head: ReactNode }) {
       return;
     }
     const next: PrepPlace = { kind: "itineraire", name: details.name.slice(0, PLACE_NAME_MAX), where: "", lat: at.lat, lng: at.lon, zoom: 13, source: details.source, url: details.pageUrl };
-    if (details.segments.every((line) => line.length < 2)) pick(next);
-    else {
+    if (details.segments.every((line) => line.length < 2)) {
+      pick(next);
+      prefill(details.activities);
+    } else {
       const [{ elevateLines }, { routeToGpx }] = await Promise.all([import("@/features/carte/relief/terrain-sampler"), import("@/features/itineraires/logique/route-gpx")]);
       const relief = await elevateLines(details.segments, providers.terrain);
       const text = routeToGpx(details, localDay(new Date()), relief.status === "ok" || relief.status === "incomplete" ? relief.elevations : undefined);
-      if (stillWanted()) join({ fileName: routeFileName(details.source, details.id), text, demo: false }, next);
+      if (stillWanted() && join({ fileName: routeFileName(details.source, details.id), text, demo: false }, next)) prefill(details.activities);
     }
     setRoute("idle");
   };
@@ -325,6 +339,7 @@ function Body({ head }: { head: ReactNode }) {
               {!changing && <button type="button" className="prep-link" onClick={reopen}>{fr.prepare.changePlace}</button>}
               {ROUTES_ENABLED && !outing.main && <button type="button" className="prep-link" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
             </div>
+            <LieuActivity key={`activite-${outing.id}`} outing={outing} notice={notice} onNotice={setNotice} />
             <RouteRatings outing={outing} />
           </>
         )}

@@ -35,7 +35,7 @@ export type UsedBulletin = { id: string; source: string; publishedAt: number | n
 export type Crossing =
   | { status: "no-bulletin" | "unreadable" }
   | { status: "no-aspect"; used: UsedBulletin[] }
-  | { status: "ok"; portions: Portion[]; used: UsedBulletin[]; altitudeMissing: boolean; treelineOnly: boolean };
+  | { status: "ok"; portions: Portion[]; used: UsedBulletin[]; altitudeMissing: boolean; treelineHit: boolean; treelineOnly: boolean };
 
 /** `declared` : source sans contour (bulletin français par massif) ; le massif a été choisi par la personne, il vaut pour les points qu'aucune autre source ne couvre. */
 export type BulletinSource = { name: string; bulletins: Bulletin[]; declared?: boolean };
@@ -103,5 +103,5 @@ export function crossTrack(segments: LatLon[][], sampleAt: (at: LatLon) => numbe
   if (used.size === 0) return { status: "no-bulletin" };
   if (!anyAspect) return { status: "no-aspect", used: [...used.values()] };
   if (readable === 0) return { status: "unreadable" };
-  return { status: "ok", portions, used: [...used.values()], altitudeMissing, treelineOnly: treelineHit && portions.length === 0 };
+  return { status: "ok", portions, used: [...used.values()], altitudeMissing, treelineHit, treelineOnly: treelineHit && portions.length === 0 };
 }
