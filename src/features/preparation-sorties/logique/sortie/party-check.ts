@@ -36,6 +36,14 @@ export function removePerson<T extends { participants: string[]; checks: Checks 
   return { ...details, participants, checks: keepChecks(details.checks, participants) };
 }
 
+/** Deux écrans ont écrit : pièce par pièce, ce que cet écran n'a pas changé vient du stockage. Une pièce effacée le reste. */
+export function mergeChecks(base: Checks, mine: Checks, stored: Checks, participants: string[]): Checks {
+  return participants.reduce<Checks>((merged, name) => PIECES.reduce((next, { id }) => {
+    const here = mine[name]?.[id];
+    return setState(next, name, id, (here === base[name]?.[id] ? stored[name]?.[id] : here) ?? null);
+  }, merged), {});
+}
+
 export function readChecks(value: unknown, participants: string[]): Checks {
   const checks: Checks = {};
   for (const name of participants) {

@@ -5,6 +5,7 @@ import { ChecklistSection } from "@/features/preparation-sorties/composants/atel
 import { PackSection } from "@/features/preparation-sorties/composants/atelier/PackSection";
 import { PartySection } from "@/features/preparation-sorties/composants/atelier/PartySection";
 import { ReminderSection } from "@/features/preparation-sorties/composants/atelier/ReminderSection";
+import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import type { Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { fr } from "@/shared/i18n/fr";
@@ -30,7 +31,7 @@ function Fold({ title, count, children }: { title: string; count?: string; child
  */
 export default function KitBody({ outing }: { outing: SavedOuting }) {
   const { update } = useParcours();
-  const setChecklist = (checklist: Item[]) => update((now) => ({ ...now, checklist }));
+  const setChecklist = (checklist: Item[]) => update((now) => (checklist === now.checklist ? now : { ...now, checklist }));
   const { participants } = outing.details;
   return (
     <>
@@ -39,14 +40,14 @@ export default function KitBody({ outing }: { outing: SavedOuting }) {
         items={outing.checklist} activity={outing.rating.activity} days={outing.details.days} onChange={setChecklist}
       />
       <Fold title={frAtelier.reminder.title}>
-        <ReminderSection titled={false} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date} onChange={setChecklist} />
+        <ReminderSection titled={false} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date || (outing.prep?.period?.from ?? "")} onChange={setChecklist} />
       </Fold>
       <Fold title={frSac.pack} count={outing.pack.length ? frSac.lines(outing.pack.length) : undefined}>
         <PackSection titled={false} lines={outing.pack} onChange={(pack) => update((now) => ({ ...now, pack }))} />
       </Fold>
       <Fold title={frSac.party}>
         {participants.length ? (
-          <PartySection roster={false} details={outing.details} onChange={({ checks }) => update((now) => ({ ...now, details: { ...now.details, checks } }))} />
+          <PartySection roster={false} details={outing.details} onChange={({ checks }) => update((now) => withContent(now, "organisation", { details: { checks } }))} />
         ) : (
           <p className="hint">{frSac.noPerson}</p>
         )}

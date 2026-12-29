@@ -162,7 +162,7 @@ export const frPages = {
       `Des lignes que tu écris toi-même, à cocher, ${itemsMax} au plus.`,
       `Des modèles gardés sur l’appareil (${modelsMax} au plus), à reprendre d’une sortie à l’autre.`,
       `Un rappel court par activité (${activities}) et par saison (hiver, printemps, été et automne), avec une base commune. Les cases cochées restent sur l’appareil.`,
-      "Pour les activités sur neige, le rappel cite DVA, pelle et sonde, et savoir s’en servir.",
+      "Selon l’activité et la saison choisies, le rappel peut citer DVA, pelle et sonde, et savoir s’en servir.",
     ],
     avalancheTitle: "Le matériel d’avalanche",
     avalanche: (pieces: string) => `Pour chaque prénom ajouté au groupe, un choix par pièce : ${pieces}. Chacune se note Déclaré, Non fait ou Non renseigné.`,

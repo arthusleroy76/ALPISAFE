@@ -40,6 +40,8 @@ La liste « Matériel » de Préparer et la checklist de l'ancien atelier étaie
 
 - Retirer une personne du groupe dans Préparer efface ce qu'elle avait déclaré (comme dans l'ancien atelier).
 - « Rien de noté » ne s'affiche plus quand la checklist ou le sac ont des lignes.
-- La coche « J'ai vérifié » d'Organisation ne dépend ni de la checklist, ni du sac, ni des déclarations : elle reste quand ils changent, comme avant pour la liste de matériel.
+- La coche « J'ai vérifié » d'Organisation tombe quand une déclaration change : les états entrent dans son empreinte, dans l'ordre des participants et des pièces, seulement s'il y en a. Une sortie sans déclaration garde sa coche ; une sortie qui avait à la fois une coche et des déclarations la perd une fois. La checklist et le sac n'y entrent pas.
+- Deux écrans ouverts sur la même sortie : les déclarations se fusionnent par personne et par pièce, le sac par ligne, une suppression restant faite.
+- Le rappel, sans activité connue, le dit et demande de la choisir. Une sortie sur une période prend la saison de son début.
 - `/fr/outils/sac-et-checklist` : un seul bouton vers `/fr/preparer`, plus de lien vers l'ancienne carte.
 - « Aller à » : « sac », « matériel », « checklist » et « DVA » mènent aussi à `/fr/preparer`.

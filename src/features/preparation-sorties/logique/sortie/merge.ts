@@ -6,7 +6,8 @@
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { EMPTY_PREP, PREP_STEPS, TERRAIN_MAX, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
 import { ITEMS_MAX } from "./checklist";
-import { keepChecks } from "./party-check";
+import { mergeChecks } from "./party-check";
+import { LINES_MAX } from "./pack";
 import { readSavedOuting, type SavedOuting } from "./saved";
 import { readNights } from "./stages";
 
@@ -84,10 +85,11 @@ export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: Saved
   const merged: SavedOuting = {
     ...pickFields(base, mine, stored),
     savedAt,
-    details: { ...details, date: dated.details.date, checks: keepChecks(details.checks, details.participants) },
+    details: { ...details, date: dated.details.date, checks: mergeChecks(base.details.checks, mine.details.checks, stored.details.checks, details.participants) },
     planB: pickFields(base.planB, mine.planB, stored.planB),
     timing: pickFields(base.timing, mine.timing, stored.timing),
     checklist: mergeRows((row) => row.label.toLocaleLowerCase("fr"), base.checklist, mine.checklist, stored.checklist).slice(0, ITEMS_MAX),
+    pack: mergeRows((line) => line.name.toLocaleLowerCase("fr"), base.pack, mine.pack, stored.pack).slice(0, LINES_MAX),
     prep: prep && { ...prep, period: dated.prep?.period ?? null },
   };
 

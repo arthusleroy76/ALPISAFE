@@ -64,7 +64,8 @@ test("matériel replié, puis modèle, poids et déclaration gardés après rech
   await expect(piece(page, "Contrôle du DVA effectué", "Sam Fictif").getByLabel("Non renseigné")).toBeChecked();
   await piece(page, "Contrôle du DVA effectué", "Sam Fictif").getByLabel("Déclaré").check();
   await expect(fold(page, "DVA, pelle, sonde")).toContainText("AlpiSafe ne contrôle ni les DVA ni le matériel");
-  await expect(kit(page)).not.toContainText(/équipe complète|tout est bon|feu vert/i);
+  // Ce qui se dit d'une personne est un compte de saisie, rien d'autre.
+  await expect(fold(page, "DVA, pelle, sonde").getByTestId("person-card").locator(".party-head .hint")).toHaveText("1 sur 3 renseigné");
   await saved(page);
 
   await page.reload();
@@ -83,12 +84,89 @@ test("matériel replié, puis modèle, poids et déclaration gardés après rech
   expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
 });
 
-test("le rappel s'ajoute à la même liste", async ({ page }) => {
+test("le rappel s'ajoute à la liste écrite à la main, pas à une seconde", async ({ page }) => {
   await seed(page);
   await openKit(page);
+  await kit(page).getByLabel("Ce que tu emportes").fill("Ligne fictive");
+  await kit(page).getByRole("button", { name: "Ajouter une ligne" }).click();
   await openFold(page, "Rappel par activité et saison");
   await fold(page, "Rappel par activité et saison").getByRole("button", { name: "Ajouter à ma checklist" }).click();
-  await expect(checklist(page).first()).toBeVisible();
+  const lines = await fold(page, "Rappel par activité et saison").getByRole("list", { name: "Lignes du rappel" }).getByRole("listitem").count();
+  await expect(checklist(page)).toHaveCount(lines + 1);
+  await expect(checklist(page).first()).toContainText("Ligne fictive");
+  await expect(kit(page).locator("> summary")).toContainText(`0 coché sur ${lines + 1}`);
+
+  // Une seconde fois, rien ne manque : la sortie n'est pas réécrite.
+  await saved(page);
+  const stamp = () => page.evaluate(() => new Promise<string>((resolve) => {
+    indexedDB.open("alpisafe").onsuccess = (event) => {
+      const get = (event.target as IDBOpenDBRequest).result.transaction("sorties").objectStore("sorties").get("posee");
+      get.onsuccess = () => resolve(get.result.savedAt);
+    };
+  }));
+  const before = await stamp();
+  await fold(page, "Rappel par activité et saison").getByRole("button", { name: "Ajouter à ma checklist" }).click();
+  await page.waitForTimeout(1200);
+  expect(await stamp()).toBe(before);
+});
+
+test("sans activité, le rappel demande l'activité ; une période donne sa saison", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-07-15T12:00:00"));
+  await seed(page, { prep: { place, period: { from: "2027-01-09", to: "2027-01-17" } } });
+  await openKit(page);
+  await openFold(page, "Rappel par activité et saison");
+  const reminder = fold(page, "Rappel par activité et saison");
+  await expect(reminder.getByLabel("Saison du rappel")).toHaveValue("hiver");
+  await expect(reminder).toContainText("Saison d’après la date de ta sortie. Activité non connue : choisis-la pour voir ses lignes.");
+  await expect(reminder).not.toContainText("Choisies d’après ta sortie");
+});
+
+test("la déclaration retire la coche « J'ai vérifié »", async ({ page }) => {
+  await seed(page, { details: { participants: ["Sam Fictif"] } });
+  const steps = page.getByRole("navigation", { name: "Étapes de la préparation" });
+  const check = page.getByRole("checkbox", { name: "Organisation : j’ai vérifié" });
+  await steps.getByRole("link", { name: /^Relire/ }).click();
+  await check.check();
+  await steps.getByRole("link", { name: /^Organisation/ }).click();
+  await openKit(page);
+  await openFold(page, "DVA, pelle, sonde");
+  await piece(page, "Contrôle du DVA effectué", "Sam Fictif").getByLabel("Non fait").check();
+  await steps.getByRole("link", { name: /^Relire/ }).click();
+  await expect(check).not.toBeChecked();
+});
+
+test("changer de sortie sans recharger ne garde rien du bloc précédent", async ({ page }) => {
+  await seed(page, { id: "autre", checklist: [{ label: "Ligne de l'autre sortie", done: false }] });
+  await seed(page, { checklist: [{ label: "Ligne de la première", done: false }] });
+  await openKit(page);
+  await openFold(page, "Sac et poids");
+  await fold(page, "Sac et poids").getByLabel("Objet", { exact: true }).fill("Saisie en cours");
+  await page.evaluate(() => history.pushState(null, "", "/fr/preparer/organisation?sortie=autre"));
+  await expect(kit(page).locator("> summary")).toContainText("0 coché sur 1");
+  await expect(kit(page)).not.toHaveAttribute("open", "");
+  await openKit(page);
+  await expect(checklist(page)).toHaveText([/Ligne de l'autre sortie/]);
+  await openFold(page, "Sac et poids");
+  await expect(fold(page, "Sac et poids").getByLabel("Objet", { exact: true })).toHaveValue("");
+});
+
+test.describe("le code du bloc ne se charge pas", () => {
+  test.use({ serviceWorkers: "block" });
+  test("le bloc le dit, le reste de l'étape marche", async ({ page }) => {
+    let aborted = 0;
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      const response = await route.fetch();
+      if (!(await response.text()).includes("prep-sub")) return route.fulfill({ response });
+      aborted += 1;
+      return route.abort();
+    });
+    await seed(page);
+    await openKit(page);
+    await expect(kit(page).getByRole("alert")).toContainText("Ce bloc n’a pas pu être chargé");
+    expect(aborted).toBeGreaterThan(0);
+    await addPerson(page, "Sam Fictif");
+    await expect(page.getByRole("button", { name: "Retirer Sam Fictif" })).toBeVisible();
+  });
 });
 
 const old = {

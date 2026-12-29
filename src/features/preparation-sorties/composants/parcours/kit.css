@@ -8,3 +8,4 @@
 .prep-kit .checks label, .prep-kit .checklist li, .prep-kit .pack li, .prep-kit .party, .prep-kit .party li { border: 0; }
 .prep-kit .party { margin: 0; }
 .prep-kit .checklist, .prep-kit .pack { margin: 0; }
+.prep-kit .pack-count input { border-radius: var(--prep-r-s); background: var(--prep-field); }

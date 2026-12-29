@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { addParticipant, PARTICIPANT_NAME_MAX, PARTICIPANTS_MAX, type Details } from "@/features/preparation-sorties/logique/sortie/details";
 import { describeProgress, PIECES, removePerson, setState, type State } from "@/features/preparation-sorties/logique/sortie/party-check";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
@@ -13,6 +13,8 @@ type Props = {
 };
 
 export function PartySection({ details, onChange, roster = true }: Props) {
+  // Ce bloc existe deux fois quand la carte reste montée derrière Préparer : les groupes radio ne doivent pas se mêler.
+  const id = useId();
   const [name, setName] = useState("");
   const full = details.participants.length >= PARTICIPANTS_MAX;
   const add = () => {
@@ -56,7 +58,7 @@ export function PartySection({ details, onChange, roster = true }: Props) {
                     <div className="party-choices">
                       {choices.map((choice) => (
                         <label key={choice.label} data-on={state === choice.value}>
-                          <input type="radio" name={`${person}-${piece.id}`} checked={state === choice.value} onChange={() => onChange({ ...details, checks: setState(details.checks, person, piece.id, choice.value) })} />
+                          <input type="radio" name={`${id}-${person}-${piece.id}`} checked={state === choice.value} onChange={() => onChange({ ...details, checks: setState(details.checks, person, piece.id, choice.value) })} />
                           <span>{choice.label}</span>
                         </label>
                       ))}
