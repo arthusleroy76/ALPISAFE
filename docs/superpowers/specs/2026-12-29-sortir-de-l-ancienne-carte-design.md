@@ -36,6 +36,35 @@ L'ancienne carte (`/fr/carte/outils`) est sortie du menu. En y arrivant, la pers
 - Tant que le code du profil n'est pas à l'écran, un appui sur la trace propose le lieu, comme ailleurs sur la carte. Son échec de chargement ne dit pas que recharger ferme la trace : elle est enregistrée.
 - Comptes allumés, `/fr/outils/gpx` dit que « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase, et ne reprend plus « AlpiSafe ne l'envoie nulle part ». **Reste** : les pages d'outils météo, sac et refuges, et le bas de l'ancienne carte, reprennent encore cette phrase.
 
+## Lot 6, sac
+
+Le bloc « Matériel » de l'étape Organisation reprend les composants de l'ancien atelier (`ChecklistSection`, `ReminderSection`, `PackSection`, `PartySection`). Il est replié, et son code arrive à part (`KitBody.tsx`), demandé dès l'ouverture de l'étape pour que le bloc s'ouvre encore si le réseau tombe ensuite. La déclaration se fait par prénom du « groupe » de l'étape : aucune seconde liste de personnes.
+
+### Une donnée par sujet
+
+| Donnée | Enregistrée dans | Lue par |
+|---|---|---|
+| Lignes de la checklist | la sortie, `checklist` | Préparer, ancienne carte, fiche imprimable, programme partagé (si la case est cochée), préparation donnée, comptes |
+| Sac et poids | la sortie, `pack` | Préparer, ancienne carte, fiche, préparation donnée, comptes |
+| Prénoms et déclarations DVA, pelle, sonde | la sortie, `details.participants` et `details.checks` | Préparer, ancienne carte, fiche, comptes ; la préparation donnée les retire |
+| Modèles de liste | l'appareil, `alpisafe.modeles-checklist` | Préparer, ancienne carte |
+| Matériel gardé | l'appareil, `alpisafe.materiel` | Préparer, ancienne carte |
+| Cases du rappel | l'appareil, `alpisafe.rappel-checklist` | Préparer, ancienne carte |
+
+« Relire » ne montre aucune de ces données. La fiche se lit depuis Préparer par `/fr/hors-ligne`, pour une sortie avec trace.
+
+La liste « Matériel » de Préparer et la checklist de l'ancien atelier étaient déjà le même champ : elles n'en font plus qu'une à l'écran, sans migration. Le sac pesé reste une liste distincte (objet, quantité, poids, sans case à cocher) : les réunir demanderait de convertir des sorties enregistrées, ce qui n'est pas fait.
+
+### Ce qui change aussi
+
+- Retirer une personne du groupe dans Préparer efface ce qu'elle avait déclaré (comme dans l'ancien atelier).
+- « Rien de noté » ne s'affiche plus quand la checklist ou le sac ont des lignes.
+- La coche « J'ai vérifié » d'Organisation tombe quand une déclaration change : les états entrent dans son empreinte, dans l'ordre des participants et des pièces, seulement s'il y en a. Une sortie sans déclaration garde sa coche ; une sortie qui avait à la fois une coche et des déclarations la perd une fois. La checklist et le sac n'y entrent pas.
+- Deux écrans ouverts sur la même sortie : les déclarations se fusionnent par personne et par pièce, le sac par ligne, une suppression restant faite.
+- Le rappel, sans activité connue, le dit et demande de la choisir. Une sortie sur une période prend la saison de son début.
+- `/fr/outils/sac-et-checklist` : un seul bouton vers `/fr/preparer`, plus de lien vers l'ancienne carte.
+- « Aller à » : « sac », « matériel », « checklist » et « DVA » mènent aussi à `/fr/preparer`.
+
 ## Lot 6, première moitié : les contours dans la page Glaciers
 
 La page `/fr/climat/glaciers-suisses` porte sa propre carte. Le lien « Voir ces glaciers dans les outils de la carte » et son texte disparaissent.

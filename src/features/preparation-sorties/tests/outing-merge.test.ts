@@ -128,3 +128,32 @@ describe("fusion à trois voies", () => {
     expect(merge(mine, stored, from).details.checks).toEqual({});
   });
 });
+
+describe("matériel saisi dans deux fenêtres", () => {
+  const from = {
+    ...base,
+    details: { ...base.details, participants: ["Sam", "Alix"], checks: { Sam: { dva: "declare" as const }, Alix: { pelle: "declare" as const } } },
+    pack: [{ name: "Corde", weight: null, count: 1 }, { name: "Gourde", weight: null, count: 1 }],
+  };
+  const declared = (checks: typeof from.details.checks | Record<string, Record<string, string>>) => ({ ...from, details: { ...from.details, checks } as typeof from.details });
+
+  it("fusionne les déclarations par personne et par pièce", () => {
+    const stored = declared({ Sam: { dva: "non-fait" }, Alix: { pelle: "declare" } });
+    const mine = declared({ Sam: { dva: "declare" }, Alix: { pelle: "declare", sonde: "non-fait" } });
+    expect(merge(mine, stored, from).details.checks).toEqual({ Sam: { dva: "non-fait" }, Alix: { pelle: "declare", sonde: "non-fait" } });
+  });
+
+  it("garde une déclaration effacée et une personne retirée", () => {
+    const stored = declared({ Alix: { pelle: "declare" } });
+    const mine = declared({ Sam: { dva: "declare" }, Alix: { pelle: "declare", dva: "declare" } });
+    expect(merge(mine, stored, from).details.checks).toEqual({ Alix: { pelle: "declare", dva: "declare" } });
+    const gone = { ...from, details: { ...from.details, participants: ["Sam"], checks: { Sam: { dva: "declare" as const } } } };
+    expect(merge(mine, gone, from).details.checks).toEqual({ Sam: { dva: "declare" } });
+  });
+
+  it("fusionne le sac par ligne, une suppression restant faite", () => {
+    const stored = { ...from, pack: [{ name: "Corde", weight: null, count: 2 }, { name: "Gants", weight: null, count: 1 }] };
+    const mine = { ...from, pack: [...from.pack, { name: "Frontale", weight: null, count: 1 }] };
+    expect(merge(mine, stored, from).pack.map((line) => [line.name, line.count])).toEqual([["Corde", 2], ["Gants", 1], ["Frontale", 1]]);
+  });
+});
