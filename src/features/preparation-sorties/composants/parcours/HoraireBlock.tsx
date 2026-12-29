@@ -24,7 +24,7 @@ import { parseAmount } from "@/features/preparation-sorties/logique/sortie/sched
 import { daylight, outingDays } from "@/features/preparation-sorties/logique/sortie/soleil";
 import { checkTurnaround } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
-import { frHoraire as t } from "@/shared/i18n/fr-horaire";
+import { frHoraireSaisie as t } from "@/shared/i18n/fr-horaire-saisie";
 import { topTexts } from "@/shared/i18n/fr-point-haut";
 import { computeStats } from "@/shared/trace/stats";
 import { useParcours } from "./PrepContext";

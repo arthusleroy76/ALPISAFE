@@ -27,7 +27,8 @@ export default function OfflinePage() {
           <p className="notice">{fr.emergency112}</p>
         </section>
       </OfflineOutings>
-      <SiteFooter />
+      {/* Sans préchargement : page de terrain, et le pied passe à l’écran tant que les sorties ne sont pas lues. */}
+      <SiteFooter prefetch={false} />
     </>
   );
 }
