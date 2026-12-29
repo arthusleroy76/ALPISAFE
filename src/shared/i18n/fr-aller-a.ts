@@ -18,6 +18,7 @@ export const frAllerA = {
     "/fr/meteo": { title: "Météo", words: ["prévision", "neige", "vent", "isotherme", "nuages", "orage"] },
     "/fr/meteo/avalanche": { title: "Bulletin d’avalanche", words: ["BERA", "BRA", "SLF", "danger", "neige", "risque"] },
     "/fr/meteo/retours": { title: "Retours de sorties", words: ["conditions", "récit", "topo", "neige"] },
+    "/fr/meteo/cartes": { title: "Radar et cartes météo", words: ["radar", "pluie", "neige", "vent", "température", "nuages", "satellite", "animée"] },
     "/fr/meteo/webcams": { title: "Webcams", words: ["webcam", "caméra", "image", "montagne"] },
     "/fr/refuges": { title: "Refuges & Abris", words: ["cabane", "bivouac", "nuit", "gardien", "hébergement"] },
     "/fr/sorties": { title: "Mes sorties", words: ["carnet", "enregistrées", "historique"] },

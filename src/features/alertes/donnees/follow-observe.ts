@@ -1,5 +1,6 @@
-import { forecastDayOf, type DayLevel, type Observation } from "@/features/alertes/logique/changes";
-import { braDigest, bulletinDigest, type Digest } from "@/features/alertes/logique/digest";
+import { forecastDayOf } from "@/features/alertes/logique/changes";
+import { braDigest, bulletinDigest } from "@/features/alertes/logique/digest";
+import type { DayLevel, Digest, Observation } from "@/features/alertes/logique/follow-entry";
 import { braLevelForDay } from "@/features/meteo-avalanches/avalanches/logique/bra-bulletin";
 import { bulletinAt } from "@/features/meteo-avalanches/avalanches/logique/common";
 import { parseGpx } from "@/shared/gpx/parse";
