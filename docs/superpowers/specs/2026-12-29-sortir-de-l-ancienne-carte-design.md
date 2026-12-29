@@ -32,7 +32,7 @@ L'ancienne carte (`/fr/carte/outils`) est sortie du menu. En y arrivant, la pers
 
 - Un appui sur la trace retire « Prendre ce point » et son repère, posés par un appui hors trace.
 - Le profil n'est recalculé que si la trace ou la largeur change.
-- Au clavier, flèches et Page haut/bas avancent ou reculent d'au moins un point, ici et dans l'ancienne carte. Sans point choisi, le relevé dit « Choisis un point sur le profil. ».
+- Au clavier, flèches et Page haut/bas avancent ou reculent d'au moins un point, ici et dans l'ancienne carte. Sans point choisi, le relevé dit « Choisis un point du profil. ».
 - Tant que le code du profil n'est pas à l'écran, un appui sur la trace propose le lieu, comme ailleurs sur la carte. Son échec de chargement ne dit pas que recharger ferme la trace : elle est enregistrée.
 - Comptes allumés, `/fr/outils/gpx` dit que « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase, et ne reprend plus « AlpiSafe ne l'envoie nulle part ». **Reste** : les pages d'outils météo, sac et refuges, et le bas de l'ancienne carte, reprennent encore cette phrase.
 
