@@ -29,7 +29,7 @@ test("un seul bloc de bulletin, et les Alpes juliennes côté slovène disent ne
   await expect(page.getByRole("region", { name: /Bulletin d’avalanche/ })).toHaveCount(1);
   const uncovered = page.getByTestId("bulletin-uncovered");
   await expect(uncovered).toContainText("Aucun bulletin branché pour ce point (Slovénie).");
-  await expect(uncovered).toContainText("Ce n’est pas une absence de danger");
+  await expect(uncovered).toContainText("cherche le bulletin officiel de la région, s’il en existe un");
   await expect(uncovered.getByRole("link", { name: /Annuaire officiel des bulletins européens/ })).toHaveAttribute("href", "https://www.avalanches.org/about/#members");
   // Ni chargement, ni erreur : aucun bouton de demande tant qu'aucune source n'est choisie, et rien n'est parti.
   await expect(block(page).getByRole("button", { name: /Voir le bulletin|Réessayer/ })).toHaveCount(0);
@@ -89,4 +89,21 @@ test("source en panne : message distinct de « non couvert », bouton Réessayer
   await expect(block(page).getByRole("alert")).toContainText("Bulletin indisponible");
   await expect(page.getByTestId("bulletin-uncovered")).toHaveCount(0);
   await expect(block(page).getByRole("button", { name: "Réessayer" })).toBeVisible();
+});
+
+test("un col fictif des Vosges : ni renvoi à un bulletin qui n'existe pas, ni absence de danger", async ({ page }) => {
+  await page.route((url) => url.hostname === "data.geopf.fr" && url.pathname.startsWith("/geocodage"), (route) => route.fulfill({
+    headers: { "access-control-allow-origin": "*" },
+    json: { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [6.88, 48.07] }, properties: { toponym: "Col Fictif des Vosges", category: ["col"], city: ["Lieu fictif"], depcode: ["88"] } }] },
+  }));
+  await page.goto("/fr/meteo/avalanche");
+  await page.getByRole("searchbox").fill("col fictif");
+  await page.getByRole("searchbox").press("Enter");
+  await page.getByRole("button", { name: /Col Fictif des Vosges/ }).click();
+  const uncovered = page.getByTestId("bulletin-uncovered");
+  await expect(uncovered).toContainText("Aucun bulletin branché pour ce point (Vosges).");
+  await expect(uncovered).toContainText("que pour les Alpes, les Pyrénées et la Corse. Ce n’est pas une absence de danger.");
+  await expect(uncovered).toContainText("« coulées de neige », restent possibles");
+  await expect(uncovered.getByRole("link")).toHaveCount(1);
+  await expect(uncovered.getByRole("link", { name: /Bulletin Sécurité Montagne/ })).toHaveAttribute("href", "https://meteofrance.com/la-fabrique-prototypes/bulletin-securite-montagne");
 });

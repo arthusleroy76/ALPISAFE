@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { readFollows, type FollowEntry } from "@/features/alertes/logique/changes";
+import { readFollows, type FollowEntry } from "@/features/alertes/logique/follow-entry";
 
 /**
  * Sorties suivies : une petite liste dans le stockage local de cet appareil (clé `alpisafe.suivi.v1`), jamais envoyée.
