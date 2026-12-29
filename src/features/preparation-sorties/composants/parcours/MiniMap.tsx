@@ -49,12 +49,15 @@ export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mar
   const { outing } = useParcours();
   const wide = useMedia("(min-width: 1024px)");
   const [choice, setChoice] = useStoredValue("alpisafe:prep-carte", parseChoice);
+  const open = wide ? choice.open ?? (step === "conditions" || step === "organisation") : choice.open === true;
   const drag = useRef<{ y: number; height: number } | null>(null);
   const section = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const revealed = useRef<MapMark | null>(null);
   /** Demander à voir un repère ouvre la carte masquée et l'amène à l'écran. */
   const reveal = useEffectEvent(() => {
-    if (choice.open !== true) setChoice({ ...choice, open: true });
+    // Déjà ouverte par défaut, elle n'enregistre rien : ce choix vaudrait pour toutes les étapes.
+    if (!open) setChoice({ ...choice, open: true });
     requestAnimationFrame(() => section.current?.scrollIntoView({ block: "nearest" }));
   });
   // Next garde la page d'une visite à l'autre et relance ses effets : on n'y amène l'écran qu'au geste.
@@ -63,7 +66,6 @@ export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mar
     revealed.current = mark;
   }, [mark]);
   if (!outing?.prep?.place) return null;
-  const open = wide ? choice.open ?? (step === "conditions" || step === "organisation") : choice.open === true;
   const size = (height: number) => setChoice({ ...choice, height: clamp(height) });
   const big = choice.height >= HIGH - STEP;
 
@@ -84,14 +86,14 @@ export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mar
   return (
     <section ref={section} className="prep-mini-map" aria-label={t.label} data-open={open || undefined}>
       <div className="prep-mini-bar">
-        {mark && onUnmark && <button type="button" className="prep-link" onClick={onUnmark}>{t.unmark}</button>}
+        {mark && onUnmark && <button type="button" className="prep-link" onClick={() => { onUnmark(); toggle.current?.focus(); }}>{t.unmark}</button>}
         {open ? (
           <>
             <button type="button" className="prep-link" onClick={() => size(big ? USUAL : HIGH)}>{big ? t.shrink : t.grow}</button>
-            <button type="button" className="prep-link" onClick={() => setChoice({ ...choice, open: false })}>{t.hide}</button>
+            <button ref={toggle} type="button" className="prep-link" onClick={() => setChoice({ ...choice, open: false })}>{t.hide}</button>
           </>
         ) : (
-          <button type="button" className="prep-link" onClick={() => setChoice({ ...choice, open: true })}>{t.show}</button>
+          <button ref={toggle} type="button" className="prep-link" onClick={() => setChoice({ ...choice, open: true })}>{t.show}</button>
         )}
       </div>
       {open && (

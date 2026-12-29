@@ -37,6 +37,16 @@ const parkings = (page: Page) => block(page).getByRole("list", { name: "Parkings
 const parkingMarker = (page: Page) => page.getByRole("img", { name: "Repère : Parking fictif du Pré" });
 const unmark = (page: Page) => page.getByRole("button", { name: "Retirer le repère", exact: true });
 
+async function change(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Lieu et date/ }).click();
+  await page.getByRole("button", { name: "Changer de lieu", exact: false }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Organisation/ }).click();
+  // La page est gardée par Next d'une visite à l'autre : on attend qu'elle montre le nouveau lieu.
+  await expect(page.getByRole("img", { name: `Repère : ${name}` })).toBeAttached();
+  if (!(await block(page).evaluate((element: HTMLDetailsElement) => element.open))) await summary(page).click();
+}
+
 test("bloc fermé sous « Accès » : rien ne part à l'ouverture, puis recherche depuis le lieu", async ({ page }) => {
   const urls = asked(page);
   await seed(page);
@@ -109,24 +119,17 @@ test("changer de lieu efface les réponses, et une réponse tardive de l'ancien 
   await search(page).click();
   await expect(parkings(page)).toHaveCount(2);
 
-  const change = async (name: string) => {
-    await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Lieu et date/ }).click();
-    await page.getByRole("button", { name: "Changer de lieu", exact: false }).click();
-    await page.getByRole("button", { name, exact: true }).click();
-    await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Organisation/ }).click();
-    // La page est gardée par Next d'une visite à l'autre : on attend qu'elle montre le nouveau lieu.
-    await expect(page.getByRole("img", { name: `Repère : ${name}` })).toBeAttached();
-    if (!(await block(page).evaluate((element: HTMLDetailsElement) => element.open))) await summary(page).click();
-  };
-  await change("Mercantour");
+  await change(page, "Mercantour");
   await expect(search(page)).toBeEnabled();
   await expect(parkings(page)).toHaveCount(0);
 
   hold = true;
   await search(page).click();
   await expect(block(page).getByRole("status").filter({ hasText: "Demande à Overpass" })).toBeVisible();
-  await change("Écrins");
+  await change(page, "Écrins");
+  const late = page.waitForResponse((response) => response.url().includes("/api/osm?kind=parkings"));
   release();
+  await (await late).finished();
   await expect(search(page)).toBeEnabled();
   await expect(parkings(page)).toHaveCount(0);
 });
@@ -176,4 +179,29 @@ test("sur téléphone : la carte est amenée à l'écran", async ({ page }) => {
   await show.click();
   await expect(page.getByRole("img", { name: "Repère : Parking sans nom" })).toBeInViewport();
   await expect(unmark(page)).toBeInViewport();
+});
+
+test("le repère disparaît avec son lieu, et ne revient pas avec lui", async ({ page }) => {
+  await seed(page);
+  await summary(page).click();
+  await search(page).click();
+  await block(page).getByRole("button", { name: "Voir Parking fictif du Pré sur la carte" }).click();
+  await expect(parkingMarker(page)).toBeInViewport();
+  await change(page, "Mercantour");
+  await expect(parkingMarker(page)).toHaveCount(0);
+  await expect(unmark(page)).toHaveCount(0);
+});
+
+test("montrer un repère n'ouvre pas la carte des autres étapes, et le retirer garde le focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await seed(page);
+  await summary(page).click();
+  await search(page).click();
+  await block(page).getByRole("button", { name: "Voir Parking fictif du Pré sur la carte" }).click();
+  await expect(parkingMarker(page)).toBeInViewport();
+  expect(await page.evaluate(() => localStorage.getItem("alpisafe:prep-carte") ?? "")).not.toContain('"open":true');
+  await unmark(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(unmark(page)).toHaveCount(0);
+  await expect(page.locator(".prep-mini-map").getByRole("button", { name: "Masquer" })).toBeFocused();
 });

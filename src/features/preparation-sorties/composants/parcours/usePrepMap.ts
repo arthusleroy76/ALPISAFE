@@ -76,9 +76,12 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     else api.current?.flyTo([lng, lat], zoom!);
   }, [status, key, main, track, lat, lng, zoom, left]);
 
-  // Après le cadrage, pour qu'une carte à peine ouverte finisse sur le repère demandé.
+  // Après le cadrage, pour qu'une carte à peine ouverte finisse sur le repère demandé. Une seule fois par repère :
+  // Next relance les effets d'une page gardée, et la vue déplacée à la main doit rester.
+  const shownMark = useRef<MapMark | null>(null);
   useEffect(() => {
-    if (status !== "ready" || !mark || (main && !track && !failed)) return;
+    if (status !== "ready" || !mark || shownMark.current === mark || (main && !track && !failed)) return;
+    shownMark.current = mark;
     api.current?.flyTo([mark.lng, mark.lat], 15);
   }, [status, mark, main, track, failed]);
 

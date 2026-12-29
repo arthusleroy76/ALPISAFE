@@ -212,6 +212,7 @@ function Body() {
   const segments = track?.segments ?? null;
   const from = searchFrom(place, !!outing.main, segments, failed);
   const searched = `${placeKey(place)}|${from.kind === "waiting" ? "" : `${from.point.lat},${from.point.lng}`}`;
+  if (marked && from.kind !== "waiting" && marked.from !== searched) setMarked(null);
   const mark = marked?.from === searched ? marked : null;
   const nearby: Nearby | null = providers.routes.osm.enabled
     ? { from, placeHref: `${prepHref("lieu", outing.id)}#changer`, outingDate: outing.details.date, onMark: (next) => setMarked({ ...next, from: searched }) }
