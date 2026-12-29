@@ -73,6 +73,30 @@ test("journée simple : horaire, point de décision, trajet, puis Relire et rech
   await expect(orphans).toContainText("Le vent au col");
 });
 
+test("repères du fichier repris à la demande, puis plusieurs jours à revoir", async ({ page }) => {
+  await withTrack(page);
+  await page.getByRole("radio", { name: "Une date" }).check();
+  await page.getByLabel("Jour de la sortie").fill(day(3));
+  await step(page, "Repli").click();
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await expect(page.getByText(/1 repère du fichier à plus de 200 m/)).toBeVisible();
+  await page.getByRole("button", { name: "Reprendre le repère du fichier : Col fictif" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1 repère du fichier repris" })).toBeFocused();
+  await expect(page.getByRole("list", { name: "Points de passage" })).toContainText("Col fictif");
+  await expect(page.getByRole("button", { name: /^Reprendre le/ })).toHaveCount(0);
+  await page.locator("#prep-limit-time").fill("11:00");
+
+  await step(page, "Lieu et date").click();
+  await page.getByLabel("Nombre de jours").fill("45");
+  await expect(page.getByRole("alert").filter({ hasText: "Entre 1 et 30" })).toBeVisible();
+  await page.getByLabel("Nombre de jours").fill("3");
+  await expect(step(page, "Repli")).toContainText("À revoir");
+  await step(page, "Repli").click();
+  await expect(page.getByText("Le nombre de jours de la sortie a changé", { exact: false })).toBeVisible();
+  await expect(page.getByText("Sortie de plusieurs jours : les heures limites ne sont pas comparées à l’horaire.")).toBeVisible();
+  await expect(saved(page)).toBeVisible();
+});
+
 test("départ à 23 h : l'arrivée tombe le lendemain, avec le soleil de ce jour-là", async ({ page }) => {
   await withTrack(page);
   await page.getByRole("radio", { name: "Une date" }).check();

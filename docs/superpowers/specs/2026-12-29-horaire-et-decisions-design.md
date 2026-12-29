@@ -26,3 +26,9 @@ Horaire estimé, jour et nuit, orage prévu à côté du passage au point haut (
 - Date ou trace changée après une heure limite ou une décision : l'étape passe « À revoir » (`basis.repli.track`).
 - Changement d'heure européen entre départ et arrivée : signalé, pas compté.
 - Arrivée un autre jour : le lever et le coucher de ce jour-là sont ajoutés.
+
+## Suite (29/12/2026) : repères, nombre de jours, carte
+- Repères du GPX : bouton à l'étape Repli, avec les noms des repères à 200 m au plus qui ne sont pas déjà des points (même identifiant ou même point de la trace). Rien n'est repris sans ce geste, à une nouvelle trace comme pour une ancienne sortie. Les repères trop loin sont comptés.
+- Nombre de jours : `details.days` se saisit à « Lieu et date » quand un jour est choisi, et reste visible s'il est déjà noté. Une saisie illisible n'est pas corrigée : l'écran et « Relire » disent que les heures comptent la trace d'une seule traite, sans retour à la maison.
+- Changer le nombre de jours passe le repli à « À revoir » s'il porte une limite ou une décision (`basis.repli.days`), y compris depuis la carte, et retire les coches « Organisation » et « Repli ».
+- Carte, sortie jamais ouverte dans Préparer : changer de point de demi-tour crée une préparation sans lieu pour garder l'heure de l'ancien point ; `openInPrep` y pose ensuite le départ de la trace. Retirer le point garde l'heure à l'écran, comme avant.

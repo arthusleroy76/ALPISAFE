@@ -1,5 +1,6 @@
 /** L'état de chaque étape : ouverte, renseignée ou vérifiée par la personne sont trois choses différentes. Aucun pourcentage. */
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { daysKey } from "@/features/preparation-sorties/logique/sortie/details";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { basisOf, EMPTY_PREP, PREP_STEPS, stepContent, stepSignature, trackStamp, type Basis, type Night, type PrepStepId } from "./prep";
 
@@ -77,6 +78,7 @@ function reasonsFor(outing: SavedOuting, step: PrepStepId): string[] {
       return [
         ...written,
         ...(basis.when && basis.when !== now.when ? [`Heures limites et décisions notées pour ${whenText(basis.when)}. ${nowWhen(now.when)}`] : []),
+        ...(basis.days !== undefined && basis.days !== daysKey(outing.details.days) ? ["Le nombre de jours de la sortie a changé depuis tes heures limites et points de décision."] : []),
         ...(basis.track && basis.track !== (outing.main ? trackStamp(outing.main.text) : "") ? ["La trace a changé depuis tes heures limites et points de décision."] : []),
       ];
     }

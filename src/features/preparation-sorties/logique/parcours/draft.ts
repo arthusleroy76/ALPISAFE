@@ -1,7 +1,7 @@
 /** Les modifications d'une préparation, sans stockage ni écran. Aucune n'efface une note. */
 import { withGroup } from "@/features/preparation-sorties/logique/groupe/group";
 import { parseGpx } from "@/shared/gpx/parse";
-import { AREA_MAX, EMPTY_DETAILS, type Details } from "@/features/preparation-sorties/logique/sortie/details";
+import { AREA_MAX, daysKey, EMPTY_DETAILS, type Details } from "@/features/preparation-sorties/logique/sortie/details";
 import { EMPTY_RATING } from "@/features/preparation-sorties/logique/sortie/rating";
 import { SAVED_VERSION, TITLE_MAX, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { DEFAULT_TIMING, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
@@ -51,9 +51,12 @@ function trackStartPlace(outing: SavedOuting): PrepPlace | null {
 
 /** Une sortie d'avant le parcours prend le départ de sa trace comme lieu. */
 export function openInPrep(outing: SavedOuting): SavedOuting {
-  if (outing.prep) return outing;
-  const opened = { ...outing, prep: { ...EMPTY_PREP, place: trackStartPlace(outing), visited: ["lieu" as const] } };
-  return opened.prep.place ? withBasis(opened, { lieu: basisOf(opened) }) : opened;
+  // Une préparation sans lieu vient de la carte, qui y range les heures d'un point de demi-tour quitté.
+  if (outing.prep?.place) return outing;
+  const place = trackStartPlace(outing);
+  if (outing.prep && !place) return outing;
+  const opened = { ...outing, prep: { ...(outing.prep ?? EMPTY_PREP), place, visited: [...new Set(["lieu" as const, ...(outing.prep?.visited ?? [])])] } };
+  return place ? withBasis(opened, { ...opened.prep.basis, lieu: basisOf(opened) }) : opened;
 }
 
 const prepOf = (outing: SavedOuting): Prep => outing.prep ?? EMPTY_PREP;
@@ -66,9 +69,9 @@ function isBound(outing: SavedOuting, step: PrepStepId): boolean {
   return (step === "meteo" || step === "conditions") && stepContent(outing, step) !== null;
 }
 
-/** Le repli garde aussi la trace : ses points de décision en désignent des endroits. */
+/** Le repli garde aussi la trace et le nombre de jours : ses limites et ses points de décision en dépendent. */
 const basisFor = (outing: SavedOuting, step: PrepStepId): Basis =>
-  step === "repli" && outing.main ? { ...basisOf(outing), track: trackStamp(outing.main.text) } : basisOf(outing);
+  step === "repli" ? { ...basisOf(outing), days: daysKey(outing.details.days), ...(outing.main && { track: trackStamp(outing.main.text) }) } : basisOf(outing);
 
 function withBasis(outing: SavedOuting, basis: Prep["basis"]): SavedOuting {
   return { ...outing, prep: { ...prepOf(outing), basis } };
@@ -149,6 +152,15 @@ function dropChoice(outing: SavedOuting): SavedOuting {
   const prep: Prep = { ...prepOf(outing) };
   delete prep.decision;
   return { ...outing, prep: decision.change.trim() ? { ...prep, decision: { ...decision, choice: null } } : prep };
+}
+
+/** Le nombre de jours tel que saisi, même illisible. */
+export function withDays(outing: SavedOuting, days: string): SavedOuting {
+  const before = anchor(outing);
+  const basis = { ...prepOf(before).basis };
+  // Des limites notées avant que les jours soient gardés valaient pour ceux d'avant ce changement.
+  if (basis.repli && basis.repli.days === undefined) basis.repli = { ...basis.repli, days: daysKey(outing.details.days) };
+  return sweep(withBasis({ ...before, details: { ...before.details, days } }, basis));
 }
 
 /** Reporter vide la date ; annuler garde tout. Dans les deux cas la préparation reste modifiable. */
