@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/massifs/[s
 }
 
 function bulletinText(bulletin: Bulletin) {
-  if (bulletin.service === "Météo-France") return { label: "Bulletin de Météo-France (BRA), par massif", where: bulletin.inApp ? "aussi lisible sur la page Avalanche d’AlpiSafe : tu choisis le massif de Météo-France." : null };
+  if (bulletin.service === "Météo-France") return { label: "Bulletin de Météo-France (BERA), par massif", where: bulletin.inApp ? "aussi lisible sur la page Avalanche d’AlpiSafe : tu choisis le massif de Météo-France." : null };
   if (bulletin.service === "SLF") return { label: "Bulletin du SLF, Suisse", where: bulletin.inApp ? "aussi lisible sur la page Avalanche d’AlpiSafe : la zone du point choisi est cherchée sur ton appareil." : null };
   const label = `Liste des services officiels (EAWS), pour ${bulletin.countries.join(" et ")}`;
   if (bulletin.inApp) return { label, where: "les bulletins des Alpes italiennes se lisent aussi sur la page Avalanche d’AlpiSafe : la région du point choisi est cherchée sur ton appareil." };

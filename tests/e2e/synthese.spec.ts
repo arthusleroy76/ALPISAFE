@@ -51,7 +51,7 @@ test("rassembler les infos : chaque rubrique dit sa source, sa date, et ce qu'el
   await expect(line(page, "weather")).toContainText("Open-Meteo");
 
   const avalanche = line(page, "avalanche");
-  await expect(avalanche).toContainText("Météo-France : Belledonne");
+  await expect(avalanche).toContainText("Météo-France (BERA) : Belledonne");
   await expect(avalanche).toContainText("Degré 3 sur 5");
   await expect(avalanche).toContainText("Diffusé le");
   await expect(avalanche).toContainText("Valable jusqu’au");

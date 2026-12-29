@@ -48,7 +48,7 @@ export function eawsEntry(bulletin: Bulletin, source: string, now: number, timeZ
 
 export function braEntry(bra: Bra, now: number): AvalancheEntry {
   return {
-    source: "Météo-France",
+    source: "Météo-France (BERA)",
     area: bra.massif,
     state: now < bra.validTo ? "valable" : "expire",
     levels: bra.levels.map(({ level }) => `Degré ${level} sur 5 : ${BRA_WORDS[level]}`),

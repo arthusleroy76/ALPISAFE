@@ -40,6 +40,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
   return (
     <>
       <dl className="forecast-facts">
+        <div><dt>Bulletin</dt><dd>BERA, bulletin d’estimation du risque d’avalanche</dd></div>
         {bulletin.publishedAt !== null && <div><dt>Diffusion</dt><dd>le {moment(bulletin.publishedAt)}, heure de Paris{bulletin.amended ? " (bulletin modifié)" : ""}</dd></div>}
         <div><dt>Validité</dt><dd>jusqu’au {moment(bulletin.validTo)}, heure de Paris</dd></div>
       </dl>
@@ -105,9 +106,9 @@ export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin d
       {answer?.status === "none" && <p role="status" className="notice notice-warn">{frAvalanche.avalancheFr.none}</p>}
       {state === "expire" && <p role="status" className="notice notice-warn">{frAvalanche.avalancheFr.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
       {bulletin && state === "valable" && <Valid bulletin={bulletin} />}
-      <p><a href={OFFICIAL_BRA} rel="noopener">Lire le bulletin officiel sur meteofrance.com</a></p>
+      <p><a href={OFFICIAL_BRA} rel="noopener">Lire le BERA sur meteofrance.com</a></p>
       <p className="hint">
-        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>,{" "}
+        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France (BERA)</a>,{" "}
         <span className="tip-end">
           <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
           {!(bulletin && state === "valable") && <> <More label="Présentation du bulletin">{presented}</More></>}

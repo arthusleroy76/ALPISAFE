@@ -60,7 +60,7 @@ export const elsewhereTexts = {
     aemetMontana: { name: "AEMET, météo de montagne", what: "Prévisions par massif du service météo espagnol, en espagnol." },
     meteocat: { name: "Meteocat", what: "Service météo de Catalogne, en catalan." },
     meteoAndorra: { name: "Meteo.ad", what: "Service météo national d’Andorre." },
-    meteofrance: { name: "Météo-France montagne", what: "Bulletins d’estimation du risque d’avalanche (BRA)." },
+    meteofrance: { name: "Météo-France montagne", what: "Bulletins d’estimation du risque d’avalanche (BERA)." },
     whiterisk: { name: "White Risk", what: "Bulletin d’avalanche de la Suisse et du Liechtenstein, cartes et préparation de course à ski, par l’institut SLF." },
     eaws: { name: "EAWS", what: "Association des services d’avalanche européens : les liens vers leurs bulletins." },
     whiteriskAvalanches: { name: "White Risk, avalanches récentes", what: "Avalanches signalées en Suisse : des observations, pas un bulletin." },

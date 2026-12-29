@@ -199,7 +199,7 @@ export const frDangers = {
     notCovered: "Il ne couvre pas le jour de ta sortie.",
     periodNotCovered: "Il ne couvre pas toute ta période.",
     unknownDay: "Jour de la sortie pas choisi : rien ne dit qu’il le couvre.",
-    services: { slf: "du SLF", euregio: "de l’Euregio", france: "de Météo-France", aineva: "de l’AINEVA, Italie", aran: "du Val d’Aran" },
+    services: { slf: "du SLF", euregio: "de l’Euregio", france: "de Météo-France (BERA)", aineva: "de l’AINEVA, Italie", aran: "du Val d’Aran" },
     noTrack: "Aucune trace : ni altitudes ni passages à montrer.",
     reading: "Lecture de la trace en cours.",
     unreadable: "Trace illisible : ni altitudes ni passages à montrer.",
