@@ -15,6 +15,7 @@ import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { providers } from "@/shared/providers";
 import { ElevationProfile } from "./ElevationProfile";
 import { TrackNotes, TrackNumbers } from "./TrackFigures";
 
@@ -201,13 +202,14 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
 
 /** Bas de « Sortie » : l'accès aux lieux et couches ; sans trace, aussi la trace fictive et ce qui part. */
 export function TraceFooter({ busy, onDemo, onPlaces }: { busy: boolean; onDemo?: () => void; onPlaces: () => void }) {
+  const [privacy, privacyMore] = frExplorateur.privacy(providers.accounts.enabled);
   return (
     <div className="stack">
       <div className="row">
         {onDemo && <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>}
         <button type="button" className="button button-quiet explore-link" onClick={onPlaces}>{frExplorateur.explore.openLong}</button>
       </div>
-      {onDemo && <p className="hint">{frExplorateur.privacy} <More label="Ce qui part, et ce qui reste">{frExplorateur.privacyMore}</More></p>}
+      {onDemo && <p className="hint">{privacy} <More label="Ce qui part, et ce qui reste">{privacyMore}</More></p>}
     </div>
   );
 }

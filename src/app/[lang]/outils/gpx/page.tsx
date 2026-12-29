@@ -24,7 +24,7 @@ export default function OutilGpxPage() {
     ...(providers.weather.enabled ? [t.lectureWeather] : []),
   ];
   const confidentialite = [
-    ...(providers.accounts.enabled ? t.confidentialiteComptes : [frExplorateur.privacy, frExplorateur.privacyMore]),
+    ...frExplorateur.privacy(providers.accounts.enabled),
     ...t.confidentialite,
     ...(providers.refuges.enabled ? [t.confidentialiteRefuges] : []),
     ...(providers.weather.enabled ? [fr.weather.sent] : []),

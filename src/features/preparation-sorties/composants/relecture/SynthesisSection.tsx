@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Disclosure, headingId, Toc, useNearbyRubrics, type SynthesisNearby } from "./SynthesisRubrics";
 import type { Passage } from "@/features/meteo-avalanches/meteo/composants/WeatherPanel";
@@ -24,6 +24,11 @@ import { providers, waterAvailable } from "@/shared/providers";
 import { askedPoint } from "@/features/webcams/logique/webcams";
 import { today } from "@/features/climat-glaciers/useGlaciers";
 import type { Outing } from "@/features/preparation-sorties/composants/atelier/useOuting";
+import { Vigilances } from "@/features/vigilances/composants/Vigilances";
+import type { VigilanceResult } from "@/features/vigilances/donnees/vigilance";
+import { hasStrong, lookedDays } from "@/features/vigilances/logique/warnings";
+import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
+import { vigilanceHeading } from "@/shared/i18n/fr-vigilances-titre";
 
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute la page. */
 const OffSnowMissing = () => <p role="alert" className="notice">{synthesisTexts.offSnowNotLoaded}</p>;
@@ -115,10 +120,11 @@ export function useSynthesis(track: LoadedTrack | null, outing: Outing, sources:
 }
 
 /** Le bloc de tête de « Préparer » : ce qu'AlpiSafe sait de la sortie, source et date par ligne, et ce qu'il ne sait pas. */
-export function SynthesisSection({ track, synthesis, sources, nearby, onAspects }: {
+export function SynthesisSection({ track, synthesis, sources, outing, nearby, onAspects }: {
   track: LoadedTrack;
   synthesis: Synthesis;
   sources: SynthesisSources | null;
+  outing: Outing;
   nearby: SynthesisNearby;
   onAspects: (result: AspectsUnderTrack) => void;
 }) {
@@ -127,6 +133,9 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
   /** « never » tant que le bloc n'a pas été ouvert : son code et ses réponses n'existent qu'après. */
   const [offSnow, setOffSnow] = useState<"never" | "open" | "closed">("never");
   const rubrics = useNearbyRubrics(track, nearby);
+  /** Gardées avec leur trace et nulle part ailleurs : ni dans la sortie enregistrée, ni sur la fiche imprimée. */
+  const [vigilances, setVigilances] = useState<{ gpx: LoadedTrack["gpx"]; result: VigilanceResult } | null>(null);
+  const now = useNow();
   const open = nearby.isOpen("synthesis");
   const start = track.gpx.segments[0]?.points[0];
   const t = synthesisTexts;
@@ -150,12 +159,24 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
         if (sources.webcams) asks.push(sources.webcams.find(at));
       }
       if (providers.terrain.enabled) asks.push(aspectsUnderTrack(track.gpx, track.stats.distanceM, providers.terrain).then(onAspects).catch(() => onAspects({ status: "failed" })));
+      if (providers.meteoalarm.enabled) asks.push(import("@/features/vigilances/donnees/vigilance").then(({ askVigilances }) => askVigilances(trackPoints())).then(keepVigilances));
       await Promise.allSettled(asks);
     } finally {
       setGathering(false);
       setAskedAt(Date.now());
     }
   };
+  const trackPoints = () => track.gpx.segments.flatMap((segment) => segment.points.map((point) => ({ lat: point.lat, lng: point.lon })));
+  const keepVigilances = (result: VigilanceResult) => setVigilances({ gpx: track.gpx, result });
+  const vigilanceResult = vigilances?.gpx === track.gpx ? vigilances.result : null;
+  const outingDays = { date: outing.details.date, days: parseDays(outing.details.days) };
+  const strong = vigilanceResult?.status === "ok" && (({ today, read }) => read.length > 0 && hasStrong(vigilanceResult.warnings, now, [today, ...read]))(lookedDays(outingDays, vigilanceResult.readAt));
+  const vigilanceBlock = providers.meteoalarm.enabled && !!start && (
+    <div className="stack" data-testid="synthesis-vigilances">
+      <h3>{vigilanceHeading}</h3>
+      <Vigilances points={trackPoints()} outing={outingDays} result={vigilanceResult} onResult={keepVigilances} />
+    </div>
+  );
   const notLoaded = synthesis.lines.filter((line) => line.state === "not-loaded").length;
   const hasOffSnow = !!start && (waterAvailable || providers.weather.enabled);
   const french = sources?.french ?? null;
@@ -191,6 +212,7 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
         </button>
       </h2>
       <div id="synthesis-body" className="stack synthesis-body" hidden={!open}>
+      {strong && vigilanceBlock}
       <Toc entries={entries} onGo={goTo} />
       <p>{t.intro}</p>
       {sources?.french && (
@@ -210,13 +232,16 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
       <p role="status" className="hint">{gathering ? t.gathering : ""}</p>
       <ul className="synthesis-lines">
         {synthesis.lines.map((line) => (
-          <li key={line.id} data-testid={`synthesis-${line.id}`} className="stack">
+          <Fragment key={line.id}>
+          <li data-testid={`synthesis-${line.id}`} className="stack">
             <h3 id={headingId(line.id)} tabIndex={-1}>{line.title} : <span className="pill">{t.state[line.state]}</span></h3>
             <ul>{line.facts.map((fact, index) => <li key={`${index}-${fact}`}>{fact}</li>)}</ul>
             {line.link && <p><a href={line.link.href} target="_blank" rel="noopener noreferrer">{line.link.label}</a></p>}
             <p className="hint">{t.sheetSource} : {line.source}</p>
             {line.id === "stories" && providers.refuges.enabled && <RecentComments segments={track.gpx.segments} />}
           </li>
+          {line.id === "avalanche" && !strong && vigilanceBlock && <li>{vigilanceBlock}</li>}
+          </Fragment>
         ))}
       </ul>
       {french && start && (

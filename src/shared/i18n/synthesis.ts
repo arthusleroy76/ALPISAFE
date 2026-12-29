@@ -18,7 +18,7 @@ export const synthesisTexts = {
   },
   gather: "Rassembler les infos",
   gathering: "Demande des infos…",
-  gatherSent: "Le bouton lance les demandes que tu ferais une à une, par le serveur d’AlpiSafe : le départ de ta trace, arrondi, part chez Open-Meteo (météo, il remplace le point choisi dans Conditions) et chez Windy (webcams) ; les bulletins de Météo-France (massif choisi), du SLF et de l’Euregio sont lus pour toute leur zone, sans coordonnée. Les tuiles du relief, demandées à Mapterhorn pour calculer les orientations, laissent deviner la zone approximative de ta trace, pas la trace elle-même. Rien ne part avant ton clic.",
+  gatherSent: "Le bouton lance les demandes que tu ferais une à une, par le serveur d’AlpiSafe : le départ de ta trace, arrondi, part chez Open-Meteo (météo, il remplace le point choisi dans Conditions) et chez Windy (webcams) ; les bulletins de Météo-France (massif choisi), du SLF et de l’Euregio sont lus pour toute leur zone, sans coordonnée. Les tuiles du relief, demandées à Mapterhorn pour calculer les orientations, laissent deviner la zone approximative de ta trace, pas la trace elle-même. Pour les vigilances, seuls des numéros de département partent. Rien ne part avant ton clic.",
   noStart: "Cette trace n’a pas de point de départ lisible : AlpiSafe ne peut rien rassembler.",
   notLoaded: "Pas encore chargé : lance « Rassembler les infos ».",
   state: { known: "Chargé", "not-loaded": "Non chargé", none: "Rien trouvé", expired: "Périmé", link: "Lien seulement" },
