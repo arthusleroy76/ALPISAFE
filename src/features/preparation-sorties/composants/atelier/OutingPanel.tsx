@@ -113,7 +113,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         {track.demo && <p className="notice notice-warn">{frAtelier.demoNotice}</p>}
         <StepBar step={step} gaps={gaps} onStep={goTo} />
         {synthesis && (
-          <SynthesisSection track={track} synthesis={synthesis} sources={synthesisSources} nearby={nearby} onAspects={(result) => setAspectsFound({ gpx: track.gpx, result })} />
+          <SynthesisSection track={track} synthesis={synthesis} sources={synthesisSources} outing={outing} nearby={nearby} onAspects={(result) => setAspectsFound({ gpx: track.gpx, result })} />
         )}
         {here.length > 0 && (
           <div className="step-gaps" data-testid="step-gaps">
