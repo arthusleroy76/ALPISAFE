@@ -220,8 +220,8 @@ for (const height of [700, 812]) {
       }
       const key = page.getByTestId("slopes-key");
       await expect(key).toBeVisible();
-      await expect(key).toContainText("Pente calculée sur le relief");
-      await expect(key).toContainText("moins fine que la carte de l’IGN");
+      await expect(key).toContainText("Pente calculée par AlpiSafe sur le relief");
+      await expect(key).toContainText("finesse variable selon la région");
       await expect(key).toContainText("Une pente, pas un danger d’avalanche.");
       for (const basemap of ["IGN topo", "Topo Alpes"]) {
         await choose(page, "Fond de carte", basemap);

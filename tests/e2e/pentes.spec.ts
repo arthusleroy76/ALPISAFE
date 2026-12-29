@@ -46,7 +46,8 @@ test("allumée en France : légende écrite, limites, sur les deux fonds, choix 
   const legend = page.getByRole("list", { name: "Classes de pente" });
   await expect(legend.getByRole("listitem")).toHaveText(["30 à 35° (jaune)", "35 à 40° (orange)", "40 à 45° (rouge)", "plus de 45° (mauve)"]);
   const limits = page.getByRole("list", { name: "Ce que les pentes ne disent pas" });
-  for (const words of ["ni l’état de la neige ni un danger d’avalanche", "corniches", "sans couleur n’est pas sans risque", "au-dessus"]) await expect(limits).toContainText(words);
+  for (const words of ["ni l’état de la neige ni un danger d’avalanche", "corniches", "au-dessus et en dessous", "à la date du relevé", "n’y lis rien"]) await expect(limits).toContainText(words);
+  await expect(page.getByText("Ce n’est pas une zone sans risque").filter({ visible: true })).not.toHaveCount(0);
 
   const key = page.getByTestId("slopes-key");
   await expect(key).toContainText("Pente du terrain");

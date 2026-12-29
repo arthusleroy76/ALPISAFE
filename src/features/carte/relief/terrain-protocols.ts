@@ -8,12 +8,21 @@ let next = 0;
 
 function terrainWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL("./terrain.worker.ts", import.meta.url), { type: "module", name: "relief-calcule" });
-  worker.addEventListener("message", (event: MessageEvent<TerrainAnswer>) => {
+  const made = new Worker(new URL("./terrain.worker.ts", import.meta.url), { type: "module", name: "relief-calcule" });
+  made.addEventListener("message", (event: MessageEvent<TerrainAnswer>) => {
     waiting.get(event.data.id)?.(event.data.png);
     waiting.delete(event.data.id);
   });
-  return worker;
+  // Worker tombé ou non chargé : les tuiles en attente échouent au lieu d'attendre sans fin, la suivante en relance un.
+  made.addEventListener("error", () => {
+    made.terminate();
+    if (worker !== made) return;
+    worker = null;
+    for (const resolve of waiting.values()) resolve(null);
+    waiting.clear();
+  });
+  worker = made;
+  return made;
 }
 
 /**
