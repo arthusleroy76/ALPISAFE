@@ -2,7 +2,7 @@
 export const frPorteurs = {
   title: "Qui porte quoi",
   by: (names: string) => `porté par ${names}`,
-  nobody: "personne de noté",
+  nobody: "noter qui le porte",
   who: (line: string) => `Qui porte : ${line}`,
   nothing: "rien de noté",
   unheld: (count: number) => `Sans porteur noté : ${count} ${count > 1 ? "lignes" : "ligne"}.`,

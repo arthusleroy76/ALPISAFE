@@ -224,7 +224,7 @@ test("qui porte quoi : noté sur la ligne, lu par personne, retiré avec le pré
   await expect(rope.locator(".prep-holders > summary")).toHaveText("porté par Lou Fictive");
   await page.getByRole("button", { name: "Retirer Lou Fictive" }).click();
   await addPerson(page, "Lou Fictive");
-  await expect(rope.locator(".prep-holders > summary")).toHaveText("personne de noté");
+  await expect(rope.locator(".prep-holders > summary")).toHaveText("noter qui le porte");
 });
 
 test("mon matériel garde deux dates et donne l’ancienneté, sans jugement", async ({ page }) => {
