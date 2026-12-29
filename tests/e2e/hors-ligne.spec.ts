@@ -381,3 +381,25 @@ test("sans réseau, une sortie gardée avant l'origine des traces se relit sans 
     await context.setOffline(false);
   }
 });
+
+test("sans réseau, les refuges notés se relisent avec leur crédit, sans lien de modification", async ({ page, context }) => {
+  const id = await chooseMassif(page);
+  await page.goto(`/fr/preparer/organisation?sortie=${id}`);
+  await page.locator("details.prep-hutsnotes summary").click();
+  await page.locator("details.prep-hutsnotes").getByRole("button", { name: "Chercher un refuge" }).click();
+  await page.getByRole("button", { name: "Noter dans ma sortie : Gîte Imaginaire" }).click();
+  await expect(saved(page)).toBeVisible();
+  await waitForServiceWorker(page);
+
+  await context.setOffline(true);
+  try {
+    await page.goto(`/fr/preparer/relire?sortie=${id}`);
+    await expect(page.getByText(offlineHead)).toBeVisible();
+    const part = page.getByRole("region", { name: "Refuges et abris notés" });
+    await expect(part).toContainText("Gîte Imaginaire");
+    await expect(part).toContainText("© Les contributeurs de Refuges.info");
+    await expect(part.getByRole("link", { name: "Modifier les refuges notés" })).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+});

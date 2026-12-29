@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { useNow } from "@/shared/hooks/useNow";
 import { isStale } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
+import { KeptHutCredit, KeptHutList } from "@/features/preparation-sorties/composants/atelier/HutsSection";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { TITLE_MAX } from "@/features/preparation-sorties/logique/sortie/saved";
 import { basisOf, CHECKABLE, PREP_STEPS, prepHref, type PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
@@ -142,6 +143,16 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
         </section>
       )}
       <RescueSheet outing={outing} at={at} linked={!!edit} form={edit?.rescueForm} />
+      {outing.huts.length > 0 && (
+        <section className="prep-part" aria-labelledby="prep-kept-huts">
+          <h2 id="prep-kept-huts">{fr.refuges.keptTitle}</h2>
+          <div>
+            <KeptHutList huts={outing.huts} classes={{ list: "prep-list prep-keptlist", link: "prep-fiche" }} />
+            <KeptHutCredit />
+            {edit && <p className="prep-links prep-huts-edit"><Link href={prepHref("organisation", edit.id)}>{t.editHuts}</Link></p>}
+          </div>
+        </section>
+      )}
       <section className="prep-part" aria-labelledby="prep-filled">
         <h2 id="prep-filled">{t.filled}</h2>
         <div>

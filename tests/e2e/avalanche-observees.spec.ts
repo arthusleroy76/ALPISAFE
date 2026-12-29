@@ -104,7 +104,11 @@ test("région sans rien de publié (Trentin) : la phrase le dit sans conclure", 
 });
 
 test("des signalements écartés faute de position ou de date lisible : dit, jamais « aucune » toute seule", async ({ page }) => {
-  await page.route("**/api/avalanche/observations*", (route) => route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [], dropped: 2 } }));
+  // Le point touche aussi le Haut-Adige voisin : seule la région du Trentin écarte des signalements.
+  await page.route("**/api/avalanche/observations*", (route) => {
+    const dropped = new URL(route.request().url()).searchParams.get("region") === "IT-32-TN" ? 2 : 0;
+    return route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [], dropped } });
+  });
   await placeAt(page, "Pic Fictif du Trentin", 46.07, 11.12);
   await block(page).locator("summary").first().click();
   await expect(block(page)).toContainText("2 signalements sans position ou sans date lisible ne sont pas montrés.");

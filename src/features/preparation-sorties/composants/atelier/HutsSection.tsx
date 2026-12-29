@@ -1,11 +1,50 @@
 "use client";
 
-import { describeHut, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import { describeHut, HUTS_LICENCE, keptOnText, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
 import { fr } from "@/shared/i18n/fr";
+import "@/features/preparation-sorties/composants/parcours/huts.css";
 
-const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+type ListProps = {
+  huts: KeptHut[];
+  /** Absent : la liste se lit seulement. */
+  onRemove?: (hut: KeptHut) => void;
+  classes: { list: string; link: string; remove?: string };
+};
 
-/** Les refuges notés depuis l'onglet Explorer : faits copiés un jour donné, à vérifier auprès du refuge. */
+/** Les refuges notés, communs à l’ancienne carte, à l’étape Organisation et à « Relire ». */
+export function KeptHutList({ huts, onRemove, classes }: ListProps) {
+  return (
+    <ul className={classes.list} aria-label={fr.refuges.keptTitle}>
+      {huts.map((hut) => (
+        <li key={hut.id}>
+          <strong>{hut.name}</strong>
+          <span>{describeHut(hut)}</span>
+          <span>{keptOnText(hut)}</span>
+          {hut.link && (
+            <a className={classes.link} href={hut.link} target="_blank" rel="noopener">
+              {fr.refuges.link}<span className="sr-only"> : {hut.name}</span>
+            </a>
+          )}
+          {onRemove && (
+            <button type="button" className={classes.remove} onClick={() => onRemove(hut)}>
+              Retirer<span className="sr-only"> {hut.name}</span>
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function KeptHutCredit() {
+  return (
+    <p className="hint prep-keptcredit">
+      {fr.refuges.credit} <a href={HUTS_LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>. {fr.refuges.keptCheck}
+    </p>
+  );
+}
+
+/** La liste de l’ancienne carte : faits copiés un jour donné, à vérifier auprès du refuge. */
 export function HutsSection({ huts, onRemove }: { huts: KeptHut[]; onRemove: (id: number) => void }) {
   return (
     <section aria-labelledby="huts-title" className="stack">
@@ -15,19 +54,8 @@ export function HutsSection({ huts, onRemove }: { huts: KeptHut[]; onRemove: (id
         <p className="hint">{fr.refuges.keptNone}</p>
       ) : (
         <>
-          <ul className="places kept" aria-label={fr.refuges.keptTitle}>
-            {huts.map((hut) => (
-              <li key={hut.id}>
-                <strong>{hut.name}</strong>
-                <span>{describeHut(hut)}</span>
-                <span>{fr.refuges.keptDay(day.format(new Date(`${hut.keptOn}T00:00:00Z`)))}</span>
-                <button type="button" className="button button-quiet" onClick={() => onRemove(hut.id)}>
-                  Retirer<span className="sr-only"> {hut.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="hint">{fr.refuges.keptCheck}</p>
+          <KeptHutList huts={huts} onRemove={(hut) => onRemove(hut.id)} classes={{ list: "places kept", link: "hint", remove: "button button-quiet" }} />
+          <KeptHutCredit />
         </>
       )}
     </section>

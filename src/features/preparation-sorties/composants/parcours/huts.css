@@ -1,0 +1,23 @@
+/* Les refuges notés. À part de `preparer.css`, pour ne pas peser sur les étapes qui ne les montrent pas. */
+.prep-hutsnotes { --prep-field: var(--as-surface); display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 0 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }
+.prep-hutsnotes[open] { padding-bottom: 1rem; }
+.prep .prep-hutsnotes > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-height: 56px; cursor: pointer; font-weight: 500; list-style: none; }
+.prep-hutsnotes > summary::-webkit-details-marker { display: none; }
+.prep-hutsnotes > summary::after { content: "+"; margin-left: auto; font-weight: 400; }
+.prep-hutsnotes[open] > summary::after { content: "−"; }
+.prep-hutsnotes > :not(summary) { margin-block: .3rem; }
+.prep-hut-row { display: grid; align-content: center; min-height: 56px; padding: .5rem .6rem; overflow-wrap: anywhere; }
+.prep-list button.prep-keep { display: inline-flex; width: auto; min-height: 44px; font-size: .82rem; text-decoration: underline; text-underline-offset: .2em; }
+.prep-noted { display: flex; align-items: center; min-height: 44px; padding-inline: .6rem; }
+.prep-keptlist li { display: grid; justify-items: start; padding: .5rem .6rem; overflow-wrap: anywhere; }
+.prep-list.prep-keptlist a.prep-fiche, .prep-list.prep-keptlist button.prep-keep { padding-inline: 0; white-space: normal; }
+.prep-hutsnotes > .prep-huts { margin-top: 1rem; }
+.prep-huts-edit { font-size: .85rem; }
+
+/* Sur papier un lien ne se suit pas : l'adresse de la fiche et de la licence est écrite à côté. */
+@media print {
+  .prep-links.prep-huts-edit { display: none; }
+  :is(.prep, .prep-relire) :is(.prep-keptlist a, .prep-keptcredit a)::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
+  .prep-list.prep-keptlist { margin-inline: 0; }
+  .prep-keptlist li { padding-inline: 0; break-inside: avoid; }
+}
