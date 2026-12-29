@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AlertDetail } from "@/features/alertes/composants/AlertDetail";
 import { setFollow, stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
@@ -12,6 +13,8 @@ import { OutingActions } from "./OutingActions";
 import { whenLine, whereLine } from "./outing-text";
 import type { CarnetActions } from "./useCarnet";
 
+/** Chargé après la liste : les lecteurs de bulletins et de prévisions ne pèsent pas sur elle. */
+const ToSeeList = dynamic(() => import("./ToSeeList").catch(() => ({ default: () => null })), { loading: () => null });
 const LINKS = ["meteo", "conditions", "relire"] as const;
 
 export function NextOuting({ outing, today, actions }: { outing: SavedOuting; today: string; actions: CarnetActions }) {
@@ -29,6 +32,7 @@ export function NextOuting({ outing, today, actions }: { outing: SavedOuting; to
         {whenLine(outing)}
       </p>
       {where && <p className="carnet-meta">{where}</p>}
+      <ToSeeList outing={outing} />
       {entry?.alert && (
         <AlertDetail entry={entry} onOpen={() => router.push(resume)} onDismiss={() => setFollow(outing.id, { ...entry, alert: null })} onStop={() => stopFollow(outing.id)} />
       )}

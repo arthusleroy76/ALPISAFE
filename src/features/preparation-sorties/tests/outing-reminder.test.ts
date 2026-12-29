@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating";
 import {
-  addReminder, parseTicked, reminderHint, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
+  addReminder, parseTicked, reminderHint, reminderLines, seasonOfDate, showsAvalanche, tickedFor, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
 } from "@/features/preparation-sorties/logique/sortie/reminder";
-import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frRappel } from "@/shared/i18n/fr-rappel";
 
 const ids = (activity: Parameters<typeof reminderLines>[0], season: Parameters<typeof reminderLines>[1]) => reminderLines(activity, season).map((line) => line.id);
 
@@ -38,20 +38,23 @@ describe("rappel par activité et saison", () => {
     expect(showsAvalanche("ski", "ete-automne")).toBe(true);
     expect(showsAvalanche("randonnee", "hiver")).toBe(true);
     expect(showsAvalanche("alpinisme", "printemps")).toBe(true);
+    // Avis montagne du 28/12/2026 : le risque existe aussi l'été après le mauvais temps, et en randonnée au printemps.
+    expect(showsAvalanche("alpinisme", "ete-automne")).toBe(true);
+    expect(showsAvalanche("randonnee", "printemps")).toBe(true);
     expect(showsAvalanche("randonnee", "ete-automne")).toBe(false);
     expect(showsAvalanche("escalade", "hiver")).toBe(false);
     expect(showsAvalanche("", "hiver")).toBe(false);
-    const line = reminderLines("ski", "hiver").find((l) => l.id === "avalanche");
+    const line = reminderLines("ski", "hiver").find((l) => l.id === "dva");
     expect(line?.label).toMatch(/savoir s’en servir/);
-    expect(ids("escalade", "hiver")).not.toContain("avalanche");
+    expect(ids("escalade", "hiver")).not.toContain("dva");
   });
 
   it("n'emploie jamais un mot de verdict", () => {
-    const text = Object.values(frAtelier.reminder.lines).join(" ") + frAtelier.reminder.note;
+    const text = Object.values(frRappel.lines).join(" ") + frRappel.note;
     expect(text).not.toMatch(/\bsûr|obligatoire|feu vert|prêt\b/i);
-    expect(Object.values(frAtelier.reminder.lines).join(" ")).not.toMatch(/complète/i);
-    expect(frAtelier.reminder.note).toMatch(/jugement/);
-    expect(frAtelier.reminder.note).toMatch(/club|guide/);
+    expect(Object.values(frRappel.lines).join(" ")).not.toMatch(/complète/i);
+    expect(frRappel.note).toMatch(/jugement/);
+    expect(frRappel.note).toMatch(/club|guide/);
   });
 });
 
@@ -72,7 +75,7 @@ describe("raquettes et cascade de glace", () => {
   it("montrent DVA, pelle et sonde sur neige", () => {
     expect(showsAvalanche("raquettes", "hiver")).toBe(true);
     expect(showsAvalanche("raquettes", "printemps")).toBe(true);
-    expect(showsAvalanche("raquettes", "ete-automne")).toBe(false);
+    expect(showsAvalanche("raquettes", "ete-automne")).toBe(true);
     expect(showsAvalanche("cascade-glace", "hiver")).toBe(true);
   });
 });
@@ -90,16 +93,32 @@ describe("saison déduite de la date", () => {
 });
 
 describe("cases cochées gardées sur l'appareil", () => {
+  const kept = JSON.stringify({ outing: "s1", ticked: ["eau"] });
+
   it("coche et décoche par identifiant", () => {
     expect(toggleTicked([], "eau")).toEqual(["eau"]);
     expect(toggleTicked(["eau", "frontale"], "eau")).toEqual(["frontale"]);
   });
 
-  it("relit le stockage sans jamais planter", () => {
-    expect(parseTicked(null)).toEqual([]);
-    expect(parseTicked("{pas du json")).toEqual([]);
-    expect(parseTicked('{"a":1}')).toEqual([]);
-    expect(parseTicked('["eau", 3, "eau", "frontale"]')).toEqual(["eau", "frontale"]);
+  it("garde les cases avec leur sortie", () => {
+    expect(tickedFor(parseTicked(kept), ["s1"])).toEqual(["eau"]);
+  });
+
+  it("part de cases vides pour une autre sortie", () => {
+    expect(tickedFor(parseTicked(kept), ["s2"])).toEqual([]);
+  });
+
+  it("relit les cases notées avant l'enregistrement de la sortie", () => {
+    expect(tickedFor(parseTicked(JSON.stringify({ outing: "trace:x", ticked: ["eau"] })), ["s1", "trace:x"])).toEqual(["eau"]);
+  });
+
+  it("lit l'ancien format sans planter et ne coche rien", () => {
+    expect(tickedFor(parseTicked('["dva","frontale"]'), ["s1"])).toEqual([]);
+  });
+
+  it("relit un stockage abîmé sans planter", () => {
+    for (const raw of [null, "{pas du json", "3", "null", '{"outing":4,"ticked":"eau"}']) expect(tickedFor(parseTicked(raw), ["s1"])).toEqual([]);
+    expect(tickedFor(parseTicked('{"outing":"s1","ticked":["eau",3,"eau","frontale"]}'), ["s1"])).toEqual(["eau", "frontale"]);
   });
 });
 
@@ -125,10 +144,10 @@ describe("ce que le rappel dit de ses choix", () => {
   });
 
   it("avec une activité, garde les textes d’avant", () => {
-    expect(reminderHint("ski", "hiver", false)).toBe(frAtelier.reminder.fromSortie);
-    expect(reminderHint("ski", null, false)).toBe(frAtelier.reminder.noDate);
+    expect(reminderHint("ski", "hiver", false)).toBe(frRappel.fromSortie);
+    expect(reminderHint("ski", null, false)).toBe(frRappel.noDate);
     expect(reminderHint("ski", null, true)).toBe("");
     expect(reminderHint("ski", "hiver", true)).toBe("");
-    expect(reminderHint("ski", "hiver", true, true)).toBe(frAtelier.reminder.fromSortie);
+    expect(reminderHint("ski", "hiver", true, true)).toBe(frRappel.fromSortie);
   });
 });

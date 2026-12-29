@@ -5,13 +5,12 @@
  */
 import type { ParsedGpx } from "@/shared/gpx/types";
 import type { Bounds } from "@/shared/trace/stats";
+import { bboxesOverlap, inventoriesForTrack, SOUTH_TYROL_INVENTORY, SWISS_INVENTORY, type Bbox, type GlacierChanges, type Inventory } from "./glacier-zones";
+
+export { inventoriesForTrack, SOUTH_TYROL_INVENTORY, SWISS_GLACIER_BBOX, SWISS_INVENTORY } from "./glacier-zones";
+export type { GlacierChanges, Inventory, InventoryId } from "./glacier-zones";
 
 export type GlacierGeometry = { type: "Polygon"; coordinates: number[][][] } | { type: "MultiPolygon"; coordinates: number[][][][] };
-
-export type InventoryId = "suisse" | "haut-adige";
-type Bbox = { minLon: number; maxLon: number; minLat: number; maxLat: number };
-/** Un jeu de contours à deux dates, avec le rectangle (degrés WGS84) hors duquel ses fichiers ne sont pas lus. */
-export type Inventory = { id: InventoryId; oldYear: number; newYear: number; bbox: Bbox };
 
 /** Contour le plus ancien. GLAMOS 1973 ne publie que l'identifiant ; le Haut-Adige donne aussi nom et surface. */
 export type OldGlacier = { id: string; geometry: GlacierGeometry; name?: string; areaKm2?: number };
@@ -29,12 +28,6 @@ export type GlacierFront = {
 };
 export type GlacierData = { inventory: Inventory; old: OldGlacier[]; new: NewGlacier[]; fronts: Record<string, GlacierFront> };
 
-/** Rectangle couvert par les deux fichiers GLAMOS de Suisse, en degrés WGS84. */
-export const SWISS_GLACIER_BBOX = { minLon: 6.78, maxLon: 10.48, minLat: 45.83, maxLat: 47.28 };
-export const SWISS_INVENTORY: Inventory = { id: "suisse", oldYear: 1973, newYear: 2023, bbox: SWISS_GLACIER_BBOX };
-/** Rectangle : étendue des contours versionnés 1997 et 2017, élargie d'au moins 0,03°. Les relevés « 2017 » datent de 2016 et 2017. */
-export const SOUTH_TYROL_INVENTORY: Inventory = { id: "haut-adige", oldYear: 1997, newYear: 2017, bbox: { minLon: 10.38, maxLon: 12.28, minLat: 46.41, maxLat: 47.11 } };
-const INVENTORIES = [SWISS_INVENTORY, SOUTH_TYROL_INVENTORY];
 /** Rayon de recherche autour de la trace : choix provisoire d'ingénierie, non validé par un guide. */
 export const NEAR_GLACIER_M = 2000;
 
@@ -129,30 +122,6 @@ function southTyrolGlaciers(geojson: unknown): NewGlacier[] {
 
 export function parseSouthTyrolData(oldGeojson: unknown, newGeojson: unknown): GlacierData {
   return { inventory: SOUTH_TYROL_INVENTORY, old: southTyrolGlaciers(oldGeojson), new: southTyrolGlaciers(newGeojson), fronts: {} };
-}
-
-function trackBbox(gpx: ParsedGpx): Bbox | null {
-  let minLon = Infinity;
-  let maxLon = -Infinity;
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-  for (const segment of gpx.segments) {
-    for (const { lat, lon } of segment.points) {
-      minLon = Math.min(minLon, lon);
-      maxLon = Math.max(maxLon, lon);
-      minLat = Math.min(minLat, lat);
-      maxLat = Math.max(maxLat, lat);
-    }
-  }
-  return Number.isFinite(minLon) ? { minLon, maxLon, minLat, maxLat } : null;
-}
-
-const bboxesOverlap = (a: Bbox, b: Bbox) => a.minLon <= b.maxLon && a.maxLon >= b.minLon && a.minLat <= b.maxLat && a.maxLat >= b.minLat;
-
-/** Les inventaires dont le rectangle est touché par l'emprise de la trace : condition posée avant de lire leurs fichiers. */
-export function inventoriesForTrack(gpx: ParsedGpx): Inventory[] {
-  const bbox = trackBbox(gpx);
-  return bbox ? INVENTORIES.filter((inventory) => bboxesOverlap(bbox, inventory.bbox)) : [];
 }
 
 function geometryBbox(geometry: GlacierGeometry): Bbox {
@@ -439,12 +408,6 @@ export function describeGlacierLine(match: MatchedGlacier, reshuffled = false, f
   const oldKm2 = match.old.areaKm2 ?? polygonAreaKm2(match.old.geometry);
   return `${name} : ${oldYear} ${formatArea(oldKm2)} km², ${newYear} ${formatArea(match.new.areaKm2)} km² (${formatAreaChangePercent(oldKm2, match.new.areaKm2)})${frontSentence}`;
 }
-
-export type GlacierChanges =
-  | { kind: "outside" }
-  | { kind: "no-glacier-nearby" }
-  | { kind: "unread" }
-  | { kind: "comparisons"; lines: string[]; inventories: InventoryId[] };
 
 /** Ce que la fiche doit dire de « Ce qui a changé », sans texte d'interface : `sheet.ts` choisit les mots. */
 export function describeGlacierChanges(gpx: ParsedGpx, glaciers: GlacierData[] | null): GlacierChanges {

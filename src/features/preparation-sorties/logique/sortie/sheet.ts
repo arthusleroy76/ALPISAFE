@@ -1,15 +1,12 @@
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
-import { synthesisTexts } from "@/shared/i18n/synthesis";
-import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
+import type { GlacierChanges } from "@/features/climat-glaciers/glacier-zones";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { routeWarning } from "@/features/itineraires/logique/warning";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { computeStats } from "@/shared/trace/stats";
-import type { Synthesis } from "./synthesis";
 import { buildBriefing, glacierSources } from "./briefing";
 import { scheduleCautions } from "./cautions";
 import { countDone, type Item } from "./checklist";
@@ -19,6 +16,7 @@ import { describeDate, parseDays, type Details } from "./details";
 import { describeChecks } from "./party-check";
 import { BASES, formatMass, lineWeight, packTotals, totalsText, type Line } from "./pack";
 import { escapeMarkup as esc } from "./markup";
+import { list, p, section } from "./sheet-markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
 import { shadeOf, type Gauge } from "./scales";
 import { describeHut, type KeptHut } from "./huts";
@@ -51,11 +49,14 @@ export type SheetInput = {
   huts: KeptHut[];
   nights: string[];
   dayStarts: string[];
-  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors des zones de glaciers lues : la fiche le dit, sans en inventer un. */
-  glaciers?: GlacierData[] | null;
-  /** La synthèse telle qu'elle était à l'écran ; absente, la fiche ne change pas d'un octet. */
-  synthesis?: Synthesis | null;
+  /** Absent quand les contours n'ont pas été lus : la fiche le dit, sans en inventer un. */
+  glacierChanges?: GlacierChanges;
+  /** La synthèse telle qu'elle était à l'écran, déjà mise en page (`sheet-synthesis.ts`) ; absente, la fiche ne change pas d'un octet. */
+  synthesisSection?: string;
 };
+
+/** Les crans clairs de la palette en service, recopiés : importer `tokens.ts` ferait entrer toutes les palettes dans la page hors ligne. Un test les compare. */
+export const SHEET_GRADE_COLORS = ["#757575", "#656565", "#555555", "#464646", "#373737", "#282828", "#161616"];
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
 h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0}h3{font-size:.95rem;margin:1rem 0 .3rem}h2{font-size:1.1rem;border-top:2px solid #14181a;padding-top:.6rem;margin-top:1.6rem}
@@ -64,11 +65,8 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;
 .small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@page{size:A4;margin:14mm}h2,h3{break-after:avoid}thead{display:table-header-group}@media print{body{max-width:none;padding:0;font-size:12px}h2{margin-top:1.2rem}}
 .line,.jauge{display:block}.jauge{margin:.2rem 0;font-size:.8rem}.crans{display:inline-flex;gap:2px;margin-right:.4rem;vertical-align:middle}
 .liste{list-style:none;padding:0}.liste li{break-inside:avoid}.crans i{width:12px;height:12px;box-sizing:border-box;border:1px solid #444c50;border-radius:2px}
-${getDirection(ACTIVE_DIRECTION).light.grades.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;
+${SHEET_GRADE_COLORS.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;
 
-const p = (text: string, kind = "") => `<p${kind && ` class="${kind}"`}>${esc(text)}</p>`;
-const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : "");
-const section = (title: string, ...body: string[]) => `<section><h2>${esc(title)}</h2>${body.join("")}</section>`;
 /** Sans en-tête, la première colonne nomme chaque ligne. */
 const table = (head: string[] | null, rows: string[][]) =>
   [
@@ -92,17 +90,6 @@ const compareCell = ({ value, status, why, gauges: steps }: Cell) => {
   const line = (text: string) => `<span class="small line">${esc(text)}</span>`;
   return `<td>${esc(value)}${gauges(steps)}${status === "non-cote" ? "" : line(STATUS_LABELS[status])}${why ? line(why) : ""}</td>`;
 };
-
-/** Chaque rubrique avec son état et sa source ; ce qui n'était pas chargé le dit, rien n'est complété. */
-const synthesisHtml = ({ lines, unknown }: Synthesis) =>
-  section(
-    synthesisTexts.title,
-    p(synthesisTexts.sheetNote, "small"),
-    p(synthesisTexts.sheetNoAccess, "small"),
-    ...lines.map((line) => `<h3>${esc(line.title)} · ${esc(synthesisTexts.state[line.state])}</h3>${list(line.state === "not-loaded" ? [synthesisTexts.sheetNotLoaded] : line.facts)}${p(`${synthesisTexts.sheetSource} : ${line.source}${line.link ? ` · ${line.link.href}` : ""}`, "small")}`),
-    `<h3>${esc(synthesisTexts.unknownTitle)}</h3>`,
-    list(unknown),
-  );
 
 /** D'où vient un tracé d'itinéraire en ligne : l'avertissement, la date, la licence, les adresses en toutes lettres. */
 const provenance = (origin: RouteOrigin, thisYear: number) => {
@@ -183,7 +170,7 @@ export function buildSheet(input: SheetInput): string {
   const thisYear = Number(input.madeOn.slice(0, 4));
   const shown = describeRating(rating, thisYear);
 
-  const { changes, toVerify } = buildBriefing({ gpx, rating, details, planB, madeOn: input.madeOn, glaciers: input.glaciers ?? null });
+  const { changes, toVerify } = buildBriefing({ gpx, rating, details, planB, madeOn: input.madeOn, changes: input.glacierChanges });
   const changed = section(
     fr.sheet.glaciers.title,
     changes.kind === "comparisons"
@@ -191,7 +178,6 @@ export function buildSheet(input: SheetInput): string {
       : p(changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby),
   );
 
-  const synthesisSection = input.synthesis ? synthesisHtml(input.synthesis) : "";
   const verify = section(fr.sheet.verify.title, list(toVerify), p(fr.sheet.verify.footer, "small"));
 
   let schedule: string;
@@ -270,10 +256,14 @@ export function buildSheet(input: SheetInput): string {
 
   // La case est dessinée et son état écrit : lisible imprimée, et sans le dessin.
   const done = countDone(input.checklist);
+  // Les porteurs suivent la règle des déclarations : prénoms sur demande, sinon « Personne 1 ».
+  const carried = input.checklist.some((item) => item.holders);
+  const carrier = (name: string) => (input.includeNames ? name : `Personne ${details.participants.indexOf(name) + 1}`);
+  const carriedBy = ({ holders }: Item) => (!carried ? "" : ` · ${holders ? `porté par ${holders.map(carrier).join(", ")}` : "personne de noté"}`);
   const checklist = input.checklist.length
     ? section(
         "Checklist",
-        `<ul class="liste">${input.checklist.map((item) => `<li><span aria-hidden="true">${item.done ? "☒" : "☐"}</span> ${esc(item.label)} · ${item.done ? "cochée" : "à cocher"}</li>`).join("")}</ul>`,
+        `<ul class="liste">${input.checklist.map((item) => `<li><span aria-hidden="true">${item.done ? "☒" : "☐"}</span> ${esc(item.label)} · ${item.done ? "cochée" : "à cocher"}${esc(carriedBy(item))}</li>`).join("")}</ul>`,
         p(frAtelier.checklist.count(done, input.checklist.length)),
         p(frAtelier.checklist.unknown, "note"),
       )
@@ -339,7 +329,7 @@ export function buildSheet(input: SheetInput): string {
     p(fr.sheet.unchecked, "warn"),
     outing,
     route,
-    ...(synthesisSection ? [synthesisSection] : []),
+    ...(input.synthesisSection ? [input.synthesisSection] : []),
     changed,
     verify,
     // Absente sans itinéraire en ligne : la fiche d'un GPX ordinaire ne change pas d'un octet.

@@ -8,10 +8,22 @@ import { OFFICIAL_BULLETIN as OFFICIAL_SLF } from "@/features/meteo-avalanches/a
 import { BULLETIN_ZONES, bulletinStanding, type BulletinExtract, type BulletinService, type ExtractRating } from "@/features/preparation-sorties/logique/parcours/bulletin";
 import type { Review } from "@/features/preparation-sorties/logique/parcours/review";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
+import { OFFICIAL_AINEVA, OFFICIAL_ARAN } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { fr } from "@/shared/i18n/fr";
+import { startSentence, zoneLabel, zoneShare, type KeptZone, type ZoneArea } from "@/features/preparation-sorties/logique/parcours/zones";
+import { keptBulletinTexts as kept, zoneTexts as z } from "@/shared/i18n/fr-point-haut";
+import { formatDistance } from "@/shared/trace/format";
 
 const t = fr.prepare.review.bulletin;
-const LINKS: Record<BulletinService, string> = { slf: OFFICIAL_SLF, euregio: OFFICIAL_EUREGIO, france: OFFICIAL_BRA };
+const SERVICES: Record<BulletinService, string> = { ...t.services, ...kept.services };
+const ZONES: Record<BulletinService, string> = { ...t.zones, ...kept.zones };
+const LINKS: Record<BulletinService, string> = { slf: OFFICIAL_SLF, euregio: OFFICIAL_EUREGIO, france: OFFICIAL_BRA, aineva: OFFICIAL_AINEVA, aran: OFFICIAL_ARAN };
+
+function creditOf({ service, authors }: BulletinExtract) {
+  if (service === "euregio") return `Source : ${authors.join(" et ") || t.services.euregio}, avalanche.report, ${t.credits.euregio}.`;
+  if (service === "aineva") return kept.credits.aineva(authors.join(" et "));
+  return service === "aran" ? kept.credits.aran : t.credits[service];
+}
 
 /** L'heure locale du massif, nommée après la date. */
 const momentIn = (service: BulletinService) => {
@@ -58,15 +70,18 @@ function Content({ extract }: { extract: BulletinExtract }) {
   );
 }
 
-function Extract({ extract, date, now, done }: { extract: BulletinExtract; date: string; now: number; done: boolean }) {
+type Heading = "h3" | "h4";
+type ExtractProps = { extract: BulletinExtract; date: string; now: number; done: boolean; title?: string; heading?: Heading };
+
+function Extract({ extract, date, now, done, title, heading: Title = "h3" }: ExtractProps) {
   const { service, publishedAt, validFrom, validTo } = extract;
   const time = momentIn(service);
-  const moment = (at: number) => `${time(at)}, ${t.zones[service]}`;
+  const moment = (at: number) => `${time(at)}, ${ZONES[service]}`;
   const { state, covers } = bulletinStanding(extract, date, now);
   const validity = validFrom === null ? t.until(moment(validTo)) : t.from(time(validFrom), moment(validTo));
   return (
     <div className="prep-extract">
-      <h3>{t.services[service]}</h3>
+      {title !== "" && <Title>{title ?? SERVICES[service]}</Title>}
       {state === "expire" && <p className="notice notice-warn">{(done ? t.expiredDone : t.expired)(moment(validTo))}</p>}
       {state === "a-venir" && <p className="notice notice-warn">{t.upcoming}</p>}
       {covers === false && <p className="notice notice-warn">{(done ? t.notCoveredDone : t.notCovered)(longDate(date))}</p>}
@@ -77,22 +92,57 @@ function Extract({ extract, date, now, done }: { extract: BulletinExtract; date:
         <div><dt>{t.read}</dt><dd>{moment(extract.readAt)}</dd></div>
       </dl>
       {state !== "expire" && <Content extract={extract} />}
-      <p className="hint">{service === "euregio" ? `Source : ${extract.authors.join(" et ") || t.services.euregio}, avalanche.report, ${t.credits.euregio}.` : t.credits[service]}</p>
+      <p className="hint">{creditOf(extract)}</p>
       <p className="hint">{t.full} <a href={LINKS[service]} rel="noopener">{LINKS[service]}</a></p>
     </div>
   );
 }
 
+/** Une entrée par zone traversée, dans l’ordre gardé : la zone du point haut d’abord. Aucun degré « de la sortie ». */
+export function Zones({ zones, area, date, now, done, heading: Title }: { zones: KeptZone[]; area?: ZoneArea; date: string; now: number; done: boolean; heading: Heading }) {
+  const start = startSentence(area, zones.map((zone) => zone.entry));
+  return (
+    <>
+      {start && <p className="notice notice-warn"><strong>{start}</strong></p>}
+      {area && area.uncoveredM >= 1 && zones.length > 0 && <p className="notice notice-warn">{z.uncovered(formatDistance(area.uncoveredM), formatDistance(area.totalM))}</p>}
+      {area && zones.length === 0 && <p className="notice notice-warn">{z.noZone}</p>}
+      {zones.length > 0 && <p className="hint">{z.order}</p>}
+      {zones.map(({ entry, stale }) => (
+        <div key={entry.key} className="prep-extract" data-testid="bulletin-zone">
+          <Title>{zoneLabel(entry)}</Title>
+          <p>{zoneShare(entry)}</p>
+          {stale && <p className="notice notice-warn">{z.stale}</p>}
+          {entry.extract ? (
+            <Extract extract={entry.extract} date={date} now={now} done={done} title="" />
+          ) : (
+            <>
+              <p className="notice notice-warn">{z[entry.status === "lu" ? "aucun" : entry.status]}</p>
+              <p className="hint">{t.read} : {momentIn(entry.service)(entry.readAt)}, {ZONES[entry.service]}</p>
+              <p className="hint">{z.of(z.services[entry.service])} : <a href={LINKS[entry.service]} rel="noopener">{LINKS[entry.service]}</a></p>
+            </>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** Les extraits gardés, les mêmes en ligne, hors ligne et sur papier. AlpiSafe n'en tire ni avis ni résumé. */
-export function ReviewBulletins({ bulletins: { shown, elsewhere }, date, now, done }: { bulletins: Review["bulletins"]; date: string; now: number; done: boolean }) {
+export function ReviewBulletins({ bulletins: { shown, elsewhere, zones, area }, date, now, done }: { bulletins: Review["bulletins"]; date: string; now: number; done: boolean }) {
   return (
     <section className="prep-part" aria-labelledby="prep-bulletin">
       <h2 id="prep-bulletin">{t.title}</h2>
       <div className="prep-extracts">
         {elsewhere && <p className="notice notice-warn">{done ? t.elsewhereDone : t.elsewhere}</p>}
-        {!elsewhere && shown.length === 0 && <p>{done ? t.noneDone : t.none}</p>}
+        {!elsewhere && shown.length === 0 && !zones && <p>{done ? t.noneDone : t.none}</p>}
         {shown.map((extract) => <Extract key={extract.service} extract={extract} date={date} now={now} done={done} />)}
         {shown.length > 0 && <p className="hint">{t.extract}</p>}
+        {(zones || area) && (
+          <>
+            <h3>{z.title}</h3>
+            <Zones zones={zones ?? []} area={area} date={date} now={now} done={done} heading="h4" />
+          </>
+        )}
       </div>
     </section>
   );

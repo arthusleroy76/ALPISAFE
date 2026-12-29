@@ -4,14 +4,10 @@
  */
 import { addItem, type Item } from "./checklist";
 import { ACTIVITIES } from "./rating";
-import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { REMINDER_SEASONS, seasonOfDate, type ReminderSeason } from "./season";
+import { frRappel } from "@/shared/i18n/fr-rappel";
 
-export const REMINDER_SEASONS = [
-  { id: "hiver", label: "Hiver" },
-  { id: "printemps", label: "Printemps" },
-  { id: "ete-automne", label: "Été et automne" },
-] as const;
-export type ReminderSeason = (typeof REMINDER_SEASONS)[number]["id"];
+export { REMINDER_SEASONS, seasonOfDate, type ReminderSeason };
 
 /** La cotation ne connaît pas ces deux pratiques : elles n'existent que dans le rappel. */
 export const REMINDER_ACTIVITIES = [
@@ -21,15 +17,22 @@ export const REMINDER_ACTIVITIES = [
 ] as const;
 export type ReminderActivity = (typeof REMINDER_ACTIVITIES)[number]["id"];
 
-export type ReminderLine = { id: string; label: string };
-type LineId = keyof typeof frAtelier.reminder.lines;
+/** `scope` : ce que la source dit à emporter par chacun, ou une fois pour le groupe. Absent quand elle n'en dit rien. */
+export type ReminderLine = { id: string; label: string; scope?: "chacun" | "groupe" };
+type LineId = keyof typeof frRappel.lines;
 
-const BASE: LineId[] = ["eau", "frontale", "premiers-secours", "couverture", "telephone", "carte-hors-ligne", "soleil", "couches"];
+const BASE: LineId[] = ["eau", "frontale", "premiers-secours", "couverture", "telephone", "carte-hors-ligne", "soleil", "couches", "boussole", "altimetre", "sifflet", "couteau"];
+
+/** Matériel d'avalanche, et ce que le ski demande en plus. */
+const AVALANCHE: LineId[] = ["dva", "pelle", "sonde"];
+const SKI_EXTRA: LineId[] = ["piolet-crampons-course", "alerte-satellite"];
+/** Sous la trace, un glacier a été lu : de quoi progresser encordé et sortir quelqu'un d'une crevasse. */
+const GLACIER: LineId[] = ["baudrier", "casque", "piolet-crampons", "gants-glacier", "corde-glacier", "crevasse-remontee", "crevasse-ancrage"];
 
 const BY_ACTIVITY: Record<ReminderActivity, LineId[]> = {
   randonnee: ["chaussures-marche", "batons"],
   alpinisme: ["casque", "baudrier", "corde", "piolet-crampons", "chaussures-alpi"],
-  ski: ["skis-peaux", "chaussures-ski", "casque"],
+  ski: ["skis-peaux", "chaussures-ski", "casque", ...SKI_EXTRA],
   escalade: ["casque", "baudrier", "corde", "degaines", "assurage", "chaussons"],
   "via-ferrata": ["casque", "baudrier", "set-via-ferrata", "gants-via"],
   raquettes: ["raquettes", "batons-rondelles", "chaussures-marche"],
@@ -42,31 +45,37 @@ const BY_SEASON: Record<ReminderSeason, LineId[]> = {
   "ete-automne": ["impermeable", "eau-chaleur", "jours-courts"],
 };
 
-/** Sur neige : ski et cascade de glace toujours, randonnée l'hiver, alpinisme et raquettes l'hiver et au printemps. Sans activité choisie : rien. */
+/** Sur neige : ski, cascade de glace, alpinisme et raquettes toujours, randonnée l'hiver et au printemps. Sans activité choisie : rien. */
 export function showsAvalanche(activity: ReminderActivity | "", season: ReminderSeason): boolean {
-  if (activity === "ski" || activity === "cascade-glace") return true;
-  if (activity === "raquettes") return season !== "ete-automne";
-  if (activity === "randonnee") return season === "hiver";
-  if (activity === "alpinisme") return season !== "ete-automne";
-  return false;
+  if (activity === "ski" || activity === "cascade-glace" || activity === "alpinisme" || activity === "raquettes") return true;
+  return activity === "randonnee" && season !== "ete-automne";
 }
 
-export function reminderLines(activity: ReminderActivity | "", season: ReminderSeason): ReminderLine[] {
-  const ids: LineId[] = [...BASE, ...(activity ? BY_ACTIVITY[activity] : []), ...BY_SEASON[season], ...(showsAvalanche(activity, season) ? (["avalanche"] as LineId[]) : [])];
-  return [...new Set(ids)].map((id) => ({ id, label: frAtelier.reminder.lines[id] }));
+const GROUP_LINES = new Set<LineId>(["corde"]);
+const EACH_LINES = new Set<LineId>([...AVALANCHE, ...SKI_EXTRA, ...GLACIER.filter((id) => id !== "corde-glacier")]);
+
+export function reminderLines(activity: ReminderActivity | "", season: ReminderSeason, glacier = false): ReminderLine[] {
+  const all: LineId[] = [...BASE, ...(activity ? BY_ACTIVITY[activity] : []), ...BY_SEASON[season], ...(showsAvalanche(activity, season) ? AVALANCHE : []), ...(glacier ? GLACIER : [])];
+  // La ligne du glacier remplace « selon la course » : pas deux fois le piolet. La corde du reste de la course reste.
+  return [...new Set(all)].filter((id) => !(glacier && id === "piolet-crampons-course")).map((id) => {
+    if (glacier && id === "corde") return { id, label: frRappel.ropeElsewhere };
+    return { id, label: frRappel.lines[id], ...(GROUP_LINES.has(id) ? { scope: "groupe" as const } : EACH_LINES.has(id) ? { scope: "chacun" as const } : {}) };
+  });
 }
 
-/** La saison d'une date « AAAA-MM-JJ » : hiver de décembre à février, printemps de mars à mai. `null` si la date n'est pas lisible. */
-export function seasonOfDate(date: string): ReminderSeason | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  const month = match ? Number(match[2]) : 0;
-  if (month < 1 || month > 12) return null;
-  return month <= 2 || month === 12 ? "hiver" : month <= 5 ? "printemps" : "ete-automne";
+const GLACIER_SAID: (ReminderActivity | "")[] = ["", "alpinisme", "ski", "randonnee", "raquettes"];
+
+/** Ce que le rappel dit de ce qu'il ne liste pas. `glacier` : lu (`true`), rien croisé (`false`), pas lu (absent). */
+export function reminderNotes(activity: ReminderActivity | "", season: ReminderSeason, glacier: boolean | undefined): string[] {
+  const summer = activity === "randonnee" && season === "ete-automne" ? [frRappel.noAvalancheSummer] : [];
+  if (glacier) return [...summer, frRappel.glacier];
+  if (!GLACIER_SAID.includes(activity)) return summer;
+  return [...summer, glacier === false ? frRappel.glacierNone : frRappel.glacierUnread];
 }
 
 /** D'où viennent la saison et l'activité affichées. Sans activité, rien ne doit laisser croire que la liste est adaptée. */
 export function reminderHint(activity: ReminderActivity | "", derivedSeason: ReminderSeason | null, seasonPicked: boolean, activityFromOuting = false): string {
-  const t = frAtelier.reminder;
+  const t = frRappel;
   const dated = derivedSeason !== null && !seasonPicked;
   if (!activity) return dated ? `${t.seasonFromDate} ${t.activityUnknown}` : t.activityUnknown;
   if (derivedSeason === null && !seasonPicked) return t.noDate;
@@ -75,15 +84,22 @@ export function reminderHint(activity: ReminderActivity | "", derivedSeason: Rem
 
 export const toggleTicked = (ticked: string[], id: string) => (ticked.includes(id) ? ticked.filter((other) => other !== id) : [...ticked, id]);
 
-/** Identifiants cochés relus du stockage de l'appareil. */
-export function parseTicked(raw: string | null): string[] {
+/** Les cases d'une seule sortie à la fois : une clé par sortie s'accumulerait dans le stockage. */
+export type Ticked = { outing: string; ticked: string[] };
+
+/** L'ancien format, une liste sans sortie, ne coche rien. */
+export function parseTicked(raw: string | null): Ticked {
   try {
-    const data: unknown = raw ? JSON.parse(raw) : null;
-    return Array.isArray(data) ? [...new Set(data.filter((id): id is string => typeof id === "string"))] : [];
+    const { outing, ticked } = (raw ? JSON.parse(raw) : {}) as Partial<Record<keyof Ticked, unknown>>;
+    if (typeof outing === "string" && Array.isArray(ticked)) return { outing, ticked: [...new Set(ticked.filter((id): id is string => typeof id === "string"))] };
   } catch {
-    return [];
+    /* illisible : rien de coché */
   }
+  return { outing: "", ticked: [] };
 }
+
+/** `keys` : les noms sous lesquels cette sortie a pu noter ses cases. */
+export const tickedFor = (kept: Ticked, keys: string[]) => (keys.includes(kept.outing) ? kept.ticked : []);
 
 /** Ajoute à la checklist de la sortie les lignes qui manquent, décochées : rien n'est retiré. */
 export const addReminder = (items: Item[], lines: ReminderLine[]) => lines.reduce<Item[]>((list, line) => addItem(list, line.label), items);

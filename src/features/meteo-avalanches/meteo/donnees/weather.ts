@@ -27,6 +27,8 @@ export type AloftAnswer = { status: "ok"; forecast: AloftForecast; askedAt: numb
 type Options = {
   /** Altitude pour la correction du service : la comparaison d'un étage d'altitude. */
   elevation?: number;
+  /** Jours passés demandés aux étages : la nuit d'avant une sortie du jour. */
+  pastDays?: number;
   /** Les quatre modèles par défaut, ou ceux à maille fine. */
   group?: CompareGroup;
   provider?: Providers["weather"];
@@ -94,11 +96,11 @@ export async function fetchComparison<Id extends ModelKey = CompareModelId>(poin
 
 /** Tous les étages dans une seule demande, sans heure de calcul : le modèle est celui de la prévision du point. */
 export async function fetchLevels(levels: Level[], options: Options = {}): Promise<LevelsAnswer> {
-  const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
+  const { pastDays, provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
   if (!provider.enabled) return { status: "failed" };
   const get = guarded(fetcher, timeoutMs);
   try {
-    const response = await get(levelsUrl(provider.url, levels));
+    const response = await get(levelsUrl(provider.url, levels, pastDays));
     if (response.status === 429) return { status: "busy" };
     if (!response.ok) return { status: "failed" };
     const forecast = parseLevels(await response.json(), levels);

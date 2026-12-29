@@ -10,9 +10,14 @@ export const today = () => {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 };
 
-const getJson = (file: string) => fetch(`/data/climat/${file}`).then((response) => response.json());
+const getJson = async (file: string) => {
+  const response = await fetch(`/data/climat/${file}`, { signal: AbortSignal.timeout(20_000) });
+  // Une page d'erreur n'est pas des contours vides.
+  if (!response.ok) throw new Error(`Contours ${file} : ${response.status}`);
+  return response.json();
+};
 
-const READERS: Record<InventoryId, () => Promise<GlacierData>> = {
+export const READERS: Record<InventoryId, () => Promise<GlacierData>> = {
   suisse: async () => {
     const [oldGlaciers, newGlaciers, fronts] = await Promise.all(["suisse-1973.geojson", "suisse-2023.geojson", "suisse-fronts.json"].map(getJson));
     return parseGlacierData(oldGlaciers, newGlaciers, fronts);

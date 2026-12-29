@@ -54,6 +54,15 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 premier
 | 44 | Donner sa préparation en un fichier et ajouter la sortie à son agenda | Encadrants (72 %), club (72 %) | P1 | `sortie` | `sortie/donner-sa-preparation` | En ligne | PR #166 fusionnée le 28/12 ; Partage du fichier, `.ics` et rappels à essayer sur de vrais téléphones |
 | 45 | Page « Comment c’est fait » : sources, limites et méthode en clair | Fiabilité, premier frein des indécis | P1 | `seo-contenu` | — | Bloqué | Choix de la personne (`pistes-questionnaire-2026-12-28.md`) |
 | 46 | Essai avec les volontaires du questionnaire | Tests utilisateurs | P1 | — | — | Bloqué | Choix de la personne ; elle seule contacte les volontaires |
+| 64 | Dangers à regarder : selon l'activité, la saison, la trace et l'heure, avec les faits connus, la prévention et la source | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P0 | `sortie` | `sortie/preparation-complete` | Fusionné le 29/12 (PR #185) | Relecture des textes de premiers secours par une personne formée |
+| 65 | Terrain de la trace : portions raides, orientations et glaciers traversés, face au bulletin du jour de la sortie | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P0 | `carte-trace` | `sortie/preparation-complete` | Fusionné le 29/12 (PR #185) | — |
+| 66 | Météo au point haut : étages de la trace, valeurs de la nuit, orage aux heures du modèle, tous les bulletins gardés | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P0 | `meteo` | `sortie/preparation-complete` | Fusionné le 29/12 (PR #185) | Bulletin français : clé Météo-France |
+| 67 | Horaire en fourchette, points de décision et demi-tour ; repères du GPX repris, sorties de plusieurs jours | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P0 | `sortie` | `sortie/preparation-complete`, puis `sortie/suite-67-69` | En ligne avec la PR #185 au prochain déploiement, compléments en PR #189 | — |
+| 68 | Groupe : expérience déclarée, DVA par personne ; rappel de matériel par activité, qui porte quoi, matériel daté | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P1 | `sortie` | `sortie/preparation-complete`, puis `sortie/suite-67-69` | En ligne avec la PR #185 au prochain déploiement, compléments en PR #189 | — |
+| 69 | Secours et décision : fiche d'urgence par pays, proche à prévenir, « maintenue » et « à adapter » | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P0 | `sortie` | `sortie/preparation-complete`, puis `sortie/suite-67-69` | En ligne avec la PR #185 au prochain déploiement, compléments en PR #189 | Relecture par une personne formée ; exception à la règle 6 de `safety-policy.md` à valider |
+| 70 | Compte rendu : heures réelles face au prévu, conditions, incident, ce que je retiens | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P1 | `sortie` | `sortie/preparation-complete` | Fusionné le 29/12 (PR #185) | Avant d'ouvrir les comptes : décider si l'incident part dans la copie du compte |
+| 71 | « Mes sorties » : étapes restantes, âge de la prévision et du bulletin, accès direct | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P1 | `sortie` | `sortie/preparation-complete` | Fusionné le 29/12 (PR #185) | — |
+| 72 | Communauté : publication, signalement, qualification des sources | Audit du 28/12/2026 (`audit/2026-12-28-audit-complet.md`) | P2 | `communaute` | — | Bloqué | Ouverture des comptes, modération |
 
 ## Points ouverts des lots 23 à 44 (29/12/2026)
 
@@ -72,7 +81,7 @@ Défauts connus, non corrigés :
 - aucun test du message « Vigicrues coupée » ;
 - un lien de réservation resterait affiché sur la fiche d'un refuge que le catalogue dirait fermé ; aucune fiche n'est dans ce cas le 28/12/2026 ;
 - l'export d'un GPX dont on a choisi le relief ne garde pas les altitudes d'origine ;
-- `/fr/carte/outils` pèse 600,2 Ko de JavaScript pour 600 permis (mesure du 29/12/2026, arrondie à 600 par le parcours) : le prochain lot qui ajoute du code à cette page devra d'abord l'alléger.
+- trois pages sont près de leur plafond de JavaScript (mesure du 29/12/2026, après la PR #189) : `/fr/hors-ligne` 258,4 Ko pour 260, `/fr/carte/outils` 595,5 pour 600, `/fr/preparer` 554,7 pour 560. Le prochain lot qui y ajoute du code devra d'abord les alléger.
 
 ## Livrables de la mission
 
