@@ -58,7 +58,7 @@ Les autres sources n'ont pas de quota chiffré dans `docs/sources-et-licences.md
 - Une réponse ne dit rien de la date du contenu : un fichier ancien mais lisible compte comme une réponse.
 - Une seule lecture par source : ni les mesures par station du SLF, ni les relevés à la main, ni les autres stations du Trentin, régions AINEVA ou massifs.
 - Le test coupe à 8 s alors que les bulletins attendent 15 s, les postes nivo 12 s, et que certains relais font deux appels de suite : un service lent peut être dit sans réponse ici et répondre à une lecture ordinaire.
-- Repéré le 27/12/2026, non corrigé dans ce lot : `src/shared/providers/index.ts` utilise `NEXT_PUBLIC_SLF_SNOW_URL`, `NEXT_PUBLIC_MF_NIVO_URL`, `NEXT_PUBLIC_APICARTO_URL` et `NEXT_PUBLIC_SWISS_ZONES_URL` sans les recevoir de `process.env`. Ces quatre sources ne peuvent donc être ni éteintes ni redirigées par la configuration, et l'état « éteinte » ne peut pas sortir pour les mesures du SLF ni pour les postes nivo. Déjà vrai sur `main`.
+- Repéré le 27/12/2026, **corrigé le 28/12/2026** : `src/shared/providers/index.ts` utilisait `NEXT_PUBLIC_SLF_SNOW_URL`, `NEXT_PUBLIC_MF_NIVO_URL`, `NEXT_PUBLIC_APICARTO_URL` et `NEXT_PUBLIC_SWISS_ZONES_URL` sans les recevoir de `process.env`. Ces quatre sources ne pouvaient être ni éteintes ni redirigées par la configuration. L'état « éteinte » peut maintenant sortir pour les mesures du SLF et les postes nivo.
 - Les relais des itinéraires (camptocamp, Skitour), d'OpenStreetMap et des cours d'eau ne sont pas testés ; la section le dit.
 - Le texte de limite prévu disait « dix minutes » ; la liste du SLF et les postes nivo sont gardés une heure, le texte le précise.
 
