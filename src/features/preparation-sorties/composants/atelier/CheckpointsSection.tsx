@@ -55,7 +55,7 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
             {row.checkpoints.length > 0 && (
               <div className="row">
                 {row.checkpoints.map((point) => (
-                  <button key={point.id} type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => onRemove(point.id)} aria-label={`Retirer ${point.name}`}>Retirer{row.checkpoints.length > 1 ? ` « ${point.name} »` : ""}</button>
+                  <button key={point.id} type="button" className="button button-quiet button-petit" onClick={() => onRemove(point.id)} aria-label={`Retirer ${point.name}`}>Retirer{row.checkpoints.length > 1 ? ` « ${point.name} »` : ""}</button>
                 ))}
               </div>
             )}

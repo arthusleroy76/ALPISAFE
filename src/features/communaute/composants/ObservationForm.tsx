@@ -171,7 +171,7 @@ export function ObservationForm({ initial, arrived, resumed, onDraft, onSaved, o
         </div>
         <div className="row">
           <button type="button" className="button button-quiet" onClick={close}>{t.close}</button>
-          <button type="button" className="button button-quiet" onClick={() => void discard()}>{t.discard}</button>
+          <button type="button" className="button button-quiet" data-tone="danger" onClick={() => void discard()}>{t.discard}</button>
         </div>
       </form>
     </section>

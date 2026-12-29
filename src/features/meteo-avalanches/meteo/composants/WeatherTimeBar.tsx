@@ -88,7 +88,7 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
             {layer.source === "eumetsat" ? eumetviewAttributionText(current === undefined ? undefined : new Date(current).toISOString()) : layer.attributionText}
           </a>
         </p>
-        <button type="button" className="weather-time-bar-toggle" aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((now) => !now)}>Légende</button>
+        <button type="button" className="button button-petit weather-time-bar-toggle" aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((now) => !now)}>Légende</button>
       </div>
       <div id={moreId} className="weather-time-bar-more" hidden={!open}>
         {layer.source === "eumetsat"

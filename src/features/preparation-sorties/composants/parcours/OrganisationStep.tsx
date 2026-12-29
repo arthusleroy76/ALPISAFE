@@ -143,7 +143,7 @@ function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | n
         {participants.length > 0 && (
           <ul className="prep-people">
             {participants.map((name) => (
-              <li key={name}>{name}<button type="button" className="button button-quiet button-rond" data-tone="danger" aria-label={t.removePerson(name)} onClick={() => people((details) => removePerson(details, name))}>×</button></li>
+              <li key={name}>{name}<button type="button" className="button button-quiet button-rond" aria-label={t.removePerson(name)} onClick={() => people((details) => removePerson(details, name))}>×</button></li>
             ))}
           </ul>
         )}

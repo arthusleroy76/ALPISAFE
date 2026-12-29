@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useMediaQuery } from "@/shared/stockage/browser-store";
 import { adopter } from "@/ui/composants/adopter";
 
-/** Un seul choix : le bord avant part vite, le bord arrière suit. Plusieurs : le pâté enfle depuis zéro. */
+/** Un seul choix : le bord avant part vite, le bord arrière suit, sans rebond (il sortirait du cadre). Plusieurs : le pâté enfle depuis zéro. */
 const STYLES = `
 .fusion { filter: url(#as-goutte); }
 [data-fusion] { position: relative; isolation: isolate; }
@@ -12,8 +12,8 @@ const STYLES = `
 [data-fusion="on"] :is(button, label > span) { transition: color .25s var(--ease) .08s; }
 .fusion i { position: absolute; border-radius: 75px; background: var(--as-accent); }
 .fusion-traits b { position: absolute; width: 1px; margin-left: -.5px; background: color-mix(in srgb, var(--as-accent-ink) 55%, transparent); }
-.fusion[data-sens="avant"] i { transition: left .6s var(--rebond), right .35s var(--rebond); }
-.fusion[data-sens="arriere"] i { transition: left .35s var(--rebond), right .6s var(--rebond); }
+.fusion[data-sens="avant"] i { transition: left .7s var(--ease), right .4s var(--ease); }
+.fusion[data-sens="arriere"] i { transition: left .4s var(--ease), right .7s var(--ease); }
 .fusion[data-multiple] i { scale: 0; transition: scale .5s var(--rebond), left .5s var(--rebond), right .5s var(--rebond); }
 .fusion[data-multiple] i[data-choisi] { scale: 1; }
 `;
