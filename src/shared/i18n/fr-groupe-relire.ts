@@ -9,4 +9,10 @@ export const frGroupeRelire = {
   item: (about: string, missing: number, total: number) => `${about} (${missing} sur ${total})`,
   roles: (list: string) => `Personne n’est noté pour : ${list}.`,
   roleNames: { trace: "la trace hors ligne", corde: "apporter la corde", alerte: "l’alerte" },
+  kit: {
+    title: "Matériel",
+    open: (count: number) => `Checklist : ${count} ${count > 1 ? "lignes non cochées" : "ligne non cochée"}.`,
+    unheld: (count: number) => `${count} ${count > 1 ? "lignes" : "ligne"} sans porteur noté.`,
+    dva: (count: number, total: number) => `DVA non déclaré pour ${count} ${count > 1 ? "personnes" : "personne"} sur ${total}.`,
+  },
 };

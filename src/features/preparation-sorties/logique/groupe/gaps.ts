@@ -93,3 +93,15 @@ export function facingReview(outing: SavedOuting): string | null {
 
 /** Le bloc est facultatif : tant que rien n'est noté, « Relire » ne le dit qu'en une phrase. */
 export const nothingNoted = (outing: SavedOuting): boolean => !outing.prep?.group && outing.details.participants.length > 0;
+
+/** Le matériel, en nombres sans prénom ; rien quand il n'y a rien à compter. Une checklist toute cochée ne vaut pas validation. */
+export function kitReview(outing: SavedOuting): string | null {
+  const { checklist } = outing;
+  const { participants, checks } = outing.details;
+  const open = checklist.filter((item) => !item.done).length;
+  const unheld = checklist.some((item) => item.holders) ? checklist.filter((item) => !item.holders).length : 0;
+  const { ski, steep } = participants.length ? calledBy(outing) : { ski: false, steep: false };
+  const undeclared = ski || steep ? participants.filter((name) => checks[name]?.dva !== "declare").length : 0;
+  const text = [open > 0 && t.kit.open(open), unheld > 0 && t.kit.unheld(unheld), undeclared > 0 && t.kit.dva(undeclared, participants.length)];
+  return text.filter(Boolean).join(" ") || null;
+}

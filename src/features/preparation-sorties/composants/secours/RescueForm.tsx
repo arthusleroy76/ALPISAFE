@@ -7,6 +7,7 @@ import { findAreas } from "@/features/preparation-sorties/donnees/elsewhere-cont
 import { areaKey, areaPoints, zonesOf } from "@/features/preparation-sorties/logique/secours/area";
 import { CONTACT_MAX, CONTACT_PHONE_MAX, EMPTY_RESCUE, MEANS, withRescue, type Rescue } from "@/features/preparation-sorties/logique/secours/contact";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
+import { withLiechtenstein } from "@/features/preparation-sorties/logique/secours/liechtenstein";
 import { frSecours } from "@/shared/i18n/fr-secours";
 
 const t = frSecours.form;
@@ -22,7 +23,7 @@ export default function RescueForm() {
     const points = areaPoints(outing);
     void findAreas(points).then((found) => {
       // Sans les limites, les numéros restent ceux d'un pays inconnu.
-      if (!cancelled && found) update((now) => (areaKey(now) === key ? withRescue(now, { area: { key, zones: zonesOf(points, found) } }) : now));
+      if (!cancelled && found) update((now) => (areaKey(now) === key ? withRescue(now, { area: { key, zones: zonesOf(points, withLiechtenstein(points, found)) } }) : now));
     });
     return () => {
       cancelled = true;

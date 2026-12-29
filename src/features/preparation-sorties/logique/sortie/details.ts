@@ -24,6 +24,9 @@ export function addParticipant(list: string[], raw: string): string[] {
   return !name || known || list.length >= PARTICIPANTS_MAX ? list : [...list, name];
 }
 
+/** Le nombre de jours tel qu'il se compare : « » et « 1 » se valent, une saisie illisible reste à part. */
+export const daysKey = (raw: string) => String(parseDays(raw) ?? "?");
+
 const long = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** Date « AAAA-MM-JJ » en toutes lettres, ou `null` si elle n'existe pas. `today` a la même forme. */

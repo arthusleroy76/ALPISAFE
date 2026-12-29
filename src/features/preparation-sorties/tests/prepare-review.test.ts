@@ -24,7 +24,7 @@ describe("relire la préparation", () => {
     const review = buildReview(draft(), now);
     expect(ids(review, "toCheck")).toEqual(["date", "meteo", "terrain", "depart", "repli"]);
     expect(review.toCheck.every((line) => line.action === "Compléter")).toBe(true);
-    expect(ids(review, "notAssessed")).toEqual(["avalanche", "terrain-reel", "sans-retour", "sans-trace"]);
+    expect(ids(review, "notAssessed")).toEqual(["avalanche", "terrain-reel", "sans-retour", "sans-trace", "materiel-reel"]);
     expect(ids(review, "filled")).toEqual(["lieu"]);
     expect(review.forecast).toBeNull();
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mergeOutings, sameValue } from "@/features/preparation-sorties/logique/sortie/merge";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { checkStep, newDraft, withContent, withPlace, withTrack, withWhen } from "@/features/preparation-sorties/logique/parcours/draft";
-import { basisOf, stepSignature, type PrepPlace, type TerrainNote } from "@/features/preparation-sorties/logique/parcours/prep";
+import { basisOf, checkMark, type PrepPlace, type TerrainNote } from "@/features/preparation-sorties/logique/parcours/prep";
 
 const ecrins: PrepPlace = { kind: "massif", name: "Écrins", where: "France", lat: 44.92, lng: 6.33, zoom: 10.8, source: "alpisafe", url: null };
 const vanoise: PrepPlace = { ...ecrins, name: "Vanoise", lat: 45.38, lng: 6.83 };
@@ -103,7 +103,7 @@ describe("fusion à trois voies", () => {
     expect([out.prep!.checked.repli, out.prep!.checkedFor.repli]).toEqual([undefined, undefined]);
     const kept = merge(mine, { ...from, title: "x" }, from);
     expect(kept.prep!.checked.repli).toBe(1000);
-    expect(kept.prep!.checkedFor.repli).toBe(stepSignature(kept, "repli"));
+    expect(kept.prep!.checkedFor.repli).toBe(checkMark(kept, "repli"));
   });
 
   it("garde la base d'une étape écrite pour l'ancien lieu : elle reste à revoir", () => {

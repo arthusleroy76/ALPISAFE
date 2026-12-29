@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import {
-  addLine, BASES, COUNT_MAX, forgetGear, formatMass, GEAR_MAX, GRAMS_MAX, keepGear, LINES_MAX, lineWeight, NAME_MAX, packTotals, parseGear, parseGrams,
-  removeLine, setCount, totalsText, type Basis, type Gear, type Line,
-} from "@/features/preparation-sorties/logique/sortie/pack";
+import { addLine, BASES, COUNT_MAX, formatMass, GRAMS_MAX, LINES_MAX, lineWeight, NAME_MAX, packTotals, parseGrams, removeLine, setCount, totalsText, type Basis, type Line } from "@/features/preparation-sorties/logique/sortie/pack";
+import { ageText, forgetGear, GEAR_MAX, keepGear, parseGear, setGearDates, type Gear } from "@/features/preparation-sorties/logique/sortie/gear";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { useStoredValue } from "@/shared/stockage/browser-store";
+import { today } from "@/features/climat-glaciers/useGlaciers";
 
 const KEY = "alpisafe.materiel";
 
@@ -139,6 +138,23 @@ export function PackSection({ lines, onChange, titled = true }: { lines: Line[];
                 </select>
               </label>
             </div>
+            {known && (
+              <div className="fields">
+                {(["since", "checked"] as const).map((field) => {
+                  const age = ageText(known[field] ?? "", today());
+                  return (
+                    <div className="field" key={field}>
+                      <label>
+                        <span>{frAtelier.pack[field]}</span>
+                        <input type="date" value={known[field] ?? ""} onChange={(event) => store(setGearDates(gear, known.name, { [field]: event.target.value }))} />
+                      </label>
+                      {age && <p className="hint">{age}</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {known && <p className="hint">{frAtelier.pack.maker}</p>}
             {known && (
               <div className="row">
                 <button type="button" className="button" disabled={full} onClick={() => onChange(addLine(lines, { name: known.name, grams: known.weight?.grams ?? null, basis: known.weight?.basis ?? "pese", count: 1 }))}>Ajouter au sac</button>

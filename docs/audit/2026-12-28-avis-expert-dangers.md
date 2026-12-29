@@ -250,7 +250,7 @@ Présents : eau, frontale, trousse, couverture, téléphone et batterie, carte h
 |---|---|---|---|
 | Toutes | boussole et altimètre ; sifflet ; couteau [S11] | boussole au moins une par groupe ; autres individuels (répartition déduite) | confirmé |
 | Neige, ski | DVA, pelle, sonde en 3 lignes [S1][S3] | individuel | confirmé |
-| Ski | piolet, crampons selon la course ; moyen d'alerte satellite ; airbag en option [S1] | individuel | confirmé |
+| Ski | crampons selon la course ; moyen d'alerte satellite ; airbag en option [S1]. Piolet : ajouté par l'avis, le SLF [S1] ne cite que les crampons (corrigé le 29/12/2026) | individuel | confirmé, sauf le piolet |
 | Glaciaire | baudrier, piolet, crampons, casque, gants [S6] | individuel | confirmé |
 | Glaciaire | corde de 40 à 60 m [S6] | collectif | confirmé |
 | Secours en crevasse | poulie autobloquante, bloqueur, cordelettes, 2 sangles, 2 broches, mousquetons [S6] | individuel | confirmé (source ancienne) |
