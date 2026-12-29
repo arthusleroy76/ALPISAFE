@@ -19,7 +19,8 @@ export function checkTurnaround(limit: string, start: string, minutes: number | 
   const begin = minutesOfDay(start);
   if (end === null || begin === null || minutes === null) return { status: "nothing" };
   const available = (end - begin + 1440) % 1440;
-  // Au-delà de douze heures d'écart, c'est une limite posée avant le départ plutôt qu'une nuit entière.
-  if (available > 720) return { status: "before-start" };
+  // Au-delà de dix-huit heures d'écart, c'est une limite posée avant le départ. En deçà, une longue journée (départ à 2 h,
+  // limite à 15 h) garde son alerte de dépassement.
+  if (available > 1080) return { status: "before-start" };
   return { status: roundToStep(begin + minutes) - begin >= available ? "late" : "nothing" };
 }

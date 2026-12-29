@@ -65,18 +65,19 @@ export function planLevels(segments: TrackSegment[] | null, point: Point, ground
   return levels ? { source: "point", fallback, levels } : { source: "none" };
 }
 
-/** Sept variables : sous les dix qui font compter une demande pour plusieurs appels. */
-export const LEVEL_VARIABLES = ["temperature_2m", "wind_speed_10m", "wind_gusts_10m", "precipitation", "snowfall", "freezing_level_height", "snow_depth"] as const;
+/** Dix variables : une onzième ferait compter la demande pour plusieurs appels. */
+export const LEVEL_VARIABLES = ["temperature_2m", "wind_speed_10m", "wind_gusts_10m", "precipitation", "snowfall", "freezing_level_height", "snow_depth", "cloud_cover", "weather_code", "cape"] as const;
 /** Même assemblage que la prévision du point : le modèle affiché reste le même. */
 const SEAMLESS = "dwd_icon_seamless";
 
-export function levelsUrl(base: string, levels: Level[]): string {
+export function levelsUrl(base: string, levels: Level[], pastDays = 0): string {
   const rounded = levels.map((level) => roundPoint({ lat: level.lat, lng: level.lng }));
   const url = new URL(`${base}/v1/forecast`);
   url.search = new URLSearchParams({
     latitude: rounded.map((p) => p.lat).join(","), longitude: rounded.map((p) => p.lng).join(","),
     elevation: levels.map((level) => String(Math.round(level.elevation))).join(","),
     hourly: LEVEL_VARIABLES.join(","), models: SEAMLESS, timeformat: "unixtime", timezone: "auto", forecast_days: String(FORECAST_DAYS),
+    ...(pastDays > 0 && { past_days: String(pastDays) }),
   }).toString();
   return url.toString();
 }
@@ -86,6 +87,10 @@ export type LevelHour = {
   temperature: number | null; wind: number | null; gusts: number | null; precipitation: number | null; snowfall: number | null; freezing: number | null;
   /** Neige au sol du modèle, en cm (le service la rend en mètres). */
   snowDepth: number | null;
+  /** Couverture nuageuse (%), code météo WMO et CAPE (J/kg) de la maille. */
+  cloud?: number | null;
+  code?: number | null;
+  cape?: number | null;
 };
 export type LevelForecast = {
   level: Level;
@@ -98,6 +103,7 @@ export type LevelsForecast = { timezone: string; times: number[]; levels: LevelF
 const FIELDS: Record<(typeof LEVEL_VARIABLES)[number], [keyof LevelHour, string]> = {
   temperature_2m: ["temperature", "°C"], wind_speed_10m: ["wind", "km/h"], wind_gusts_10m: ["gusts", "km/h"],
   precipitation: ["precipitation", "mm"], snowfall: ["snowfall", "cm"], freezing_level_height: ["freezing", "m"], snow_depth: ["snowDepth", "m"],
+  cloud_cover: ["cloud", "%"], weather_code: ["code", "wmo code"], cape: ["cape", "J/kg"],
 };
 
 /** Mètres du service en centimètres, au dixième : sans bruit de virgule flottante. */

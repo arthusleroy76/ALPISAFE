@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SWISS_INVENTORY, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
+import { describeGlacierChanges, SWISS_INVENTORY, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import { parseGpx } from "@/shared/gpx/parse";
 import { buildBriefing } from "@/features/preparation-sorties/logique/sortie/briefing";
 import { EMPTY_DETAILS } from "@/features/preparation-sorties/logique/sortie/details";
@@ -11,7 +11,7 @@ import { fr } from "@/shared/i18n/fr";
 const fixture = (name: string) => parseGpx(readFileSync(`tests/fixtures/${name}`, "utf8"));
 const climb = fixture("montee-fictive.gpx");
 
-const base = { gpx: climb, rating: EMPTY_RATING, details: EMPTY_DETAILS, planB: EMPTY_PLAN_B, madeOn: "2026-12-15", glaciers: null };
+const base = { gpx: climb, rating: EMPTY_RATING, details: EMPTY_DETAILS, planB: EMPTY_PLAN_B, madeOn: "2026-12-15" };
 
 describe("buildBriefing", () => {
   it("liste les manques dans l'ordre de la fiche", () => {
@@ -41,7 +41,7 @@ describe("buildBriefing", () => {
   });
   it("dans la zone suisse des glaciers sans contours lus, dit qu'ils n'ont pas pu être lus", () => {
     const zinal = fixture("glacier-zinal-fictif.gpx");
-    const { changes } = buildBriefing({ ...base, gpx: zinal, glaciers: null });
+    const { changes } = buildBriefing({ ...base, gpx: zinal });
     expect(changes).toEqual({ kind: "unread" });
   });
   it("dans la zone suisse des glaciers avec des contours, compare les glaciers proches", () => {
@@ -53,7 +53,7 @@ describe("buildBriefing", () => {
       new: [{ id: "A55f-19", name: "Glacier fictif", areaKm2: 1, geometry: { type: "Polygon", coordinates: [square] } }],
       fronts: {},
     };
-    const { changes } = buildBriefing({ ...base, gpx: zinal, glaciers: [glaciers] });
+    const { changes } = buildBriefing({ ...base, gpx: zinal, changes: describeGlacierChanges(zinal, [glaciers]) });
     expect(changes.kind).toBe("comparisons");
     if (changes.kind === "comparisons") expect(changes.lines[0]).toContain("Glacier fictif");
   });

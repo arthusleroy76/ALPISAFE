@@ -12,7 +12,7 @@ import { NextOuting } from "./NextOuting";
 import { OutingRow } from "./OutingRow";
 import { useCarnet, type CarnetActions } from "./useCarnet";
 
-type ListProps = { id: string; outings: SavedOuting[]; today: string; actions: CarnetActions; past?: boolean };
+type ListProps = { id: string; outings: SavedOuting[]; today: string; actions: CarnetActions; past?: boolean; upcoming?: boolean };
 
 const Rows = ({ id, outings, ...row }: ListProps) => (
   <ul className="carnet-list" aria-labelledby={id}>
@@ -40,7 +40,7 @@ function Outings({ outings, actions }: { outings: SavedOuting[]; actions: Carnet
     <>
       {next && <NextOuting key={next.id} outing={next} {...shared} />}
       <Group id="carnet-past" title={t.groups.past} outings={past} past {...shared} />
-      <Group id="carnet-upcoming" title={t.groups.upcoming} outings={upcoming} {...shared} />
+      <Group id="carnet-upcoming" title={t.groups.upcoming} outings={upcoming} upcoming {...shared} />
       <Group id="carnet-someday" title={t.groups.someday} outings={someday} {...shared} />
       <Group id="carnet-done" title={t.groups.done(done.length)} outings={done} {...shared} />
       {cancelled.length > 0 && (

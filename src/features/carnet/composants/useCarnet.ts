@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { stopFollow } from "@/features/alertes/donnees/follow-store";
-import { cancel, markDone, postpone, resume, withDoneNote } from "@/features/carnet/logique/gestes";
+import { cancel, markDone, postpone, resume, withDoneNote, withReport } from "@/features/carnet/logique/gestes";
 import { startAgain } from "@/features/carnet/logique/repartir";
 import { deleteOuting, getOuting, newOutingId, reloadOutings, writeOuting } from "@/features/preparation-sorties/donnees/outing-store";
+import type { Report } from "@/features/preparation-sorties/logique/sortie/report";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { frCarnet } from "@/shared/i18n/fr-carnet";
 
@@ -58,6 +59,19 @@ export function useCarnet() {
       return { text, focus: written.id };
     });
 
+  /** Ce qui s'écrit pendant la frappe : sans message ni déplacement du clavier. */
+  const keep = async (id: string, next: (kept: SavedOuting) => SavedOuting): Promise<boolean> => {
+    try {
+      const kept = await getOuting(id);
+      const written = kept && (await writeOuting(next(kept), kept));
+      if (!written) setSaid({ ...(await gone()), failed: false });
+      return !!written;
+    } catch (error) {
+      console.warn("Saisie non enregistrée", error);
+      return false;
+    }
+  };
+
   return {
     said,
     message,
@@ -77,18 +91,8 @@ export function useCarnet() {
         stopFollow(outing.id);
         return { text: t.removed(outing.title), focus: null };
       }),
-    /** Sans message ni déplacement du clavier : la personne est en train d'écrire. */
-    note: async (id: string, note: string): Promise<boolean> => {
-      try {
-        const kept = await getOuting(id);
-        const written = kept && (await writeOuting(withDoneNote(kept, note), kept));
-        if (!written) setSaid({ ...(await gone()), failed: false });
-        return !!written;
-      } catch (error) {
-        console.warn("Note non enregistrée", error);
-        return false;
-      }
-    },
+    note: (id: string, note: string) => keep(id, (kept) => withDoneNote(kept, note)),
+    report: (id: string, patch: Report) => keep(id, (kept) => withReport(kept, patch)),
   };
 }
 

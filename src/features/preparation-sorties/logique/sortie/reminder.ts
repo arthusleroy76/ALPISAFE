@@ -42,12 +42,10 @@ const BY_SEASON: Record<ReminderSeason, LineId[]> = {
   "ete-automne": ["impermeable", "eau-chaleur", "jours-courts"],
 };
 
-/** Sur neige : ski et cascade de glace toujours, randonnée l'hiver, alpinisme et raquettes l'hiver et au printemps. Sans activité choisie : rien. */
+/** Sur neige : ski, cascade de glace et alpinisme toujours, randonnée et raquettes l'hiver et au printemps. Sans activité choisie : rien. */
 export function showsAvalanche(activity: ReminderActivity | "", season: ReminderSeason): boolean {
-  if (activity === "ski" || activity === "cascade-glace") return true;
-  if (activity === "raquettes") return season !== "ete-automne";
-  if (activity === "randonnee") return season === "hiver";
-  if (activity === "alpinisme") return season !== "ete-automne";
+  if (activity === "ski" || activity === "cascade-glace" || activity === "alpinisme") return true;
+  if (activity === "raquettes" || activity === "randonnee") return season !== "ete-automne";
   return false;
 }
 

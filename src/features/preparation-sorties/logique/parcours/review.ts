@@ -1,13 +1,25 @@
 /** « Relire » : ce qu'il reste à vérifier, ce que personne n'a évalué, ce qui est noté. Aucun verdict. Une sortie faite n'a plus rien à vérifier. */
 import { fr } from "@/shared/i18n/fr";
+import { facingReview, nothingNoted } from "@/features/preparation-sorties/logique/groupe/gaps";
+import { frGroupeRelire, GROUP_TITLE } from "@/shared/i18n/fr-groupe-relire";
+import { shownDangers } from "@/features/preparation-sorties/logique/dangers/shown";
 import { SIGN_LABELS } from "@/shared/i18n/fr-pictos";
+import { frTerrain } from "@/shared/i18n/fr-terrain";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { BULLETIN_SERVICES, type BulletinExtract } from "./bulletin";
+import { isStale } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { horaireLines } from "./horaire";
+import { BULLETIN_SERVICES, bulletinStanding, type BulletinExtract } from "./bulletin";
+import { keptZones, type KeptZone, type ZoneArea } from "./zones";
+import { changedSinceDecision } from "./decision-finale";
+import { frSecours } from "@/shared/i18n/fr-secours";
 import { basisOf, CHECKABLE, EMPTY_PREP, placeKey, PREP_STEPS, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy } from "./prep";
 import { checkedText, dateTitle, hutFull, isHutFull, momentText, prepStates, whenText } from "./states";
-import { terrainTimeline } from "./terrain";
+import { readRelief, terrainTimeline, trackKey } from "./terrain";
+import { isIncomplete, terrainSummary } from "./terrain-summary";
 import { localDay, reach } from "./weather-slots";
+import { readTop, topStale, type TopRead } from "./weather-top";
+import { topTexts, zoneTexts } from "@/shared/i18n/fr-point-haut";
 
 export type ReviewAction = "Compléter" | "Revoir" | "Modifier" | null;
 export type ReviewLine = { id: string; step: PrepStepId; title: string; text: string; action: ReviewAction; detail?: string };
@@ -18,9 +30,13 @@ export type Review = {
   /** Les retours de terrain, le plus récent en haut, puis les notes personnelles. */
   notes: ReviewLine[];
   /** `elsewhere` : un extrait a été lu pour un autre lieu, il n'est pas rendu. */
-  bulletins: { shown: BulletinExtract[]; elsewhere: boolean };
+  bulletins: { shown: BulletinExtract[]; elsewhere: boolean; zones?: KeptZone[]; area?: ZoneArea };
   /** Absente quand le lieu ou la date ont changé depuis la lecture. */
   forecast: { text: string; day: string; copy: WeatherCopy } | null;
+  /** Les noms à regarder ; sur une sortie faite, seulement ceux qui ont une note. */
+  dangers: { id: string; name: string; note: string }[];
+  /** Absente quand le lieu, la trace ou la date ont changé depuis la lecture. */
+  top: TopRead | null;
 };
 
 const SOURCES: Record<PrepPlace["source"], string> = {
@@ -51,9 +67,10 @@ function noteDetail(note: TerrainNote, now: Date): string {
   ].filter(Boolean).join(" · ");
 }
 
-export function buildReview(outing: SavedOuting, now: Date): Review {
+/** `hours` à `false` : l'appelant ne montre pas l'horaire, qui n'est alors pas calculé. */
+export function buildReview(outing: SavedOuting, now: Date, hours = true): Review {
   const prep = outing.prep ?? EMPTY_PREP;
-  const review: Review = { toCheck: [], notAssessed: [], filled: [], notes: [], bulletins: { shown: [], elsewhere: false }, forecast: null };
+  const review: Review = { toCheck: [], notAssessed: [], filled: [], notes: [], bulletins: { shown: [], elsewhere: false }, forecast: null, dangers: [], top: null };
   if (!prep.place && !outing.main) return review;
 
   const line = (step: PrepStepId, id: string, title: string, text: string, action: ReviewAction = null): ReviewLine => ({ id, step, title, text, action });
@@ -68,6 +85,9 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
 
   const states = prepStates(outing);
   const { date } = outing.details;
+  review.dangers = shownDangers(outing).dangers
+    .map(({ id, name }) => ({ id, name, note: prep.dangerNotes?.[id] ?? "" }))
+    .filter((danger) => !done || danger.note);
   const { when } = basisOf(outing);
   const range = reach(date || prep.period || "", now);
   const { read } = prep.weather;
@@ -98,6 +118,10 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
     }
   }
 
+  if (!topStale(outing)) review.top = readTop(prep.top) ?? null;
+  else if (!done) check("meteo", "point-haut", topTexts.title, topTexts.stale, "Revoir");
+  if (!done && review.top && isStale(review.top.askedAt, now.getTime())) check("meteo", "point-haut-ancien", topTexts.title, topTexts.old, "Revoir");
+
   for (const step of ["conditions", "organisation", "repli"] as const) {
     const label = PREP_STEPS.find((item) => item.id === step)!.label;
     states[step].reasons.forEach((reason, i) => check(step, `${step}-${i}`, label, reason, "Revoir"));
@@ -109,6 +133,10 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   else if (night.planned && night.booking === "demandee") check("organisation", "nuit", "Nuit en refuge", `${night.hut.trim() || "Refuge"} : réservation demandée, ${done ? "confirmation non notée" : "pas confirmée"}.`, "Modifier");
   if (!outing.timing.start) missing("heure de départ", "organisation", "depart", "Heure de départ", "Heure de départ non notée.", "Compléter");
   if (!prep.triggers.trim() && !outing.planB.note.trim()) missing("repli", "repli", "repli", "Repli", "Repli, report ou renoncement non noté.", "Compléter");
+
+  const group = !done && facingReview(outing);
+  if (group) check("organisation", "groupe-course", GROUP_TITLE, group, "Compléter");
+  else if (!done && nothingNoted(outing)) unknown("organisation", "groupe-course", GROUP_TITLE, frGroupeRelire.nothing);
 
   unknown("conditions", "avalanche", "Danger d’avalanche", `AlpiSafe ne l’évalue pas.${done ? "" : " Lis le bulletin d’avalanche en entier."}`);
   unknown("conditions", "terrain-reel", "État réel du terrain", "AlpiSafe ne le connaît pas.");
@@ -129,6 +157,19 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   const bulletins = BULLETIN_SERVICES.flatMap((service) => prep.bulletins[service] ?? []);
   review.bulletins.shown = bulletins.filter((bulletin) => bulletin.place === placeKey(prep.place));
   review.bulletins.elsewhere = review.bulletins.shown.length < bulletins.length;
+  const zones = keptZones(outing);
+  if (zones.length) review.bulletins.zones = zones;
+  if (!done && zones.some((zone) => zone.stale)) check("conditions", "zones-anciennes", zoneTexts.title, zoneTexts.stale, "Revoir");
+  // Une zone lue pour une autre trace a déjà sa ligne.
+  const current = zones.filter((zone) => !zone.stale).map((zone) => zone.entry);
+  const unusable = (extract: BulletinExtract) => {
+    const { state, covers } = bulletinStanding(extract, date, now.getTime());
+    return state === "expire" || covers === false;
+  };
+  const extracts = [...review.bulletins.shown, ...current.flatMap((entry) => entry.extract ?? [])];
+  if (!done && (current.some((entry) => entry.status === "panne" || entry.status === "expire") || extracts.some(unusable))) {
+    check("conditions", "bulletin-etat", zoneTexts.review, zoneTexts.reviewText, "Revoir");
+  }
   const latest = terrain.map((item) => item.observedOn).filter(Boolean).sort().at(-1);
   if (latest) {
     const age = observedAge(latest, now);
@@ -144,9 +185,33 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   if (prep.triggers.trim()) note("repli", "triggers", "Ce qui ferait changer le plan", prep.triggers);
   if (outing.planB.note.trim()) note("repli", "plan-b", "Repli, report ou renoncement", outing.planB.note);
   if (outing.planB.limit) note("repli", "limite", "Heure limite", outing.planB.limit.replace(":", " h "));
+  const { decision } = prep;
+  if (!done && decision) {
+    // Reportée ou annulée, le choix d'avant n'a plus cours ; ce qui a été écrit reste lisible.
+    const choice = outing.status === "preparation" ? decision.choice : null;
+    const text = choice
+      ? [`${frSecours.decision.choices[choice]}. ${frSecours.decision.on(longDate(localDay(new Date(decision.at))))}`, decision.change.trim(), changedSinceDecision(outing) && frSecours.review.stale]
+      : [decision.change.trim() && frSecours.review.noted(decision.change.trim())];
+    if (text.some(Boolean)) review.filled.push(line("relire", "decision", frSecours.review.title, text.filter(Boolean).join(" ")));
+  }
   for (const step of CHECKABLE) {
     if (states[step].state !== "verifiee") continue;
     review.filled.push(line(step, `coche-${step}`, PREP_STEPS.find((item) => item.id === step)!.label, checkedText(prep.checked[step]!), done ? null : "Modifier"));
+  }
+  for (const item of hours ? horaireLines(outing) : []) {
+    if (item.check) check("repli", item.id, item.title, item.text, done ? null : "Revoir");
+    else note("repli", item.id, item.title, item.text);
+  }
+  const relief = outing.main && readRelief(prep.relief);
+  // La longueur hors zone vient de la même lecture que les zones : dite seulement pour la trace et le jour actuels.
+  if (outing.main && relief && relief.track === trackKey(outing.main.text) && relief.bulletin?.day === outing.details.date) review.bulletins.area = relief.bulletin.area;
+  if (outing.main && relief) {
+    if (relief.track !== trackKey(outing.main.text)) check("conditions", "relief", frTerrain.review.title, frTerrain.stale, "Revoir");
+    else {
+      const incomplete = isIncomplete(relief, outing.details.date);
+      const found = line("conditions", "relief", frTerrain.review.title, terrainSummary(relief, outing.details.date), done ? null : incomplete ? "Revoir" : "Modifier");
+      (incomplete ? review.toCheck : review.filled).push({ ...found, detail: `${frTerrain.readOn(momentText(relief.readAt))} ${frTerrain.review.limits}` });
+    }
   }
   if (done) {
     review.filled.push(...review.toCheck.splice(0).map((item) => ({ ...item, action: null })));

@@ -9,7 +9,7 @@ import { fr } from "@/shared/i18n/fr";
 import { providers } from "@/shared/providers";
 import { AvalancheBulletin } from "@/features/meteo-avalanches/avalanches/composants/AvalancheBulletin";
 import type { FrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
-import type { Avalanche } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
+import type { Avalanche, ItalyAran } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
 import { useNow } from "@/shared/hooks/useNow";
 import type { ShownForecast, Weather } from "./useWeather";
 import { WeatherDeeper } from "./WeatherDeeper";
@@ -68,9 +68,9 @@ function Report({ weather, shown, now, passage, highPoint, segments, alerts, onB
  * `highPoint` : le point le plus haut de la trace chargée, `null` sans trace ou sans altitudes.
  */
 export function WeatherPanel({
-  weather, avalanche, euregio, french = null, onCenter, passage = null, highPoint = null, segments = null,
+  weather, avalanche, euregio, italyAran, french = null, onCenter, passage = null, highPoint = null, segments = null,
 }: {
-  weather: Weather; avalanche: Avalanche; euregio: Avalanche; french?: FrenchAvalanche | null; onCenter: () => void;
+  weather: Weather; avalanche: Avalanche; euregio: Avalanche; italyAran?: ItalyAran; french?: FrenchAvalanche | null; onCenter: () => void;
   passage?: Passage | null; highPoint?: HighPoint | null; segments?: TrackSegment[] | null;
 }) {
   const { point, step, shown, ask } = weather;
@@ -116,7 +116,7 @@ export function WeatherPanel({
         <Report key={shown.askedAt} weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} segments={segments} alerts={alerts} onBulletins={hasBulletins ? goToBulletins : null} />
       ))}
       <div className="stack" ref={bulletins} tabIndex={-1} id="weather-bulletins">
-        <AvalancheBulletin point={point} slf={avalanche} euregio={euregio} french={french} />
+        <AvalancheBulletin point={point} slf={avalanche} euregio={euregio} italyAran={italyAran} french={french} />
       </div>
     </div>
   );

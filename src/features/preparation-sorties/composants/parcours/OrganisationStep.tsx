@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRefuges } from "@/features/refuges/composants/useRefuges";
 import { Segmented } from "@/ui/composants/Segmented";
+import { LazyGroupBlock } from "@/features/preparation-sorties/composants/groupe/LazyGroupBlock";
 import { addItem, countDone, ITEM_MAX, toggleItem } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { addParticipant, PARTICIPANT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/details";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
@@ -169,6 +170,7 @@ function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | n
           </ul>
         )}
         <AddLine label={t.person} button={t.addPerson} max={PARTICIPANT_NAME_MAX} onAdd={(name) => people((list) => addParticipant(list, name))} />
+        <LazyGroupBlock outing={outing} />
       </li>
     </ol>
   );

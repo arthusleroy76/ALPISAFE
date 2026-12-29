@@ -3,11 +3,15 @@
  * écran a lu ou écrit en dernier (`base`), ce qu'il veut écrire (`mine`) et ce qui est gardé sur l'appareil (`stored`).
  * Un champ que je n'ai pas changé vient du stockage, sinon le mien l'emporte. Sans dialogue de conflit.
  */
+import { dangerNotesField } from "@/features/preparation-sorties/logique/dangers/notes";
+import { withGroup, type Group } from "@/features/preparation-sorties/logique/groupe/group";
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { EMPTY_PREP, PREP_STEPS, TERRAIN_MAX, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
 import { ITEMS_MAX } from "./checklist";
+import { rescueField } from "@/features/preparation-sorties/logique/secours/contact";
 import { keepChecks } from "./party-check";
-import { readSavedOuting, type SavedOuting } from "./saved";
+import { readReport } from "./report";
+import { readSavedOuting, type Done, type SavedOuting } from "./saved";
 import { readNights } from "./stages";
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object";
@@ -40,6 +44,12 @@ function mergeRows<T>(key: (row: T) => string, base: T[], mine: T[], stored: T[]
   });
 }
 
+/** Par personne et par critère : chacun vient de l'écran qui l'a changé. */
+function mergeGroup(base: Group = {}, mine: Group = {}, stored: Group = {}): Group {
+  const of = (group: Group, name: string) => (Object.hasOwn(group, name) ? group[name] : {});
+  return Object.fromEntries(keysOf(base, mine, stored).map((name) => [name, pickFields(of(base, name), of(mine, name), of(stored, name))]));
+}
+
 function mergePrep(base: Prep | null, mine: Prep | null, stored: Prep | null): Prep | null {
   if (!mine && !stored) return null;
   const [b, m, s] = [base ?? EMPTY_PREP, mine ?? EMPTY_PREP, stored ?? EMPTY_PREP];
@@ -51,15 +61,51 @@ function mergePrep(base: Prep | null, mine: Prep | null, stored: Prep | null): P
     if (from.checked[id] !== undefined) checked[id] = from.checked[id];
     if (from.checkedFor[id] !== undefined) checkedFor[id] = from.checkedFor[id];
   }
+  const fields = pickFields(b, m, s);
+  // Rendues note par note plus bas : la version entière d'un écran ferait revenir une note effacée sur l'autre.
+  delete fields.dangerNotes;
+  delete fields.decisions;
+  delete fields.group;
+  // Point de décision par point de décision, pour la même raison.
+  const points = (prep: Prep) => (prep.decisions ?? {}) as Record<string, object>;
+  const decisions = pickFields(points(b), points(m), points(s));
+  const zones = pickFields(b.zones ?? {}, m.zones ?? {}, s.zones ?? {});
+  delete fields.zones;
+  // Écrite des deux côtés, une décision se fusionne champ par champ.
+  const unwritten = { limit: "", watch: "", otherwise: "" };
+  for (const [id, mineOne] of Object.entries(points(m))) {
+    const storedOne = points(s)[id];
+    if (storedOne && decisions[id]) decisions[id] = pickFields<object>(points(b)[id] ?? unwritten, mineOne, storedOne);
+  }
+  delete fields.rescue;
+  const group = mergeGroup(b.group, m.group, s.group);
   return {
-    ...pickFields(b, m, s),
+    ...fields,
+    ...(Object.keys(group).length > 0 && { group }),
+    // Champ par champ : le numéro changé sur un écran et l'heure changée sur l'autre restent tous les deux.
+    ...rescueField(pickFields<object>(b.rescue ?? {}, m.rescue ?? {}, s.rescue ?? {})),
     weather: pickFields(b.weather, m.weather, s.weather),
     bulletins: pickFields(b.bulletins, m.bulletins, s.bulletins),
+    ...(Object.keys(zones).length > 0 && { zones }),
     terrain: mergeRows((note) => note.id, b.terrain, m.terrain, s.terrain).slice(0, TERRAIN_MAX),
     basis: pickFields(b.basis, m.basis, s.basis),
     checked,
     checkedFor,
+    // Une note par danger : chacune vient de l'écran qui l'a changée.
+    ...dangerNotesField(pickFields<Record<string, string>>(b.dangerNotes ?? {}, m.dangerNotes ?? {}, s.dangerNotes ?? {})),
+    ...(Object.keys(decisions).length > 0 && { decisions }),
   };
+}
+
+/** La date, la note et chaque champ du compte rendu viennent de l'écran qui les a changés, heure par heure. */
+function mergeDone(base: Done | null, mine: Done | null, stored: Done | null): Done | null {
+  if (!mine || !stored) return pick(base, mine, stored);
+  const [b, m, s] = [base?.report ?? {}, mine.report ?? {}, stored.report ?? {}];
+  const times = pickFields<Record<string, object>>(b.times ?? {}, m.times ?? {}, s.times ?? {});
+  const report = readReport({ ...pickFields<object>(b, m, s), times });
+  const fields: Done = pickFields<Done>(base ?? { on: "", note: "" }, mine, stored);
+  delete fields.report;
+  return { ...fields, ...(report && { report }) };
 }
 
 /** Une version telle qu'elle se relit du stockage, pour comparer ce qui est comparable. */
@@ -72,7 +118,7 @@ export const sameContent = (a: SavedOuting, b: SavedOuting) => sameValue({ ...as
 export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: SavedOuting, savedAt: string): SavedOuting {
   const base = asStored(from);
   const stored = asStored(kept);
-  if (sameValue(base, stored)) return { ...wanted, savedAt };
+  if (sameValue(base, stored)) return { ...withGroup(wanted), savedAt };
   const mine = asStored(wanted);
 
   const details = pickFields(base.details, mine.details, stored.details);
@@ -84,6 +130,7 @@ export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: Saved
   const merged: SavedOuting = {
     ...pickFields(base, mine, stored),
     savedAt,
+    done: mergeDone(base.done, mine.done, stored.done),
     details: { ...details, date: dated.details.date, checks: keepChecks(details.checks, details.participants) },
     planB: pickFields(base.planB, mine.planB, stored.planB),
     timing: pickFields(base.timing, mine.timing, stored.timing),
@@ -98,6 +145,8 @@ export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: Saved
     Object.assign(merged, { main, variant, checkpoints, tooFar, nights, dayStarts, planB: { ...merged.planB, checkpoint: side.planB.checkpoint } });
   }
   merged.nights = readNights(merged.nights, merged.checkpoints);
+  // Les réponses d'un prénom que la fusion ne garde pas s'effacent.
+  const grouped = withGroup(merged);
   // « Relire » n'a ni contenu ni base : cet appel ne fait que retirer les coches qui ne valent plus.
-  return merged.prep ? withContent(merged, "relire", {}) : merged;
+  return grouped.prep ? withContent(grouped, "relire", {}) : grouped;
 }

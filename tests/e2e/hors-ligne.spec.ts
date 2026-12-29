@@ -135,7 +135,10 @@ test("sans réseau, une préparation sans trace se relit à son adresse, avec la
     // Lecture seule : rien à cocher, renommer ou supprimer, et aucun lien vers les étapes.
     await expect(sheet.locator("input, textarea, select")).toHaveCount(0);
     await expect(sheet.getByRole("button", { name: /Supprimer/ })).toHaveCount(0);
-    await expect(sheet.getByRole("link")).toHaveCount(0);
+    // Aucun lien vers le réseau : seuls les numéros s'appellent, sans données mobiles.
+    await expect(sheet.locator('a:not([href^="tel:"])')).toHaveCount(0);
+    await expect(sheet.locator('a[href="tel:112"]')).toHaveCount(1);
+    await expect(sheet.getByRole("region", { name: "Fiche de secours" })).toContainText("La Chamoniarde");
     // Les styles de la feuille sont venus avec la page de repli.
     await expect(sheet.locator(".prep-part").first()).toHaveCSS("display", "grid");
     for (const [width, scheme] of [[375, "light"], [375, "dark"], [1280, "light"], [1280, "dark"]] as const) {

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { withContent, withOutcome } from "@/features/preparation-sorties/logique/parcours/draft";
@@ -8,12 +9,20 @@ import type { Outcome as Decision } from "@/features/preparation-sorties/logique
 import { buildReview } from "@/features/preparation-sorties/logique/parcours/review";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
+import { frHoraire } from "@/shared/i18n/fr-horaire";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { focusShown, Reasons } from "./Reasons";
 
 const t = fr.prepare.repli;
+
+// L'horaire et ses calculs ne pèsent pas sur la première page du parcours.
+const HoraireBlock = dynamic(
+  () => import("./HoraireBlock").catch(() => Unloaded),
+  { loading: () => <p role="status" className="hint">{frHoraire.loading}</p> },
+);
+const Unloaded = () => <p role="alert" className="notice notice-warn">{frHoraire.notLoaded}</p>;
 
 /** Reporter et annuler, à la même hauteur que le reste. Aucune autre sortie n'est proposée ensuite. */
 function Outcome({ closed }: { closed: boolean }) {
@@ -58,7 +67,7 @@ function Body() {
   if (!outing?.prep?.place) return <NeedPlace />;
   const { triggers } = outing.prep;
   const { note, limit } = outing.planB;
-  const open = buildReview(outing, new Date(now)).toCheck.filter((line) => line.step !== "repli");
+  const open = buildReview(outing, new Date(now), false).toCheck.filter((line) => line.step !== "repli");
   return (
     <>
       <Reasons step="repli" />
@@ -76,7 +85,7 @@ function Body() {
         <div className="prep-limit">
           <label>
             {t.limit}
-            <input type="time" value={limit} onChange={(event) => update((current) => withContent(current, "repli", { planB: { limit: event.target.value } }))} />
+            <input id="prep-limit-time" type="time" value={limit} onChange={(event) => update((current) => withContent(current, "repli", { planB: { limit: event.target.value } }))} />
           </label>
         </div>
         <section className="prep-leaf" aria-labelledby="prep-then">
@@ -86,6 +95,7 @@ function Body() {
       </div>
       {!triggers.trim() && !note.trim() && <p className="prep-nothing">{t.empty}</p>}
       <Outcome closed={outing.status === "annulee" || outing.status === "faite"} />
+      <HoraireBlock />
       <MiniMap step="repli" />
     </>
   );

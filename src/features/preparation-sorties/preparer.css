@@ -162,7 +162,7 @@
 .prep-printed { display: none; }
 .prep-extracts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; overflow-wrap: anywhere; }
 .prep-extract { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-.prep-extract h3 { font-size: 1rem; }
+.prep-extract h3, .prep-extract h4 { font-size: 1rem; }
 .prep-extract dl { display: grid; gap: .15rem; margin: 0; font-size: .88rem; }
 .prep-extract dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .5rem; }
 .prep-extract dt { color: var(--as-ink-muted); }
@@ -317,10 +317,9 @@
   .prep .prep-checks input[type="checkbox"] { appearance: auto; }
   .prep .prep-checks input[type="checkbox"]:checked::after { content: none; }
 }
-
 /* La feuille « Relire » s'imprime aussi depuis la page de repli, hors du parcours : d'où les deux racines. */
 @media print {
-  .site-header, .site-footer, .skip-link, .prep-bar, .prep-actions, .prep-remove, .prep-share, .prep-print, .prep-lines a, .prep-relire .prep-head .row { display: none; }
+  .site-header, .site-footer, .skip-link, .prep-bar, .prep-actions, .prep-remove, .prep-share, .prep-print, .prep-part.prep-decision, .prep-part.prep-recall, .prep-lines a, .prep-relire .prep-head .row { display: none; }
   .prep { padding: 0; }
   /* Feuille blanche même en thème sombre. */
   :root:has(.prep, .prep-relire), :root:has(.prep, .prep-relire) body { color-scheme: light !important; background: Canvas !important; color: CanvasText !important; }
@@ -442,6 +441,7 @@
 .prep-open h3 { font-size: 1rem; font-weight: 600; }
 .prep-open ul { margin: .25rem 0 0; padding: 0; list-style: none; font-size: .88rem; }
 .prep-open li { padding: .35rem 0; }
+.prep-orphan { overflow-wrap: anywhere; white-space: pre-line; }
 .prep-limit { display: grid; justify-items: start; }
 .prep-limit label { display: grid; gap: .25rem; font-size: .875rem; font-weight: 500; }
 .prep-limit input { min-height: 48px; padding-inline: .75rem; border: 1px solid var(--as-ink-muted); border-radius: var(--prep-r-s); background: var(--prep-field); color: var(--as-ink); font-size: 1.5rem; }
@@ -465,3 +465,6 @@
   .prep .prep-night .segmented:last-of-type { display: grid; grid-template-columns: 1fr 1fr; justify-self: stretch; }
   .prep-night .segmented:last-of-type span { display: grid; place-content: center; }
 }
+.prep-facts { display: grid; gap: .4rem; margin: 0; overflow-wrap: anywhere; }
+.prep-facts dt { font-size: .8rem; color: var(--as-ink-muted); }
+.prep-facts dd { margin: 0; }

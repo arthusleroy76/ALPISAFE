@@ -1,7 +1,12 @@
 /** Ce que le parcours guidé ajoute à une sortie : types, lecture défensive et clés. Conception : docs/refonte/2026-12-23-parcours-guide-design.md. */
+import { groupField, type Group } from "@/features/preparation-sorties/logique/groupe/group";
+import { dangerNotesField, type DangerNotes } from "@/features/preparation-sorties/logique/dangers/notes";
+import { rescueField, type Rescue } from "@/features/preparation-sorties/logique/secours/contact";
+import { decisionField, type FinalDecision } from "./decision-lue";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { describeDate } from "@/features/preparation-sorties/logique/sortie/details";
 import { isTimezone, number, record } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { ACTIVITIES, type ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 import { pointKey, readBulletins, type Bulletins } from "./bulletin";
 
 export const PREP_STEPS = [
@@ -30,7 +35,8 @@ export type PrepPlace = {
 };
 export type Period = { from: string; to: string };
 /** Ce qui valait quand l'étape a été remplie : le lieu, et la date ou la période. */
-export type Basis = { place: string; placeName: string; when: string };
+/** `track` : l'empreinte de la trace, gardée pour le repli seulement, dont les décisions désignent des endroits. */
+export type Basis = { place: string; placeName: string; when: string; track?: string };
 /** Signes d'avalanche dits vus par l'auteur d'un retour. Aucune valeur « rien vu » : une liste vide ne dit rien. */
 export const SIGNS = ["signe", "recente", "spontanee", "declenchement"] as const;
 export type Sign = (typeof SIGNS)[number];
@@ -71,14 +77,43 @@ export type Prep = {
   terrain: TerrainNote[];
   /** Le dernier extrait lu de chaque service d'avalanche. */
   bulletins: Bulletins;
+  /**
+   * Les zones de bulletin traversées par la trace, une entrée par service et zone, en plus de `bulletins`. Gardées
+   * brutes et relues par `readZones` (zones.ts), pour la même raison que `relief`.
+   */
+  zones?: Record<string, unknown>;
+  /**
+   * Le terrain lu sous la trace, absent tant qu'il n'a pas été demandé. Gardé brut ici et relu par `readRelief`
+   * là où il sert : son lecteur pèserait sur la carte, qui relit les sorties sans jamais l'afficher.
+   */
+  relief?: unknown;
   access: string;
   night: Night;
   triggers: string;
+  /**
+   * Valeurs du modèle aux altitudes de la trace, gardées telles quelles : `readTop` (weather-top.ts) les relit là où
+   * elles s'affichent, pour que ce lecteur ne pèse pas sur la carte.
+   */
+  top?: unknown;
   basis: Partial<Record<PrepStepId, Basis>>;
   /** Heure à laquelle la personne a dit avoir vérifié l'étape. */
   checked: Partial<Record<PrepStepId, number>>;
   /** Empreinte de ce qui était écrit à ce moment : la coche ne vaut que pour ça. */
   checkedFor: Partial<Record<PrepStepId, string>>;
+  /** Points de décision, gardés tels quels : `readDecisions` (decisions.ts) les relit là où ils s'affichent. */
+  decisions?: unknown;
+  /** Minutes de trajet depuis chez soi, telles que saisies. Aucun lieu de domicile n'est gardé. */
+  travel?: string;
+  /** Absent tant que rien n'est noté à côté d'un danger. */
+  dangerNotes?: DangerNotes;
+  /** L'activité reprise d'un itinéraire. Différente de celle de la sortie : la personne a choisi. */
+  activityFromRoute?: ActivityId;
+  /** Proche à prévenir et moyens emportés : absent tant que rien n'est noté. */
+  rescue?: Rescue;
+  /** « Je la maintiens » ou « Je l'adapte », notée à « Relire ». */
+  decision?: FinalDecision;
+  /** Ce qui est noté sur chaque membre du groupe. Reste sur l'appareil. */
+  group?: Group;
 };
 
 export const EMPTY_PREP: Prep = {
@@ -195,10 +230,15 @@ function perStep<T>(value: unknown, read: (item: unknown) => T | null): Partial<
 }
 
 function readBasis(value: unknown): Basis | null {
-  const { place, placeName, when } = record(value) ?? {};
+  const { place, placeName, when, track } = record(value) ?? {};
   return typeof place === "string" && typeof placeName === "string" && typeof when === "string"
-    ? { place: place.slice(0, 40), placeName: placeName.slice(0, PLACE_NAME_MAX), when: when.slice(0, 21) }
+    ? { place: place.slice(0, 40), placeName: placeName.slice(0, PLACE_NAME_MAX), when: when.slice(0, 21), ...(typeof track === "string" && { track: track.slice(0, 20) }) }
     : null;
+}
+
+function routeActivityField(value: unknown): { activityFromRoute?: ActivityId } {
+  const found = ACTIVITIES.find(({ id }) => id === value)?.id;
+  return found ? { activityFromRoute: found } : {};
 }
 
 /** `null` : la sortie n'a pas de préparation. Ce qui est abîmé est écarté morceau par morceau. */
@@ -206,6 +246,11 @@ export function readPrep(value: unknown): Prep | null {
   const data = record(value);
   if (!data || Array.isArray(value)) return null;
   return {
+    ...(record(data.relief) && { relief: data.relief }),
+    ...(record(data.zones) && { zones: record(data.zones)! }),
+    ...(record(data.top) && { top: data.top }),
+    ...(record(data.decisions) && { decisions: data.decisions }),
+    ...(typeof data.travel === "string" && { travel: data.travel.slice(0, 6) }),
     place: readPlace(data.place),
     period: readPeriod(data.period),
     step: oneOf(STEP_IDS, data.step) ?? "lieu",
@@ -220,6 +265,11 @@ export function readPrep(value: unknown): Prep | null {
     basis: perStep(data.basis, readBasis),
     checked: perStep(data.checked, number),
     checkedFor: perStep(data.checkedFor, (item) => (typeof item === "string" ? item.slice(0, 20) : null)),
+    ...dangerNotesField(data.dangerNotes),
+    ...routeActivityField(data.activityFromRoute),
+    ...rescueField(data.rescue),
+    ...decisionField(data.decision),
+    ...groupField(data.group),
   };
 }
 
@@ -247,18 +297,34 @@ export function stepContent({ prep, details, timing, planB }: SavedOuting, step:
       return access.trim() || night.planned !== null || night.hut.trim() || night.booking !== "a-faire" || details.participants.length || timing.start
         ? [access, night.planned, night.hut, night.booking, night.bookedFor, details.participants, timing.start]
         : null;
-    case "repli": return triggers.trim() || planB.note.trim() || planB.limit ? [triggers, planB.note, planB.limit, planB.checkpoint] : null;
+    // Les décisions ne s'ajoutent que quand il y en a : l'empreinte d'une ancienne sortie ne change pas.
+    case "repli": return triggers.trim() || planB.note.trim() || planB.limit || prep?.decisions
+      ? [triggers, planB.note, planB.limit, planB.checkpoint, ...(prep?.decisions ? [prep.decisions] : [])]
+      : null;
     case "relire": return null;
   }
 }
 
-/** Empreinte courte (FNV-1a) du lieu, de la date et du contenu d'une étape ; pour Conditions, des bulletins lus aussi. */
+/** Empreinte courte (FNV-1a) d'un texte. */
+export function fingerprint(value: string): string {
+  let hash = 0x811c9dc5;
+  for (const char of value) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
+  return (hash >>> 0).toString(36);
+}
+
+let stamped: { text: string; stamp: string } | null = null;
+
+/** L'empreinte d'une trace, gardée : ce fichier peut peser plusieurs mégaoctets et se demande à chaque rendu. */
+export function trackStamp(text: string): string {
+  if (stamped?.text !== text) stamped = { text, stamp: fingerprint(text) };
+  return stamped.stamp;
+}
+
+/** Empreinte du lieu, de la date et du contenu d'une étape ; pour Conditions, des bulletins lus aussi. */
 export function stepSignature(outing: SavedOuting, step: PrepStepId): string {
   const { place, when } = basisOf(outing);
-  let hash = 0x811c9dc5;
-  const reads = step === "conditions" ? Object.values(outing.prep?.bulletins ?? {}).map((bulletin) => bulletin.readAt).sort() : [];
-  for (const char of JSON.stringify([place, when, stepContent(outing, step), ...(reads.length ? [reads] : [])])) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
-  return (hash >>> 0).toString(36);
+  const reads = step === "conditions" ? [...Object.values(outing.prep?.bulletins ?? {}), ...Object.values(outing.prep?.zones ?? {})].map((read) => (read as { readAt?: number }).readAt).sort() : [];
+  return fingerprint(JSON.stringify([place, when, stepContent(outing, step), ...(reads.length ? [reads] : [])]));
 }
 
 export const CHECKABLE: readonly PrepStepId[] = ["conditions", "organisation", "repli"];
