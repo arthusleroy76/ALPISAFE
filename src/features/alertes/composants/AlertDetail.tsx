@@ -1,6 +1,6 @@
 "use client";
 
-import type { Change, FollowEntry } from "@/features/alertes/logique/changes";
+import type { Change, FollowEntry } from "@/features/alertes/logique/follow-entry";
 import { frCompte } from "@/shared/i18n/fr-compte";
 
 const t = frCompte.alerts;

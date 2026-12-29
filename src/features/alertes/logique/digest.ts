@@ -3,26 +3,9 @@
  * publiée sur ce qui mérite une alerte) : degré, sous-degré suisse, problèmes, orientations, altitudes, évolution
  * dans la journée, amendement français, bulletin apparu.
  */
+import type { Digest, Field } from "@/features/alertes/logique/follow-entry";
 import type { Bra } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { elevationSide, type Bulletin } from "@/features/meteo-avalanches/avalanches/logique/common";
-
-export type Digest = {
-  publishedAt: number | null;
-  /** `moment|côté de l'altitude|degré|sous-degré`. */
-  degrees: string[];
-  periods: string[];
-  problems: string[];
-  /** `problème|moment`. */
-  moments: string[];
-  /** `problème|orientation`. */
-  aspects: string[];
-  /** `problème ou degré|altitude`. */
-  altitudes: string[];
-  amended: boolean;
-};
-export type Field = "degre" | "sous-degre" | "problemes" | "orientations" | "altitudes" | "evolution" | "amende" | "paru";
-
-export const DIGEST_LISTS = ["degrees", "periods", "problems", "moments", "aspects", "altitudes"] as const;
 
 const unique = (values: string[]) => [...new Set(values)].sort();
 type Degree = { level: number | null; subdivision: string; period: string; elevation?: string | null };

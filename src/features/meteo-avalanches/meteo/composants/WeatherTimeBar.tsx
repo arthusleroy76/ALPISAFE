@@ -26,7 +26,7 @@ const PLAY_INTERVAL_MS = 1200;
  * la personne doit toucher « Lecture ». Compacte : commandes, heure et nature, crédit ; le reste est dans « Légende ».
  * `legend` : image de légende (DWD) ; sans elle, un texte (RainViewer, EUMETSAT, NASA).
  */
-export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serviceFailed, legend, onIndex, onTogglePlay, onChangeLayer }: {
+export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serviceFailed, legend, onIndex, onTogglePlay, onChangeLayer, cloudsLegend = frExplorateur.weatherLayers.cloudsLegend }: {
   layer: WeatherLayerDef;
   /** Heure de validité de chaque image, triées, en millisecondes. */
   times: number[];
@@ -39,8 +39,10 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
   legend: string | null;
   onIndex: (index: number) => void;
   onTogglePlay: () => void;
-  /** Sur téléphone, le choix des couches est dans le panneau replié : ce bouton le rouvre. */
-  onChangeLayer: () => void;
+  /** Sur téléphone, le choix des couches est dans le panneau replié : ce bouton le rouvre. Sans lui, pas de bouton. */
+  onChangeLayer?: () => void;
+  /** Le texte des nuages renvoie au tableau des heures à venir, qui n'a pas le même nom partout. */
+  cloudsLegend?: string;
 }) {
   const last = Math.max(0, times.length - 1);
   const current = times[index];
@@ -67,7 +69,7 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
         <button type="button" onClick={onTogglePlay} aria-pressed={playing}>{playing ? frExplorateur.weatherLayers.pause : frExplorateur.weatherLayers.play}</button>
         <button type="button" onClick={() => onIndex(Math.min(last, index + 1))} disabled={index === last} aria-label={frExplorateur.weatherLayers.next}>»</button>
         {/* Dans la rangée des commandes : une rangée de plus couperait le crédit sur un petit écran. */}
-        <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={frExplorateur.explore.changeLayer} title={frExplorateur.explore.changeLayer}><Icon name="layers" /></button>
+        {onChangeLayer && <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={frExplorateur.explore.changeLayer} title={frExplorateur.explore.changeLayer}><Icon name="layers" /></button>}
         <input
           type="range" min={0} max={last} step={1} value={index} aria-label={daily ? frExplorateur.weatherLayers.dayCursor : frExplorateur.weatherLayers.cursor} aria-valuetext={label}
           onChange={(event) => onIndex(Number(event.target.value))}
@@ -97,7 +99,7 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
               // eslint-disable-next-line @next/next/no-img-element
               <img src={legend} alt={frExplorateur.weatherLayers.legendAlt(layer.label)} className="weather-legend-image" />
             )
-          : <p className="hint">{daily ? frExplorateur.weatherLayers.snowLegend : layer.source === "eumetsat" ? frExplorateur.weatherLayers.cloudsLegend : frExplorateur.weatherLayers.rainviewerLegend}</p>}
+          : <p className="hint">{daily ? frExplorateur.weatherLayers.snowLegend : layer.source === "eumetsat" ? cloudsLegend : frExplorateur.weatherLayers.rainviewerLegend}</p>}
         {layer.acknowledgement && <p className="hint">{layer.acknowledgement}</p>}
         <p className="hint">{frExplorateur.weatherLayers.caution}</p>
       </div>

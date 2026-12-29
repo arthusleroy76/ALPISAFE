@@ -6,6 +6,7 @@ export const meteoTexts = {
     avalanche: { path: "/fr/meteo/avalanche", nav: "Avalanche", title: "Bulletins d’avalanche", lede: "Le bulletin officiel qui couvre ton lieu, avec sa source et sa validité." },
     retours: { path: "/fr/meteo/retours", nav: "Retours", title: "Retours de sorties", lede: "Les sites où des pratiquants racontent leurs sorties." },
     webcams: { path: "/fr/meteo/webcams", nav: "Webcams", title: "Webcams de montagne", lede: "Les webcams recensées par Windy autour d’un lieu ou d’un massif." },
+    cartes: { path: "/fr/meteo/cartes", nav: "Cartes", title: "Cartes météo", lede: "Radar, satellite et prévisions sur la carte, une couche à la fois." },
   },
   loading: "Chargement…",
   place: (name: string) => `Lieu : ${name}`,

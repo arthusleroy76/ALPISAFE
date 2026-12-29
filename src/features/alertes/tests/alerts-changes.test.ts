@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { braDigest, bulletinDigest } from "@/features/alertes/logique/digest";
 import type { Bulletin } from "@/features/meteo-avalanches/avalanches/logique/common";
 import type { Bra } from "@/features/meteo-avalanches/avalanches/logique/bra";
-import { ALERT_SETTINGS, checkFollow, detectChanges, forecastDayOf, readFollows, type FollowEntry, type Observation } from "@/features/alertes/logique/changes";
+import { ALERT_SETTINGS, checkFollow, detectChanges, forecastDayOf } from "@/features/alertes/logique/changes";
+import { readFollows, type FollowEntry, type Observation } from "@/features/alertes/logique/follow-entry";
 import type { Forecast, Hour } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
 const DAY = "2026-12-24";
