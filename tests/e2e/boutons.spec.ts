@@ -1,0 +1,178 @@
+import type { Locator, Page } from "@playwright/test";
+import { toneCouples } from "../../src/ui/styles/contrast";
+import { openHome } from "./home-support";
+import { expect, PALETTE, rgb, test } from "./support";
+
+const DESIGN = "/fr/design";
+const demo = (page: Page, mode: "light" | "dark" = "light") => page.locator(`[data-demo="${mode}"]`);
+const forme = (bouton: Locator) => bouton.evaluate((el) => {
+  const css = getComputedStyle(el);
+  const rayons = [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius];
+  return { rayons: rayons.join(" | "), filtre: getComputedStyle(el, "::before").filter, px: (el as HTMLElement).style.getPropertyValue("--px"), echelle: css.scale };
+});
+const PILULE = "75px | 75px | 75px | 75px";
+
+/** La page est prête quand le script différé des boutons répond au pointeur. */
+async function ouvrir(page: Page, adresse = DESIGN) {
+  await page.goto(adresse, { waitUntil: "networkidle" });
+}
+
+for (const adresse of [DESIGN, "/fr/carte/outils"]) {
+  test(`${adresse} : aucun bouton souligné, le discret sans bordure visible, toute cible d'au moins 44 px`, async ({ page }) => {
+    await ouvrir(page, adresse);
+    await expect(page.locator(".button:visible").first()).toBeVisible();
+    const boutons = await page.locator(".button, .theme-toggle, .chip-button, .segmented label").filter({ visible: true }).evaluateAll((nodes) => nodes.map((n) => {
+      const css = getComputedStyle(n);
+      const box = n.getBoundingClientRect();
+      return { nom: `${n.className} ${n.textContent?.trim()}`, souligne: css.textDecorationLine, discret: n.classList.contains("button-quiet"), bord: css.borderTopColor, fond: css.backgroundColor, largeur: box.width, hauteur: box.height };
+    }));
+    for (const bouton of boutons) {
+      expect(bouton.souligne, bouton.nom).toBe("none");
+      expect(Math.min(bouton.largeur, bouton.hauteur), bouton.nom).toBeGreaterThanOrEqual(43.9);
+      if (bouton.discret) {
+        expect(bouton.bord, bouton.nom).toBe("rgba(0, 0, 0, 0)");
+        expect(bouton.fond, `${bouton.nom} : un voile le désigne`).not.toBe("rgba(0, 0, 0, 0)");
+      }
+    }
+  });
+}
+
+for (const mode of ["light", "dark"] as const) {
+  test(`fond et encre de chaque ton, à plat et à contour (thème ${mode})`, async ({ page }) => {
+    await ouvrir(page);
+    const { tons, inkMuted, surfaceAlt } = PALETTE[mode];
+    const lire = (selecteur: string) => demo(page, mode).locator(selecteur).first().evaluate((el) => { const css = getComputedStyle(el); return [css.backgroundColor, css.color, css.borderTopColor]; });
+    for (const ton of ["danger", "valide", "normal"] as const) {
+      const { fond, encre, texte } = tons[ton];
+      expect(await lire(`.button-primary[data-tone="${ton}"]:enabled`), ton).toEqual([fond, encre, fond].map(rgb));
+      expect((await lire(`.button[data-tone="${ton}"]:not(.button-primary, .button-quiet):enabled`)).slice(1), ton).toEqual([texte, texte].map(rgb));
+      expect((await lire(`.button-quiet[data-tone="${ton}"]:enabled`))[1], ton).toBe(rgb(texte));
+    }
+    // Désactivé : lisible à plat, sans opacité.
+    for (const variante of ["button-primary", "button-quiet"]) {
+      expect((await lire(`.${variante}:disabled`)).slice(0, 2)).toEqual([surfaceAlt, inkMuted].map(rgb));
+      expect(await demo(page, mode).locator(`.${variante}:disabled`).first().evaluate((el) => [getComputedStyle(el).opacity, getComputedStyle(el).cursor])).toEqual(["1", "not-allowed"]);
+    }
+    for (const couple of toneCouples(PALETTE[mode]).filter((c) => c.nom.startsWith("désactivé"))) expect(couple.fond).toBe(surfaceAlt);
+  });
+}
+
+test("au clavier : un contour d'au moins 2 px sur une pilule régulière, même sous la souris", async ({ page }) => {
+  await ouvrir(page);
+  const bouton = demo(page).locator(".button-primary").first();
+  await demo(page).locator(".button").first().focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  for (const cible of [page.locator(":focus-visible"), bouton]) {
+    if (cible === bouton) await bouton.focus();
+    await cible.hover();
+    await expect.poll(async () => (await forme(cible)).rayons).toBe(PILULE);
+    expect(await cible.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2);
+  }
+});
+
+test("sous la souris, la forme change, le script pose --px, et le bouton revient à la pilule en sortant", async ({ page }) => {
+  await ouvrir(page);
+  for (const variante of [".button-primary", ".button-quiet", ".button:not(.button-primary, .button-quiet)", ".button-rond"]) {
+    const bouton = demo(page).locator(variante).first();
+    await bouton.scrollIntoViewIfNeeded();
+    const repos = await forme(bouton);
+    const box = (await bouton.boundingBox())!;
+    await page.mouse.move(box.x + box.width * .8, box.y + box.height * .7, { steps: 4 });
+    await expect.poll(async () => (await forme(bouton)).rayons, variante).not.toBe(repos.rayons);
+    await expect.poll(async () => (await forme(bouton)).px, variante).toMatch(/px$/);
+    if (variante === ".button-primary") {
+      await expect.poll(async () => (await forme(bouton)).filtre).toContain("#as-goutte");
+      // La goutte suit encore le pointeur un peu hors du bouton.
+      await page.mouse.move(box.x + box.width * .8, box.y + box.height + 12, { steps: 3 });
+      await expect.poll(() => bouton.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--tient"))).toBe("1");
+    }
+    await page.mouse.move(1, 1, { steps: 3 });
+    await expect.poll(async () => (await forme(bouton)).rayons, variante).toBe(repos.rayons);
+    if (variante === ".button-primary") await expect.poll(async () => (await forme(bouton)).filtre).toBe("none");
+  }
+});
+
+test("avec « réduire les animations », le survol ne change ni le rayon ni le filtre, et aucun groupe ne fusionne", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ouvrir(page);
+  for (const variante of [".button-primary", ".button-quiet"]) {
+    const bouton = demo(page).locator(variante).first();
+    const repos = await forme(bouton);
+    await bouton.hover();
+    await page.mouse.down();
+    expect(await forme(bouton), variante).toEqual(repos);
+    await page.mouse.up();
+  }
+  await expect(page.locator("[data-fusion], .fusion i")).toHaveCount(0);
+});
+
+test("aucun élément au filtre actif ne contient de texte", async ({ page }) => {
+  await ouvrir(page);
+  await demo(page).locator(".button-primary").first().hover();
+  await expect.poll(async () => (await forme(demo(page).locator(".button-primary").first())).filtre).toContain("#as-goutte");
+  const fautifs = await page.evaluate(() => [...document.querySelectorAll("body *")].flatMap((el) => {
+    const propre = getComputedStyle(el).filter.includes("url(") && el.textContent?.trim();
+    const calque = getComputedStyle(el, "::before");
+    const pseudo = calque.filter.includes("url(") && !['""', "none"].includes(calque.content);
+    return propre || pseudo ? [el.outerHTML.slice(0, 80)] : [];
+  }));
+  expect(fautifs).toEqual([]);
+});
+
+test("la fusion pose un pâté par choix, suit un clic et soude les voisins", async ({ page }) => {
+  await ouvrir(page);
+  const zone = demo(page);
+  const groupe = zone.locator(".segmented");
+  const pate = groupe.locator(".fusion i");
+  await expect(groupe).toHaveAttribute("data-fusion", "on");
+  await expect(pate).toHaveCount(1);
+  const sur = async (libelle: string) => {
+    const [a, b] = await Promise.all([pate.boundingBox(), groupe.locator("label", { hasText: libelle }).boundingBox()]);
+    return Math.abs(a!.x - b!.x) < 1.5 && Math.abs(a!.width - b!.width) < 1.5;
+  };
+  await expect.poll(() => sur("Liste")).toBe(true);
+  await groupe.getByText("Profil").click();
+  await expect.poll(() => sur("Profil")).toBe(true);
+  expect(await groupe.locator("input:checked + span").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+
+  const filtres = zone.locator(".demo-filtres");
+  const choisis = filtres.locator(".fusion i[data-choisi]");
+  await expect(choisis).toHaveCount(1);
+  await filtres.getByRole("button", { name: "Raquettes" }).click();
+  await expect(choisis).toHaveCount(2);
+  await expect(filtres.locator(".fusion-traits b")).toHaveCount(1);
+  // Les deux pâtés débordent dans l'intervalle et se chevauchent presque : le filtre fait le pont.
+  await expect.poll(() => choisis.evaluateAll((nodes) => nodes[1].getBoundingClientRect().left - nodes[0].getBoundingClientRect().right)).toBeLessThan(0);
+  await filtres.getByRole("button", { name: "Ski" }).click();
+  await expect(choisis).toHaveCount(1);
+  await expect(filtres.locator(".fusion-traits b")).toHaveCount(0);
+});
+
+test("en contraste forcé, les calques sont cachés et le choix reste marqué", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await ouvrir(page);
+  await expect(page.locator(".fusion").first()).toBeHidden();
+  const bouton = demo(page).locator(".button-primary").first();
+  expect(await bouton.evaluate((el) => getComputedStyle(el, "::before").display)).toBe("none");
+  const fond = (el: Element) => getComputedStyle(el).backgroundColor;
+  expect(await demo(page).locator('.button[aria-pressed="true"]').first().evaluate(fond)).not.toBe(await bouton.evaluate(fond));
+});
+
+test("l'accueil garde ses boutons, au repos comme au survol", async ({ page }) => {
+  await openHome(page);
+  const bouton = page.locator(".accueil .button-primary").first();
+  const simple = page.locator(".accueil .button:not(.button-primary)").first();
+  const lire = (cible: Locator) => cible.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return [css.backgroundColor, css.color, css.borderTopColor, css.borderTopWidth, css.borderTopLeftRadius, css.letterSpacing, css.fontWeight, css.padding, css.minHeight, css.position, css.zIndex, css.scale, css.filter, css.textDecorationLine, getComputedStyle(el, "::before").content, getComputedStyle(el, "::after").content];
+  });
+  // Relevé le 29/12/2026 avant les boutons liquides.
+  const reste = ["1px", "75px", "normal", "400", "11.2px 32px", "48px", "static", "auto", "none", "none", "none", "none", "none"];
+  const avec = (fond: string, encre: string, trait: string) => [fond, encre, trait, ...reste];
+  await expect.poll(() => lire(simple)).toEqual(avec("rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "rgba(255, 255, 255, 0.4)"));
+  await expect.poll(() => lire(bouton)).toEqual(avec("rgb(255, 255, 255)", "rgb(0, 0, 0)", "rgb(255, 255, 255)"));
+  await simple.hover();
+  await expect.poll(() => lire(simple)).toEqual(["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 255, 255)", "1px", "75px", "0.8px", ...reste.slice(3)]);
+  expect(await simple.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--px"))).toBe("");
+});

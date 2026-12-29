@@ -6,7 +6,9 @@ import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "@fontsource-variable/bricolage-grotesque/wght.css";
 import type { Metadata } from "next";
 import { ContourArt } from "@/ui/composants/ContourArt";
-import { ACTIVE_DIRECTION, directions, themeCss, type Direction } from "@/ui/styles/tokens";
+import { Icon } from "@/ui/composants/Icon";
+import { ACTIVE_DIRECTION, directions, getDirection, styleVars, themeCss, type Direction } from "@/ui/styles/tokens";
+import { DemoBoutons } from "./DemoBoutons";
 import "./design.css";
 
 export const metadata: Metadata = { title: "Directions visuelles (document de travail)", robots: { index: false, follow: false } };
@@ -77,6 +79,42 @@ function SheetMock() {
 
 const SWATCHES = (d: Direction) => (["bg", "surface", "ink", "accent", "trace", "thread", "warn", "danger"] as const).map((key) => [key, d.light[key], d.dark[key]] as const);
 
+const VARIANTES = [["Secondaire", ""], ["Principal", "button-primary"], ["Discret", "button-quiet"]] as const;
+const TAILLES = [["Grand", "button-grand"], ["Courant", ""], ["Petit", "button-petit"]] as const;
+const TONS = [["Neutre", undefined], ["Danger", "danger"], ["Validé", "valide"], ["Normal", "normal"]] as const;
+
+/** Chaque variante, taille, ton et état, dans un thème donné. */
+function Boutons({ mode }: { mode: "light" | "dark" }) {
+  const classes = (...noms: string[]) => ["button", ...noms].filter(Boolean).join(" ");
+  return (
+    <div className="demo-boutons" data-demo={mode} style={{ ...styleVars(getDirection(ACTIVE_DIRECTION), mode), colorScheme: mode }}>
+      <h3>{mode === "light" ? "Thème clair" : "Thème sombre"}</h3>
+      {VARIANTES.map(([nom, variante]) => (
+        <div key={nom} className="demo-bloc">
+          <h4>{nom}</h4>
+          {TONS.map(([ton, tone]) => (
+            <div key={ton} className="demo-ligne">
+              {TAILLES.map(([taille, classe]) => (
+                <button key={taille} type="button" className={classes(variante, classe)} data-tone={tone}>{ton}</button>
+              ))}
+              <button type="button" className={classes(variante)} data-tone={tone} disabled>Désactivé</button>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="demo-ligne">
+        <button type="button" className="button" aria-disabled="true">Indisponible</button>
+        <button type="button" className="button" aria-pressed="true">Choisi</button>
+        {TONS.map(([ton, tone]) => (
+          <button key={ton} type="button" className="button button-rond" data-tone={tone} aria-label={`Chercher (${ton.toLowerCase()})`}><Icon name="search" /></button>
+        ))}
+        <button type="button" className="button button-rond button-primary" aria-label="Ajouter (principal)"><Icon name="plus" /></button>
+      </div>
+      <DemoBoutons />
+    </div>
+  );
+}
+
 export default function DesignPage() {
   return (
     <div className="design">
@@ -85,6 +123,11 @@ export default function DesignPage() {
         <h1>Trois directions visuelles</h1>
         <p>Document de travail : accueil, carte et fiche itinéraire pour chaque direction. Le bouton de thème en haut bascule clair et sombre. Les fiches utilisent des données fictives.</p>
       </div>
+      <section className="demo" aria-labelledby="boutons">
+        <h2 id="boutons">Boutons</h2>
+        <p>Rouge : action destructrice. Vert : action faite ou validée, jamais « sûr » ni un feu vert sur une sortie. Orange : action courante mise en avant. Sans ton : l’encre.</p>
+        <div className="demo-themes"><Boutons mode="light" /><Boutons mode="dark" /></div>
+      </section>
       {directions.map((d, i) => (
         <section key={d.id} className={`direction dir-${d.id}`} aria-labelledby={`dir-${d.id}`} data-direction={d.id}>
           <h2 id={`dir-${d.id}`}>{LETTERS[i]}. {d.name}{d.id === ACTIVE_DIRECTION && <small> retenue</small>}</h2>

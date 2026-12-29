@@ -1,0 +1,94 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useMediaQuery } from "@/shared/stockage/browser-store";
+
+const CHOIX = '[aria-pressed], [aria-selected], label, [data-on]';
+const CHOISI = '[aria-pressed="true"], [aria-selected="true"], label:has(input:checked), [data-on="true"]';
+
+type Pate = { left: number; right: number; top: number; bottom: number; choisi: boolean };
+type Trait = { left: number; top: number; height: number };
+type Etat = { pates: Pate[]; traits: Trait[]; multiple: boolean; sens: "avant" | "arriere" };
+
+/** Un pâté par choix (`multiple`), ou un seul qui glisse vers le choix coché. */
+function mesurer(groupe: HTMLElement, avant: Etat | null): Etat {
+  const tous = [...groupe.querySelectorAll<HTMLElement>(CHOIX)];
+  const multiple = groupe.dataset.choix === "multiple";
+  const { clientWidth: largeur, clientHeight: hauteur } = groupe;
+  const boites = tous
+    .map((el) => ({ x: el.offsetLeft, y: el.offsetTop, l: el.offsetWidth, h: el.offsetHeight, choisi: el.matches(CHOISI) }))
+    .filter((b) => b.l > 0 && (multiple || b.choisi));
+  const voisins = (a: (typeof boites)[number], b: (typeof boites)[number]) => a.choisi && b.choisi && Math.abs(a.y - b.y) < a.h / 2;
+  const traits: Trait[] = [];
+  const pates = boites.map((b, i) => {
+    let gauche = b.x;
+    let droite = b.x + b.l;
+    const precedent = boites[i - 1];
+    const suivant = boites[i + 1];
+    // Deux voisins choisis débordent chacun dans l'intervalle : le filtre les soude en un pont.
+    if (precedent && voisins(precedent, b)) gauche -= (b.x - precedent.x - precedent.l) / 2 + 3;
+    if (suivant && voisins(b, suivant)) {
+      droite += (suivant.x - droite) / 2 + 3;
+      traits.push({ left: (b.x + b.l + suivant.x) / 2, top: b.y + b.h * .28, height: b.h * .44 });
+    }
+    return { left: gauche, right: largeur - droite, top: b.y, bottom: hauteur - b.y - b.h, choisi: b.choisi };
+  });
+  const ancien = avant?.pates[0];
+  const sens = ancien && pates[0] && pates[0].left !== ancien.left ? (pates[0].left > ancien.left ? "avant" : "arriere") : avant?.sens ?? "avant";
+  return { pates, traits, multiple, sens };
+}
+
+/**
+ * Calque de fusion d'un groupe à bascule, à poser en premier enfant (après la légende d'un `fieldset`). Le groupe qui admet
+ * plusieurs choix porte `data-choix="multiple"`. Sans script ou en mouvement réduit : aucun calque, les fonds restent.
+ */
+export function Fusion() {
+  const calme = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const repere = useRef<HTMLSpanElement>(null);
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const relire = useCallback(() => {
+    const groupe = repere.current?.parentElement;
+    if (!groupe) return;
+    setEtat((avant) => {
+      const lu = mesurer(groupe, avant);
+      return JSON.stringify(lu) === JSON.stringify(avant) ? avant : lu;
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    const groupe = repere.current?.parentElement;
+    if (!groupe) return;
+    const attributs = new MutationObserver(relire);
+    attributs.observe(groupe, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed", "aria-selected", "data-on"] });
+    const tailles = new ResizeObserver(relire);
+    tailles.observe(groupe);
+    groupe.addEventListener("change", relire);
+    return () => {
+      attributs.disconnect();
+      tailles.disconnect();
+      groupe.removeEventListener("change", relire);
+      groupe.removeAttribute("data-fusion");
+    };
+  }, [relire]);
+
+  // Un choix changé par le code (radio contrôlé) ne modifie aucun attribut : on relit à chaque rendu du parent.
+  useEffect(() => relire());
+  const actif = !calme && !!etat?.pates.length;
+  useLayoutEffect(() => {
+    const groupe = repere.current?.parentElement;
+    if (!groupe) return;
+    if (actif) groupe.setAttribute("data-fusion", "on");
+    else groupe.removeAttribute("data-fusion");
+  }, [actif]);
+
+  return (
+    <>
+      <span ref={repere} className="fusion" aria-hidden="true" data-sens={etat?.sens} data-multiple={etat?.multiple || undefined}>
+        {actif && etat.pates.map(({ choisi, ...place }, i) => <i key={i} style={place} data-choisi={choisi || undefined} />)}
+      </span>
+      <span className="fusion-traits" aria-hidden="true">
+        {actif && etat.traits.map((trait, i) => <b key={i} style={trait} />)}
+      </span>
+    </>
+  );
+}

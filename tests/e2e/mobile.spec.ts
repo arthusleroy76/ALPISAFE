@@ -517,3 +517,15 @@ test("configurateur au téléphone : la recherche d'abord, la fiche à la place 
   await expect(row).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test("au toucher, un bouton s'écrase à l'appui et aucun survol ne reste collé", async ({ page }) => {
+  await page.goto("/fr/carte/outils", { waitUntil: "networkidle" });
+  const bouton = page.locator(".theme-toggle");
+  const forme = () => bouton.evaluate((el) => { const css = getComputedStyle(el); return [css.scale, css.borderTopLeftRadius, (el as HTMLElement).style.getPropertyValue("--px")]; });
+  const box = (await bouton.boundingBox())!;
+  const doigt = await page.context().newCDPSession(page);
+  await doigt.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+  await expect.poll(forme).toEqual(["0.96", "75px", ""]);
+  await doigt.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(forme).toEqual(["none", "75px", ""]);
+});

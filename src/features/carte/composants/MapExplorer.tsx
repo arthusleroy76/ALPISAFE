@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { Fusion } from "@/ui/composants/Fusion";
 import { deferred } from "@/ui/composants/deferred";
 import { Fold } from "@/ui/composants/Fold";
 import { Icon } from "@/ui/composants/Icon";
@@ -1047,6 +1048,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               {exploreCode.module && ((blocks) => (
                 <div className="stack">
                 <div className="explore-views" role="group" aria-label={frExplorateur.explore.views}>
+                  <Fusion />
                   {(["chercher", "couches"] as const).map((view) => (
                     <button key={view} type="button" className="button" aria-pressed={exploreView === view} onClick={() => setExploreView(view)}>
                       {view === "chercher" ? frExplorateur.explore.search : frExplorateur.explore.layers(layersShown.length + Number(observedOn) + Number(carnetOn))}
