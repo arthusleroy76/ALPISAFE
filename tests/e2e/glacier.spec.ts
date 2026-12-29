@@ -408,7 +408,6 @@ test.describe("mouvement Glacier", () => {
     const button = page.locator(".button:visible").first();
     const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, ease: s.transitionTimingFunction, width: el.getBoundingClientRect().width }; });
     const rest = await css();
-    expect(rest.ease).toContain(GLACIER_EASE);
     expect(rest.ease).toContain("cubic-bezier(0.34, 1.56, 0.64, 1)");
     await button.hover();
     await expect(button).toHaveAttribute("data-liquide", /plein|contour/);

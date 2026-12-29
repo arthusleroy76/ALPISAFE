@@ -207,6 +207,16 @@ test("un bouton qui change de rôle sous la souris prend aussitôt ses nouvelles
   expect(await bouton.evaluate((el) => el.style.getPropertyValue("--liquide-fond"))).toBe(rgb(PALETTE.light.tons.normal.fond));
 });
 
+for (const mode of [{ reducedMotion: "reduce" }, { forcedColors: "active" }, {}] as const) {
+  test(`${JSON.stringify(mode)} : une fois chargée, la page se repose`, async ({ page }) => {
+    await page.emulateMedia(mode);
+    await page.goto("/fr/meteo");
+    await expect(page.locator(".segmented").first()).toBeVisible();
+    // Un composant qui se redessine sans fin ne laisse jamais de temps libre.
+    await expect.poll(() => page.evaluate(() => new Promise((fini) => requestIdleCallback((reste) => fini(reste.didTimeout), { timeout: 1000 })))).toBe(false);
+  });
+}
+
 test("en contraste forcé, aucun calque et le choix reste marqué", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await ouvrir(page);

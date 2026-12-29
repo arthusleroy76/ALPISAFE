@@ -115,7 +115,7 @@ test("SLF en échec : la source est nommée, pas dite sans bulletin, et « Rées
   await expect(crossing(page)).not.toContainText(/sûr|feu vert/);
   // « Réessayer » s'aligne sur le bord des autres boutons, sans retrait.
   const retry = crossing(page).getByRole("button", { name: "Réessayer" });
-  expect(await retry.evaluate((el) => getComputedStyle(el).paddingInlineStart)).toBe("0px");
+  expect((await retry.boundingBox())!.x).toBeCloseTo((await crossing(page).getByText("Sans réponse : SLF (Suisse).").boundingBox())!.x, 0);
   network.down.delete("avalanche");
   await retry.click();
   await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");

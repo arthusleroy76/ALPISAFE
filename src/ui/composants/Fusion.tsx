@@ -62,13 +62,15 @@ export function Fusion() {
   const force = useMediaQuery("(forced-colors: active)");
   const repere = useRef<HTMLSpanElement>(null);
   const [etat, setEtat] = useState<Etat | null>(null);
+  const dernier = useRef<Etat | null>(null);
+  // Appelé après chaque rendu : ne toucher à l'état que si la mesure a changé, sinon le composant se redessine sans fin.
   const relire = useCallback(() => {
     const groupe = repere.current?.parentElement;
-    if (!groupe) return;
-    setEtat((avant) => {
-      const lu = mesurer(groupe, avant);
-      return JSON.stringify(lu) === JSON.stringify(avant) ? avant : lu;
-    });
+    if (!groupe?.hasAttribute("data-fusion")) return;
+    const lu = mesurer(groupe, dernier.current);
+    if (JSON.stringify(lu) === JSON.stringify(dernier.current)) return;
+    dernier.current = lu;
+    setEtat(lu);
   }, []);
 
   const anime = !calme && !force;
