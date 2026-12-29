@@ -1,11 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { addParticipant, PARTICIPANT_NAME_MAX, PARTICIPANTS_MAX, type Details } from "@/features/preparation-sorties/logique/sortie/details";
-import { describeProgress, keepChecks, PIECES, setState, type State } from "@/features/preparation-sorties/logique/sortie/party-check";
+import { describeProgress, PIECES, removePerson, setState, type State } from "@/features/preparation-sorties/logique/sortie/party-check";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 
-export function PartySection({ details, onChange }: { details: Details; onChange: (details: Details) => void }) {
+type Props = {
+  details: Details;
+  onChange: (details: Details) => void;
+  /** `false` : la liste des personnes se tient ailleurs, ce bloc ne garde que leurs déclarations, sous le titre de son repli. */
+  roster?: boolean;
+};
+
+export function PartySection({ details, onChange, roster = true }: Props) {
+  // Ce bloc existe deux fois quand la carte reste montée derrière Préparer : les groupes radio ne doivent pas se mêler.
+  const id = useId();
   const [name, setName] = useState("");
   const full = details.participants.length >= PARTICIPANTS_MAX;
   const add = () => {
@@ -14,9 +23,9 @@ export function PartySection({ details, onChange }: { details: Details; onChange
     setName("");
   };
   return (
-    <section aria-labelledby="party-title" className="stack">
-      <h2 id="party-title">Participants</h2>
-      <form className="search-line" onSubmit={(event) => { event.preventDefault(); add(); }}>
+    <section aria-labelledby={roster ? "party-title" : undefined} aria-label={roster ? undefined : "Participants"} className="stack">
+      {roster && <h2 id="party-title">Participants</h2>}
+      {roster && <form className="search-line" onSubmit={(event) => { event.preventDefault(); add(); }}>
         <div className="field">
           <label>
             <span>Ajouter une personne</span>
@@ -24,7 +33,7 @@ export function PartySection({ details, onChange }: { details: Details; onChange
           </label>
         </div>
         <button type="submit" className="button" disabled={full || !name.trim()}>Ajouter</button>
-      </form>
+      </form>}
       {details.participants.length > 0 && (
         <ul className="party" aria-label="Participants">
           {details.participants.map((person) => (
@@ -34,7 +43,7 @@ export function PartySection({ details, onChange }: { details: Details; onChange
                   <strong>{person}</strong>
                   <p className="hint">{describeProgress(details.checks[person])}</p>
                 </div>
-                <button type="button" className="roadbook-remove" onClick={() => { const participants = details.participants.filter((other) => other !== person); onChange({ ...details, participants, checks: keepChecks(details.checks, participants) }); }} aria-label={`Retirer ${person}`}>Retirer</button>
+                {roster && <button type="button" className="roadbook-remove" onClick={() => onChange(removePerson(details, person))} aria-label={`Retirer ${person}`}>Retirer</button>}
               </div>
               {PIECES.map((piece) => {
                 const state = details.checks[person]?.[piece.id] ?? null;
@@ -49,7 +58,7 @@ export function PartySection({ details, onChange }: { details: Details; onChange
                     <div className="party-choices">
                       {choices.map((choice) => (
                         <label key={choice.label} data-on={state === choice.value}>
-                          <input type="radio" name={`${person}-${piece.id}`} checked={state === choice.value} onChange={() => onChange({ ...details, checks: setState(details.checks, person, piece.id, choice.value) })} />
+                          <input type="radio" name={`${id}-${person}-${piece.id}`} checked={state === choice.value} onChange={() => onChange({ ...details, checks: setState(details.checks, person, piece.id, choice.value) })} />
                           <span>{choice.label}</span>
                         </label>
                       ))}
@@ -62,7 +71,7 @@ export function PartySection({ details, onChange }: { details: Details; onChange
         </ul>
       )}
       {details.participants.length > 0 && <p className="hint">{frAtelier.party.declaration}</p>}
-      <p className="hint">{frAtelier.details.party}</p>
+      {roster && <p className="hint">{frAtelier.details.party}</p>}
     </section>
   );
 }

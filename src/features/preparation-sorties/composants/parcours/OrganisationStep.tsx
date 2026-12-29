@@ -2,11 +2,12 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRefuges } from "@/features/refuges/composants/useRefuges";
 import { Segmented } from "@/ui/composants/Segmented";
-import { addItem, countDone, ITEM_MAX, toggleItem } from "@/features/preparation-sorties/logique/sortie/checklist";
+import { countDone } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { addParticipant, PARTICIPANT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/details";
+import { removePerson } from "@/features/preparation-sorties/logique/sortie/party-check";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { chooseHut, settleHut, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night } from "@/features/preparation-sorties/logique/parcours/prep";
@@ -31,6 +32,10 @@ const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalog
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
 const MissingBlock = () => <p role="alert" className="notice notice-warn">{fr.prepare.organisation.parkingsMissing}</p>;
 const NearbyTransport = dynamic(() => import("./NearbyTransport").catch(() => ({ default: MissingBlock })), {
+  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+});
+const loadKit = () => import("./KitBody");
+const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock })), {
   loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
 });
 const t = fr.prepare.organisation;
@@ -123,7 +128,7 @@ function NearbyFold({ from, ...rest }: Nearby) {
   );
 }
 
-/** Une ligne de texte et son bouton : pour un prénom comme pour une ligne du matériel. */
+/** Une ligne de texte et son bouton. */
 function AddLine({ label, button, max, onAdd }: { label: string; button: string; max: number; onAdd: (value: string) => void }) {
   const [value, setValue] = useState("");
   const submit = (event: FormEvent) => {
@@ -142,7 +147,10 @@ function AddLine({ label, button, max, onAdd }: { label: string; button: string;
 function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | null; nearby: Nearby | null }) {
   const { update } = useParcours();
   const { participants } = outing.details;
-  const people = (next: (list: string[]) => string[]) => update((now) => withContent(now, "organisation", { details: { participants: next(now.details.participants) } }));
+  const people = (next: (details: SavedOuting["details"]) => SavedOuting["details"]) => update((now) => {
+    const { participants: list, checks } = next(now.details);
+    return withContent(now, "organisation", { details: { participants: list, checks } });
+  });
   return (
     <ol className="prep-stations">
       <Eve outing={outing} area={area} />
@@ -164,37 +172,26 @@ function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | n
         {participants.length > 0 && (
           <ul className="prep-people">
             {participants.map((name) => (
-              <li key={name}>{name}<button type="button" aria-label={t.removePerson(name)} onClick={() => people((list) => list.filter((item) => item !== name))}>×</button></li>
+              <li key={name}>{name}<button type="button" aria-label={t.removePerson(name)} onClick={() => people((details) => removePerson(details, name))}>×</button></li>
             ))}
           </ul>
         )}
-        <AddLine label={t.person} button={t.addPerson} max={PARTICIPANT_NAME_MAX} onAdd={(name) => people((list) => addParticipant(list, name))} />
+        <AddLine label={t.person} button={t.addPerson} max={PARTICIPANT_NAME_MAX} onAdd={(name) => people((details) => ({ ...details, participants: addParticipant(details.participants, name) }))} />
       </li>
     </ol>
   );
 }
 
 function Kit({ outing }: { outing: SavedOuting }) {
-  const { update } = useParcours();
   const items = outing.checklist;
-  const set = (next: (list: SavedOuting["checklist"]) => SavedOuting["checklist"]) => update((now) => {
-    const checklist = next(now.checklist);
-    return checklist === now.checklist ? now : { ...now, checklist };
-  });
+  // Le contenu reste monté une fois ouvert : replier ne perd pas une saisie en cours.
+  const [opened, setOpened] = useState(false);
+  // Demandé dès l'étape, pour que le bloc s'ouvre encore si le réseau tombe ensuite.
+  useEffect(() => void loadKit().catch(() => {}), []);
   return (
-    <details className="prep-kit">
+    <details className="prep-kit" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary><span>{t.kit}</span> <span className="hint">{t.kitCount(countDone(items), items.length)}</span></summary>
-      {items.length > 0 && (
-        <ul className="prep-checks">
-          {items.map((item) => (
-            <li key={item.label}>
-              <label><input type="checkbox" checked={item.done} onChange={() => set((list) => toggleItem(list, item.label))} /><span>{item.label}</span></label>
-              <button type="button" className="prep-link" aria-label={t.removeLine(item.label)} onClick={() => set((list) => list.filter((other) => other.label !== item.label))}>{fr.prepare.conditions.remove}</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <AddLine label={t.line} button={t.addLine} max={ITEM_MAX} onAdd={(label) => set((list) => addItem(list, label))} />
+      {opened && <KitBody outing={outing} />}
     </details>
   );
 }
@@ -220,7 +217,7 @@ function Body() {
   return (
     <>
       <Reasons step="organisation" />
-      {stepContent(outing, "organisation") === null && <p className="prep-nothing">{t.empty}</p>}
+      {stepContent(outing, "organisation") === null && !outing.checklist.length && !outing.pack.length && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
         <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} nearby={nearby} />
         <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} />
@@ -232,7 +229,7 @@ function Body() {
           onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
         />
       )}
-      <Kit outing={outing} />
+      <Kit key={outing.id} outing={outing} />
     </>
   );
 }
