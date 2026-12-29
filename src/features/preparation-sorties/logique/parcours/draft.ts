@@ -9,7 +9,7 @@ import { applyOutcome, type Outcome } from "@/features/preparation-sorties/logiq
 import { EMPTY_PLAN_B, type PlanB } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import type { BulletinExtract } from "./bulletin";
 import {
-  basisOf, CHECKABLE, EMPTY_PREP, isDay, trackStamp, placeKey, PLACE_NAME_MAX, stepContent, stepSignature, whenKey,
+  basisOf, CHECKABLE, EMPTY_PREP, isDay, trackStamp, placeKey, PLACE_NAME_MAX, stepContent, checkMark, whenKey,
   type Basis, type Period, type Prep, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy,
 } from "./prep";
 
@@ -90,7 +90,7 @@ export function sweep(outing: SavedOuting): SavedOuting {
   const checked = { ...prep.checked };
   const checkedFor = { ...prep.checkedFor };
   for (const step of CHECKABLE) {
-    if (checked[step] === undefined || checkedFor[step] === stepSignature(outing, step)) continue;
+    if (checked[step] === undefined || checkedFor[step] === checkMark(outing, step)) continue;
     delete checked[step];
     delete checkedFor[step];
   }
@@ -154,13 +154,13 @@ function dropChoice(outing: SavedOuting): SavedOuting {
   return { ...outing, prep: decision.change.trim() ? { ...prep, decision: { ...decision, choice: null } } : prep };
 }
 
-/** Le nombre de jours tel que saisi, même illisible. */
+/** Le nombre de jours tel que saisi, même illisible. Rien n'est balayé : en cours de frappe, une coche doit pouvoir revenir. */
 export function withDays(outing: SavedOuting, days: string): SavedOuting {
   const before = anchor(outing);
   const basis = { ...prepOf(before).basis };
   // Des limites notées avant que les jours soient gardés valaient pour ceux d'avant ce changement.
   if (basis.repli && basis.repli.days === undefined) basis.repli = { ...basis.repli, days: daysKey(outing.details.days) };
-  return sweep(withBasis({ ...before, details: { ...before.details, days } }, basis));
+  return withBasis({ ...before, details: { ...before.details, days } }, basis);
 }
 
 /** Reporter vide la date ; annuler garde tout. Dans les deux cas la préparation reste modifiable. */
@@ -209,7 +209,7 @@ export function checkStep(outing: SavedOuting, step: PrepStepId, at: number): Sa
   const prep = prepOf(outing);
   if (!CHECKABLE.includes(step) || stepContent(outing, step) === null) return outing;
   if (step === "organisation" && prep.night.planned && prep.night.booking === "complet") return outing;
-  return { ...outing, prep: { ...prep, checked: { ...prep.checked, [step]: at }, checkedFor: { ...prep.checkedFor, [step]: stepSignature(outing, step) } } };
+  return { ...outing, prep: { ...prep, checked: { ...prep.checked, [step]: at }, checkedFor: { ...prep.checkedFor, [step]: checkMark(outing, step) } } };
 }
 
 export function uncheckStep(outing: SavedOuting, step: PrepStepId): SavedOuting {

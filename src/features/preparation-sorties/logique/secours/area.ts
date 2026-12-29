@@ -7,7 +7,15 @@ import { parseGpx } from "@/shared/gpx/parse";
 /** Assez serré pour la marge de 2 km des limites, sur une trace d'une journée ou de plusieurs. */
 const SAMPLES = 300;
 
-export const areaKey = ({ prep, main }: SavedOuting) => `${placeKey(prep?.place ?? null)}|${main ? trackStamp(main.text) : ""}`;
+const areaPlace = ({ prep, main }: SavedOuting) => `${placeKey(prep?.place ?? null)}|${main ? trackStamp(main.text) : ""}`;
+/** À augmenter quand le calcul des zones change : elles sont alors calculées de nouveau. */
+export const areaKey = (outing: SavedOuting) => `2|${areaPlace(outing)}`;
+
+/** Les zones gardées pour ce lieu et cette trace. Celles d'un ancien calcul valent tant qu'aucun nouveau n'a réussi. */
+export function zonesKept(outing: SavedOuting): string[] {
+  const area = outing.prep?.rescue?.area;
+  return area && (area.key === areaKey(outing) || area.key === areaPlace(outing)) ? area.zones : [];
+}
 
 export function areaPoints({ prep, main }: SavedOuting): Point[] {
   const place = prep?.place ? [{ lat: prep.place.lat, lng: prep.place.lng }] : [];

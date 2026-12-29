@@ -334,4 +334,18 @@ export function stepSignature(outing: SavedOuting, step: PrepStepId): string {
   return fingerprint(JSON.stringify([place, when, stepContent(outing, step), ...extra]));
 }
 
+/** Ce qu'une coche garde. La marque « j » dit que le nombre de jours y est compté. */
+export const checkMark = (outing: SavedOuting, step: PrepStepId) => `${step === "conditions" ? "" : "j"}${stepSignature(outing, step)}`;
+
+/** À la lecture : une coche posée sans le nombre de jours vaut encore, pour les jours notés à ce moment. */
+export function upgradeChecks(outing: SavedOuting): SavedOuting {
+  if (!outing.prep) return outing;
+  const checkedFor = { ...outing.prep.checkedFor };
+  const before = { ...outing, details: { ...outing.details, days: "" } };
+  for (const step of ["organisation", "repli"] as const) {
+    if (checkedFor[step] === stepSignature(before, step)) checkedFor[step] = checkMark(outing, step);
+  }
+  return { ...outing, prep: { ...outing.prep, checkedFor } };
+}
+
 export const CHECKABLE: readonly PrepStepId[] = ["conditions", "organisation", "repli"];

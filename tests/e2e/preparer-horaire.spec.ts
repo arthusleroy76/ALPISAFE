@@ -97,6 +97,21 @@ test("repères du fichier repris à la demande, puis plusieurs jours à revoir",
   await expect(saved(page)).toBeVisible();
 });
 
+test("le nombre de jours reste à l'écran pendant qu'on le retape sans jour choisi", async ({ page }) => {
+  await withTrack(page);
+  await page.getByRole("radio", { name: "Une date" }).check();
+  await page.getByLabel("Jour de la sortie").fill(day(3));
+  await page.getByLabel("Nombre de jours").fill("3");
+  await page.getByRole("radio", { name: "Pas encore décidé" }).check();
+  const days = page.getByLabel("Nombre de jours");
+  await days.click();
+  await days.press("ControlOrMeta+a");
+  await days.press("Backspace");
+  await expect(days).toBeFocused();
+  await days.press("2");
+  await expect(days).toHaveValue("2");
+});
+
 test("départ à 23 h : l'arrivée tombe le lendemain, avec le soleil de ce jour-là", async ({ page }) => {
   await withTrack(page);
   await page.getByRole("radio", { name: "Une date" }).check();

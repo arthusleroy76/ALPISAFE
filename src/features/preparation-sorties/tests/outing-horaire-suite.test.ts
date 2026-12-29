@@ -71,7 +71,7 @@ describe("nombre de jours", () => {
     const checked = checkStep(checkStep(base, "organisation", 1), "repli", 1);
     expect(Object.keys(checked.prep!.checked)).toEqual(["organisation", "repli"]);
     expect(withDays(checked, "1").prep?.checked).toEqual(checked.prep?.checked);
-    expect(withDays(checked, "2").prep?.checked).toEqual({});
+    for (const step of ["organisation", "repli"] as const) expect(prepStates(withDays(checked, "2"))[step].state).not.toBe("verifiee");
     for (const step of ["organisation", "repli"] as const) expect(stepSignature({ ...base, details: { ...base.details, days: "1" } }, step)).toBe(stepSignature(base, step));
   });
 

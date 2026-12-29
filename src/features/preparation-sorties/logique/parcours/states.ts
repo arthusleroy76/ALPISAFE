@@ -2,7 +2,7 @@
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { daysKey } from "@/features/preparation-sorties/logique/sortie/details";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { basisOf, EMPTY_PREP, PREP_STEPS, stepContent, stepSignature, trackStamp, type Basis, type Night, type PrepStepId } from "./prep";
+import { basisOf, EMPTY_PREP, PREP_STEPS, stepContent, checkMark, trackStamp, type Basis, type Night, type PrepStepId } from "./prep";
 
 export type PrepState = "jamais" | "ouverte" | "plus-tard" | "renseignee" | "verifiee" | "a-revoir";
 export type StepState = { state: PrepState; word: string; detail: string; reasons: string[] };
@@ -116,7 +116,7 @@ function stateOf(outing: SavedOuting, step: PrepStepId): StepState {
   const full = !done && step === "organisation" && isHutFull(prep.night);
   if (step !== "relire" && !full && stepContent(outing, step) !== null) {
     const at = prep.checked[step];
-    if (at === undefined || prep.checkedFor[step] !== stepSignature(outing, step)) return as("renseignee");
+    if (at === undefined || prep.checkedFor[step] !== checkMark(outing, step)) return as("renseignee");
     const date = new Date(at);
     return { state: "verifiee", word: `Vérifié par toi le ${two(date.getDate())}/${two(date.getMonth() + 1)}`, detail: checkedText(at), reasons };
   }
