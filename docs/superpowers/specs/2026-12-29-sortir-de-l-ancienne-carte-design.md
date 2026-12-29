@@ -98,3 +98,22 @@ La page `/fr/climat/glaciers-suisses` porte sa propre carte. Le lien « Voir ces
 
 L'ancienne carte et ses deux cases ne changent pas. Non fait : essai sur un vrai téléphone.
 
+
+## Lot 7, noter un refuge dans la sortie
+
+Plan validé par la personne le 29/12/2026. Jusqu'ici, seule l'ancienne carte notait un refuge avec ses informations. Préparer le fait maintenant, dans le même champ `huts` de la sortie (`logique/sortie/huts.ts`) : aucune seconde donnée, aucune migration.
+
+- Bloc replié « Refuges et abris notés » à l'étape Organisation, présent même sans nuit en refuge. Il liste les refuges notés et cherche dans refuges.info autour du tracé, ou du lieu sans tracé. Rien ne part avant « Chercher un refuge ». Son code se charge à l'ouverture de l'étape, comme celui du matériel.
+- « Noter dans ma sortie » est aussi dans la recherche de « Une nuit en refuge ? », à côté de « Choisir ». Noter n'est pas choisir : le refuge de la nuit et sa réservation ne changent pas.
+- Chaque refuge noté montre type, altitude, places, état, jour de la copie et lien vers sa fiche. Le crédit « © Les contributeurs de Refuges.info », la licence CC BY-SA 2.0 avec son lien, et « un refuge noté ici n'est pas un refuge ouvert » sont écrits une fois sous la liste.
+- « Relire » montre les refuges notés dans une partie à part, en ligne, hors ligne et à l'impression, seulement s'il y en a.
+- Deux écrans ouverts sur la même sortie : la liste se fusionne refuge par refuge, une suppression restant faite, 20 au plus.
+- Source refuges.info coupée (`providers.refuges`) : la recherche disparaît, les refuges déjà notés restent lisibles et se retirent.
+
+Lue par : Préparer, « Relire », l'ancienne carte et sa synthèse, la fiche imprimable, la copie dans le compte. La préparation donnée la retire ; le programme partagé ne la contient pas.
+
+Limites acceptées :
+
+- Refuges.info seulement. Le champ exige un numéro et un lien de refuges.info : les lieux du catalogue (OpenStreetMap) n'ont pas le bouton, sinon leur source serait fausse.
+- La date gardée est celle de la copie. La date de modification de la fiche n'est pas dans le champ.
+- Changer de lieu ne retire aucun refuge noté. Noter un refuge ne retire pas la coche « J'ai vérifié », comme le sac et la checklist.
