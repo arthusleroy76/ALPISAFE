@@ -49,8 +49,16 @@ Ce qui sort de l'appareil suit la règle des prénoms du groupe :
 | Préparation donnée, lien du programme | non : lignes seules |
 | Fiche | prénoms sur demande, sinon « Personne 1 » |
 
-**Rappel.** Lignes au verdict « confirmé » de la section 5 de `docs/audit/2026-12-28-avis-expert-dangers.md`, sources S1, S6 (ancienne pour le secours en crevasse) et S11, lues par l'expert le 28/12/2026. DVA, pelle et sonde ont de nouveaux identifiants : l'ancienne case « avalanche » ne compte pour aucun. Les lignes de glacier et de crevasse n'apparaissent que si un glacier est lu sous la trace ; elles remplacent « corde » et « piolet, crampons selon la course ». La boussole et la corde sont marquées « pour le groupe » (répartition de la boussole : « au moins une », déduction de l'expert).
+**Rappel.** Lignes de la section 5 de `docs/audit/2026-12-28-avis-expert-dangers.md`, puis corrections de `docs/audit/2026-12-29-avis-expert-materiel.md` (avis d'un agent). DVA, pelle et sonde ont des identifiants neufs. Aucune portée quand la source n'en dit rien (boussole, altimètre, sifflet, couteau, corde de glacier).
+
+| Glacier sous la trace | Rappel (alpinisme, ski, randonnée, raquettes, sans activité) |
+|---|---|
+| lu | lignes de glacier et de crevasse, « matériel de cordée pour le reste » à la place de la corde du groupe, lien vers le mémento de La Chamoniarde |
+| lecture complète, rien croisé | lignes non ajoutées : les contours datent et ne disent rien de la neige |
+| pas lu ou incomplet (toujours ainsi sur l'ancienne carte) | lignes non ajoutées : cela ne veut pas dire qu'il n'y en a pas |
+
+**Cases du rappel.** Une seule clé, `alpisafe.rappel-checklist` : `{ outing, ticked }`. Une autre sortie part de cases vides ; cocher dans une autre remplace les cases de la précédente. Sur l'ancienne carte, une sortie pas encore enregistrée est nommée par l'empreinte de sa trace. L'ancien format (liste seule) ne coche rien.
 
 **Matériel daté.** `Gear.since` et `Gear.checked`, sur l'appareil. Date et ancienneté seulement, aucune durée de vie, renvoi à la notice.
 
-**Relire.** Lignes non cochées, lignes sans porteur si un porteur est noté, DVA non déclaré à ski ou avec des passages à 30°. Aucun prénom, aucune phrase quand il n'y a rien à compter.
+**Relire.** Lignes non cochées, lignes sans porteur si un porteur est noté, DVA non déclaré à ski ou avec des passages à 30°. Aucun prénom. « Pas évalué » dit en permanence « AlpiSafe ne le vérifie pas » : la ligne « À vérifier » qui disparaît ne doit pas se lire comme une validation.

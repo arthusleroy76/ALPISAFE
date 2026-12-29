@@ -256,5 +256,57 @@ test("« Relire » compte ce qui reste à faire sur le matériel, sans prénom",
     checklist: [{ label: "Corde fictive", done: false, holders: ["Lou Fictive"] }, { label: "Réchaud fictif", done: false }],
   });
   await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Relire/ }).click();
+  await expect(page.getByText("AlpiSafe ne le vérifie pas.")).toBeVisible();
   await expect(page.getByText("Checklist : 2 lignes non cochées. 1 ligne sans porteur noté. DVA non déclaré pour 2 personnes sur 2.")).toBeVisible();
+});
+
+/** Même empreinte que `trackKey` : le terrain gardé ne vaut que pour sa trace. */
+const keyOf = (text: string) => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return `${text.length.toString(36)}-${(hash >>> 0).toString(36)}`;
+};
+const glacierRead = {
+  track: keyOf(gpx), readAt: 1_790_000_000_000,
+  slopes: { status: "failed" },
+  glaciers: { asked: ["ign"], failed: [], truncated: false, border: [], uncovered: [], uncoveredM: 0, uncoveredTotal: 0, crossed: [{ fromM: 100, toM: 300, name: "Glacier fictif", source: "ign", year: 2024 }], crossedTotal: 1 },
+  bulletin: null,
+};
+const skiing = { rating: { activity: "ski", scale: "", grade: "", source: "", year: "" }, main: { fileName: "f.gpx", text: gpx, demo: false } };
+const openReminder = async (page: Page) => {
+  await openKit(page);
+  await openFold(page, "Rappel par activité et saison");
+  return fold(page, "Rappel par activité et saison");
+};
+
+test("les cases du rappel restent à leur sortie ; une autre part de cases vides", async ({ page }) => {
+  await seed(page);
+  let reminder = await openReminder(page);
+  await reminder.getByRole("checkbox", { name: "Frontale, piles vérifiées" }).check();
+  await page.reload();
+  reminder = await openReminder(page);
+  await expect(reminder.getByRole("checkbox", { name: "Frontale, piles vérifiées" })).toBeChecked();
+
+  await seed(page, { id: "autre" });
+  await page.goto("/fr/preparer/organisation?sortie=autre");
+  reminder = await openReminder(page);
+  await expect(reminder.getByRole("checkbox", { name: "Frontale, piles vérifiées" })).not.toBeChecked();
+});
+
+test("glacier lu : les lignes de glacier, la corde du reste et la source du mémento", async ({ page }) => {
+  await seed(page, { ...skiing, prep: { place, relief: glacierRead } });
+  const reminder = await openReminder(page);
+  await expect(reminder).toContainText("Un glacier est lu sous ta trace");
+  await expect(reminder).toContainText("d’après le mémento de La Chamoniarde (sans date), liste donnée pour un stage encadré");
+  await expect(reminder).toContainText("Le secours en crevasse s’apprend avant, avec une personne formée.");
+  await expect(reminder.getByRole("link", { name: /La Chamoniarde/ })).toHaveAttribute("href", "https://www.chamoniarde.com/images/files/MEMENTO-ecran-8mega.pdf");
+  await expect(reminder.getByRole("checkbox", { name: "Corde de 40 à 60 m pour le glacier, une par cordée" })).toBeVisible();
+});
+
+test("glacier non lu : le dire, sans conclure qu’il n’y en a pas", async ({ page }) => {
+  await seed(page, skiing);
+  const reminder = await openReminder(page);
+  await expect(reminder).toContainText("La traversée d’un glacier n’est pas lue");
+  await expect(reminder).toContainText("Cela ne veut pas dire qu’il n’y en a pas.");
+  await expect(reminder.getByRole("link", { name: /La Chamoniarde/ })).toHaveCount(0);
 });

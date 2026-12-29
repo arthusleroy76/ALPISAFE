@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating";
 import {
-  addReminder, parseTicked, reminderHint, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
+  addReminder, parseTicked, reminderHint, reminderLines, seasonOfDate, showsAvalanche, tickedFor, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
 } from "@/features/preparation-sorties/logique/sortie/reminder";
 import { frRappel } from "@/shared/i18n/fr-rappel";
 
@@ -75,7 +75,7 @@ describe("raquettes et cascade de glace", () => {
   it("montrent DVA, pelle et sonde sur neige", () => {
     expect(showsAvalanche("raquettes", "hiver")).toBe(true);
     expect(showsAvalanche("raquettes", "printemps")).toBe(true);
-    expect(showsAvalanche("raquettes", "ete-automne")).toBe(false);
+    expect(showsAvalanche("raquettes", "ete-automne")).toBe(true);
     expect(showsAvalanche("cascade-glace", "hiver")).toBe(true);
   });
 });
@@ -93,16 +93,32 @@ describe("saison déduite de la date", () => {
 });
 
 describe("cases cochées gardées sur l'appareil", () => {
+  const kept = JSON.stringify({ outing: "s1", ticked: ["eau"] });
+
   it("coche et décoche par identifiant", () => {
     expect(toggleTicked([], "eau")).toEqual(["eau"]);
     expect(toggleTicked(["eau", "frontale"], "eau")).toEqual(["frontale"]);
   });
 
-  it("relit le stockage sans jamais planter", () => {
-    expect(parseTicked(null)).toEqual([]);
-    expect(parseTicked("{pas du json")).toEqual([]);
-    expect(parseTicked('{"a":1}')).toEqual([]);
-    expect(parseTicked('["eau", 3, "eau", "frontale"]')).toEqual(["eau", "frontale"]);
+  it("garde les cases avec leur sortie", () => {
+    expect(tickedFor(parseTicked(kept), ["s1"])).toEqual(["eau"]);
+  });
+
+  it("part de cases vides pour une autre sortie", () => {
+    expect(tickedFor(parseTicked(kept), ["s2"])).toEqual([]);
+  });
+
+  it("relit les cases notées avant l'enregistrement de la sortie", () => {
+    expect(tickedFor(parseTicked(JSON.stringify({ outing: "trace:x", ticked: ["eau"] })), ["s1", "trace:x"])).toEqual(["eau"]);
+  });
+
+  it("lit l'ancien format sans planter et ne coche rien", () => {
+    expect(tickedFor(parseTicked('["dva","frontale"]'), ["s1"])).toEqual([]);
+  });
+
+  it("relit un stockage abîmé sans planter", () => {
+    for (const raw of [null, "{pas du json", "3", "null", '{"outing":4,"ticked":"eau"}']) expect(tickedFor(parseTicked(raw), ["s1"])).toEqual([]);
+    expect(tickedFor(parseTicked('{"outing":"s1","ticked":["eau",3,"eau","frontale"]}'), ["s1"])).toEqual(["eau", "frontale"]);
   });
 });
 

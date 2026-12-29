@@ -8,10 +8,12 @@ import { trackKey } from "@/features/preparation-sorties/logique/parcours/terrai
 import { addItem, applyModel, ITEM_MAX, keepHolders, makeModel, readItems, setHolder, toggleItem, type Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { kitReview } from "@/features/preparation-sorties/logique/groupe/gaps";
 import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
-import { ageText, keepGear, parseGear, setGearDates } from "@/features/preparation-sorties/logique/sortie/pack";
-import { reminderLines, REMINDER_ACTIVITIES, REMINDER_SEASONS } from "@/features/preparation-sorties/logique/sortie/reminder";
+import { ageText, keepGear, parseGear, setGearDates } from "@/features/preparation-sorties/logique/sortie/gear";
+import { reminderLines, reminderNotes, REMINDER_ACTIVITIES, REMINDER_SEASONS } from "@/features/preparation-sorties/logique/sortie/reminder";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { sheetFromSaved } from "@/features/preparation-sorties/logique/sortie/sheet-from-saved";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frPorteurs } from "@/shared/i18n/fr-porteurs";
 import { frRappel } from "@/shared/i18n/fr-rappel";
 
 const place: PrepPlace = { kind: "gpx", name: "Trace fictive", where: "", lat: 45.9, lng: 6.9, zoom: 12, source: "gpx", url: null };
@@ -101,10 +103,16 @@ describe("rappel complété", () => {
   const ids = (activity: Parameters<typeof reminderLines>[0], season: Parameters<typeof reminderLines>[1], glacier?: boolean) => reminderLines(activity, season, glacier).map((line) => line.id);
   const line = (id: string, glacier = false) => reminderLines("ski", "hiver", glacier).find((l) => l.id === id);
 
+  it("ne donne aucune portée à la boussole, l’altimètre, le sifflet et le couteau : la source n’en dit rien", () => {
+    for (const id of ["boussole", "altimetre", "sifflet", "couteau"]) expect(line(id)).not.toHaveProperty("scope");
+  });
+
+  it("dit le moyen d’alerte par satellite « si tu en as un »", () => {
+    expect(line("alerte-satellite")?.label).toBe("Moyen d’alerte par satellite, si tu en as un (le réseau mobile manque parfois)");
+  });
+
   it("ajoute boussole, altimètre, sifflet et couteau à toute sortie", () => {
     for (const { id } of REMINDER_ACTIVITIES) expect(ids(id, "ete-automne")).toEqual(expect.arrayContaining(["boussole", "altimetre", "sifflet", "couteau"]));
-    expect(line("boussole")?.scope).toBe("groupe");
-    for (const id of ["altimetre", "sifflet", "couteau"]) expect(line(id)?.scope).toBe("chacun");
   });
 
   it("met DVA, pelle et sonde en trois lignes, sous de nouveaux identifiants", () => {
@@ -126,9 +134,35 @@ describe("rappel complété", () => {
     expect(glacier).toEqual(expect.arrayContaining(["baudrier", "casque", "piolet-crampons", "gants-glacier", "corde-glacier", "crevasse-remontee", "crevasse-ancrage"]));
     expect(glacier).not.toContain("piolet-crampons-course");
     expect(new Set(glacier).size).toBe(glacier.length);
-    expect(ids("alpinisme", "ete-automne", true)).not.toContain("corde");
-    expect(line("corde-glacier", true)?.scope).toBe("groupe");
+    expect(line("corde-glacier", true)?.label).toBe("Corde de 40 à 60 m pour le glacier, une par cordée");
+    expect(line("corde-glacier", true)).not.toHaveProperty("scope");
     for (const id of ["crevasse-remontee", "crevasse-ancrage", "gants-glacier", "baudrier"]) expect(line(id, true)?.scope).toBe("chacun");
+  });
+
+  it("garde la corde du reste de la course, sous un autre libellé, quand un glacier est lu", () => {
+    const rope = (glacier: boolean) => reminderLines("alpinisme", "ete-automne", glacier).find((l) => l.id === "corde")!;
+    expect(rope(false).label).toBe("Corde et matériel de cordée du groupe");
+    expect(rope(true).label).toBe("Matériel de cordée pour le reste (sangles, mousquetons, corde adaptée)");
+    expect(rope(true)).not.toHaveProperty("scope");
+  });
+
+  it("liste DVA, pelle et sonde à raquettes en toute saison, et dit quand la randonnée d’été ne les liste pas", () => {
+    expect(ids("raquettes", "ete-automne")).toContain("dva");
+    const absent = "DVA, pelle et sonde ne sont pas listés pour la randonnée en été et en automne. Cela ne veut pas dire qu’il n’y a pas de neige.";
+    expect(reminderNotes("randonnee", "ete-automne", false)).toContain(absent);
+    expect(reminderNotes("randonnee", "hiver", false)).not.toContain(absent);
+    expect(reminderNotes("raquettes", "ete-automne", false)).not.toContain(absent);
+  });
+
+  it("dit les trois états de la lecture des glaciers, sans jamais conclure qu’il n’y en a pas", () => {
+    for (const activity of ["alpinisme", "ski", "randonnee", "raquettes", ""] as const) {
+      expect(reminderNotes(activity, "hiver", true)).toContain(frRappel.glacier);
+      expect(reminderNotes(activity, "hiver", false)).toContain("Aucun contour de glacier lu sous ta trace : les lignes de glacier et de crevasse ne sont pas ajoutées. Les contours datent et ne disent rien de la neige.");
+      expect(reminderNotes(activity, "hiver", undefined)).toContain("La traversée d’un glacier n’est pas lue : les lignes de glacier et de crevasse ne sont pas ajoutées. Cela ne veut pas dire qu’il n’y en a pas.");
+    }
+    expect(reminderNotes("escalade", "hiver", false)).toEqual([]);
+    expect(reminderNotes("escalade", "hiver", undefined)).toEqual([]);
+    expect(reminderNotes("escalade", "hiver", true)).toEqual([frRappel.glacier]);
   });
 
   it("garde chaque ligne entière dans la checklist", () => {
@@ -138,6 +172,10 @@ describe("rappel complété", () => {
 });
 
 describe("matériel daté", () => {
+  it("dit que la date de vérification ne dit rien de l’état du jour", () => {
+    expect(frAtelier.pack.maker).toContain("La date de vérification est la tienne : elle ne dit rien de l’état aujourd’hui.");
+  });
+
   const gear = [{ name: "DVA fictif", weight: null }];
 
   it("garde deux dates facultatives, relues avec défiance", () => {
@@ -196,5 +234,17 @@ describe("« Relire » montre le matériel", () => {
     const outing = draft({ checklist: [] });
     const relief = { track: trackKey(gpx), readAt: now.getTime(), slopes: { status: "ok" as const, stepM: 20, resolutionM: 13, unreadM: 0, total: 1, steepM: 200, portions: [{ fromM: 200, toM: 400, lowM: 2100, highM: 2200, maxSlope: 37, aspects: ["N" as const] }] }, glaciers: { asked: [], failed: [], truncated: false, border: [], uncovered: [], uncoveredM: 0, uncoveredTotal: 0, crossed: [], crossedTotal: 0 }, bulletin: null };
     expect(kitReview({ ...outing, prep: { ...outing.prep!, relief } })).toContain("DVA non déclaré pour 3 personnes sur 3");
+  });
+});
+
+describe("ce qu’AlpiSafe dit ne pas faire", () => {
+  it("« Pas évalué » dit toujours que le matériel n’est pas vérifié, même tout coché", () => {
+    const done = draft({ checklist: [{ label: "Corde", done: true }] });
+    for (const outing of [done, draft({ checklist: [] }), draft({ status: "faite" })])
+      expect(buildReview(outing, now).notAssessed).toContainEqual(expect.objectContaining({ title: "Matériel", text: "AlpiSafe ne le vérifie pas." }));
+  });
+
+  it("dit où vont les prénoms des porteurs", () => {
+    expect(frPorteurs.note).toContain("Les prénoms partent dans la copie de tes sorties et dans le compte, pas dans la préparation donnée ni le lien du programme.");
   });
 });
