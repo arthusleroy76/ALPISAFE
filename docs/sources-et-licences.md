@@ -736,3 +736,14 @@ Méthode : skill `verifier-une-source`. Pages lues le 28/12/2026.
 Pour un point des Vosges, du Jura ou du Massif central, où Météo-France ne publie pas de bulletin d'estimation du risque d'avalanche, l'écran renvoie vers https://meteofrance.com/la-fabrique-prototypes/bulletin-securite-montagne (lu le 28/12/2026 : publié à 17 h pour le jour même et le lendemain, avertissements « coulée de neige » quand ils sont émis, service en cours d'essai). Lien sortant seulement : aucune donnée reprise, aucune requête.
 
 La frontière franco-suisse qui sépare, dans le Jura, le bulletin du SLF de ce texte vient des limites des départements 01, 39, 25, 90 et 68 (IGN, ADMIN EXPRESS COG CARTO, Licence Ouverte 2.0 écrite dans la fiche du jeu `IGNF_ADMIN-EXPRESS` de `https://data.geopf.fr/csw`, lue le 28/12/2026), 120 sommets copiés dans `avalanches/logique/coverage.ts`, simplifiés à environ 400 m.
+
+## Vigilances officielles (branchées le 28/12/2026)
+
+| Source | Licence et attribution | Envoi et cache | Coupure |
+|---|---|---|---|
+| MeteoAlarm, flux `https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-france` et avis CAP listés par ce flux, relais `/api/vigilance/fr?dep=` | Conditions lues le 28/12/2026 sur `https://meteoalarm.org/en/live/page/terms-and-conditions` (texte : `https://cms-visualization.meteoalarm.org/api/v1/content-pages/terms-and-conditions?locale=en`, mise à jour du 15/03/2024) : équivalentes à CC BY 4.0, avec nom du service météo national (un seul pays), heure d'émission, lien www.meteoalarm.org, aucune modification de fond, décalage moyen de moins de cinq minutes et jamais plus de dix, mention « Time delays between this website and the www.meteoalarm.org website are possible... » reprise telle quelle | Aucune position ; flux relu au plus toutes les 2 minutes ; rien gardé hors ligne ni sur la fiche ; retiré de l'écran 7 minutes après la lecture du flux, cache compris | `NEXT_PUBLIC_METEOALARM_URL=off` |
+| IGN, ADMIN EXPRESS COG CARTO, couche `departement` (WFS `https://data.geopf.fr/wfs/ows`), lue le 28/12/2026 | Licence Ouverte 2.0, écrite dans la fiche du jeu (`https://data.geopf.fr/csw`, `IGNF_ADMIN-EXPRESS`, lue le 28/12/2026) ; IGN et date à citer | Fichier préparé par `scripts/vigilance-departements.mjs` (métropole, simplifié à environ 500 m), servi par AlpiSafe, chargé au clic | Sans objet |
+
+- **Gratuit, sans clé.** Aucun quota publié. Les flux Atom sont publics (`https://feeds.meteoalarm.org/`, `robots.txt` les autorise) ; l'API à jeton, réservée aux réutilisateurs approuvés, n'est pas utilisée, ni l'adresse JSON, non listée.
+- **France seulement.** Le flux français nomme des départements (NUTS 3), que les contours de l'IGN permettent de relier à un point. Les autres pays ne sont pas branchés : contours officiels de leurs zones non vérifiés.
+- **Niveau** : `awareness_level` de l'avis CAP, jamais le titre. Avis verts, expirés, annulés ou levés (`AllClear`) écartés.

@@ -14,6 +14,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **29/12/2026, lot 6, première moitié** : la page `/fr/climat/glaciers-suisses` montre les contours de 1973 et de 2023 sur sa propre carte, chargée à la demande, et ne renvoie plus à l’ancienne carte. **Reste** : essai sur un vrai téléphone et sur Safari et Firefox ; vérifier « Réessayer » de l’ancienne carte, qui ne redemande sans doute pas une tuile vectorielle en échec ; la seconde moitié du lot 6 (sac pesé, déclaration DVA).
 
+**29/12/2026, confidentialité de la trace, comptes allumés** : les pages d'outils GPX, météo et refuges et l'ancienne carte (bas de « Sortie », section « Variante ») disent que « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase ; comptes éteints, le texte ne change pas. **Reste, avant d'allumer les comptes** : `/fr/securite` dit encore « aucun serveur d’AlpiSafe ne la reçoit » et « Il n’y a ni compte » ; l'aide du groupe (`frAtelier.details.party`) dit que la liste des prénoms reste dans ce navigateur, alors qu'elle part avec la sortie copiée.
+
 ## 0. À traiter en premier (demande du 30/11 au soir, mot pour mot)
 « fait en sorte d’avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». La marketplace n’est pas ouverte : ne construire aucun bouton factice.
 
@@ -236,6 +238,8 @@ Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettr
 **Palette « Braise » (26/12/2026)**, qui remplace « Nuances de gris » (PR #67, voir `design-system.md`) : tout le site sauf l'accueil. En ligne le 27/12/2026 (PR 107). Reste : validation à l'écran par la personne ; faut-il aussi passer le degré de danger en gris (gardé en couleur pour l'instant) ; icône et logo (verts, provisoires) à accorder ; essai en plein soleil sur un vrai téléphone.
 
 **Carnet d’observations de terrain, lot 1, fait le 27/12/2026** (PR 136, en ligne le 28/12/2026 ; conception `superpowers/specs/2026-12-27-carnet-observations-design.md`) : page `/fr/observation` (`noindex`), formulaire en cinq écrans, carnet gardé sur l’appareil seul, texte à copier, rappels sur les pages Avalanche et Météo, couche sur la carte et synthèse de la sortie. Corrections après relecture faites le même jour : question avant de déplacer un brouillon, repère de carte en bouton avec bulle, erreurs et annonces reliées aux champs, choix qui tiennent à 360 px, page sans préchargement du pied de page. **Reste** : essai sur de vrais téléphones et avec des pratiquants (libellés jamais testés) ; lots 2 (partage) et 3 (bloc dans les pages massifs, alertes) non commencés, avec comptes ouverts, modération et confidentialité relues.
+
+**Vigilances officielles (28/12/2026, lot 40)** : vigilances de Météo-France par département, redistribuées par MeteoAlarm, à la demande (conception `superpowers/specs/2026-12-28-vigilances-officielles-design.md`). **Reste** : les autres pays (contours officiels de leurs zones à vérifier) ; essai pendant un épisode orange réel ; signaler une vigilance sur une sortie suivie.
 
 ## Lot 69 : secours et décision (29/12/2026)
 

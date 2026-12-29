@@ -68,7 +68,7 @@ function refugesInfo(): Contenu {
     fait,
     limitesTitle: s.limitesTitle,
     limites: [fr.refuges.lead, s.limitesEmpty, opens ? fr.refuges.missingWithOsm : fr.refuges.missing, s.limitesTexts, fr.refuges.access],
-    confidentialite: [fr.refuges.sent, ...(opens ? [fr.refuges.sentOpening] : []), `${frExplorateur.privacy} ${frExplorateur.privacyMore}`],
+    confidentialite: [fr.refuges.sent, ...(opens ? [fr.refuges.sentOpening] : []), frExplorateur.privacy(providers.accounts.enabled).join(" ")],
     sources: (
       <>
         <li>
