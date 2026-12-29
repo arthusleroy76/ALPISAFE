@@ -28,6 +28,8 @@ describe("page Sécurité, « Ta trace GPX »", () => {
     expect(rendu).toContain("« Garder aussi dans mon compte »");
     expect(rendu).toContain("Supabase");
     expect(rendu).toContain("Le compte est facultatif");
+    // Le proche à prévenir et les réponses du groupe restent sur l'appareil (`withoutPrivate`).
+    expect(rendu).not.toContain("la sortie entière");
     expect(rendu).toContain("mesure d’audience");
   });
 
