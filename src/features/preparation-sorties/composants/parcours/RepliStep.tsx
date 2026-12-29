@@ -50,7 +50,7 @@ function Outcome({ closed }: { closed: boolean }) {
           <div className="field prep-short"><label>{t.newDate}<input autoFocus type="date" min={localDay(new Date(now))} value={date} onChange={(event) => setDate(event.target.value)} /></label></div>
           <button type="button" className="button" disabled={!isDay(date) || date < localDay(new Date(now))} onClick={() => leave("new-date")}>{t.postponeTo}</button>
           <button type="button" className="button" onClick={() => leave("no-date")}>{t.noDate}</button>
-          <button type="button" className="prep-link" onClick={() => leave()}>{t.drop}</button>
+          <button type="button" className="button button-quiet button-petit" onClick={() => leave()}>{t.drop}</button>
         </div>
       ) : (
         <>

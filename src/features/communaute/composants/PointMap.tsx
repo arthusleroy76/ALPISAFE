@@ -52,8 +52,8 @@ export default function PointMap({ point, onPick }: { point: Spot | null; onPick
           onDataError={noop} onOverlayError={noop} onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={onPick} compactCredit
         />
         <div className="obs-zoom">
-          <button type="button" className="map-control" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
-          <button type="button" className="map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
+          <button type="button" className="button button-rond" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
+          <button type="button" className="button button-rond" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
         </div>
       </div>
       {/* Au clavier, on déplace la carte avec les flèches puis on prend son centre. */}

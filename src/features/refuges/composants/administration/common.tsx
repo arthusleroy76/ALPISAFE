@@ -198,7 +198,7 @@ export function Withdraw({ id, warning, busy, onConfirm }: { id: string; warning
     <div className="radm-confirm">
       <p className="notice notice-warn" id={id} ref={text} tabIndex={-1}>{warning}</p>
       <div className="radm-actions">
-        <button type="button" className="button button-primary" disabled={busy} aria-describedby={id} onClick={onConfirm}>{t.grants.revokeConfirm}</button>
+        <button type="button" className="button button-primary" data-tone="danger" disabled={busy} aria-describedby={id} onClick={onConfirm}>{t.grants.revokeConfirm}</button>
         <button type="button" className="button" disabled={busy} aria-describedby={id} onClick={() => { cancelled.current = true; setAsking(false); }}>{t.grants.cancel}</button>
       </div>
     </div>

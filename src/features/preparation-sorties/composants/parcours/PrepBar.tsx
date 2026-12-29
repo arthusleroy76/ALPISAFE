@@ -56,9 +56,9 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
     <div className="prep-actions">
       <div className="prep-buttons">
         {previous && <Link className="button button-quiet" href={prepHref(previous.id, id)}>{t.nav.back}</Link>}
-        {next && <button type="button" className={quiet ? "button" : "button button-primary"} onClick={proceed}>{t.nav.next}</button>}
+        {next && <button type="button" className={quiet ? "button" : "button button-primary"} data-tone={quiet ? undefined : "normal"} onClick={proceed}>{t.nav.next}</button>}
         {next && <button type="button" className="button button-quiet" onClick={later}>{t.nav.later}</button>}
-        {resume && <Link className="button button-primary" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}
+        {resume && <Link className="button button-primary" data-tone="normal" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}
         {done && <Link className="button button-primary" href="/fr/sorties" prefetch={false}>{t.review.mine}</Link>}
       </div>
       {asked === step && !outing && <p role="alert" className="field-error">{t.needPlace}</p>}
@@ -106,7 +106,7 @@ export function PrepBar() {
         </ol>
         <div className="prep-compact">
           <p>{t.nav.position(index + 1, PREP_STEPS.length, PREP_STEPS[index].label)}</p>
-          <button ref={opener} type="button" className="prep-all" aria-haspopup="dialog" onClick={show}>{t.nav.all}</button>
+          <button ref={opener} type="button" className="button button-quiet button-petit" aria-haspopup="dialog" onClick={show}>{t.nav.all}</button>
           <div className="prep-mini" aria-hidden="true">
             <TrailLine />
             <span className="prep-glide" style={trailPoint(index)} />

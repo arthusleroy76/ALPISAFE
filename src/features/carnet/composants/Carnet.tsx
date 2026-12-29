@@ -66,7 +66,7 @@ export function Carnet() {
       {status === "error" && <p role="alert" className="notice notice-warn">{fr.saved.unreadable}</p>}
       {status === "ready" && outings.length === 0 && <p>{t.empty}</p>}
       {status !== "loading" && outings.length === 0 && (
-        <p><Link className="button button-primary" href="/fr/preparer" prefetch={false}>{t.prepare}</Link></p>
+        <p><Link className="button button-primary" data-tone="normal" href="/fr/preparer" prefetch={false}>{t.prepare}</Link></p>
       )}
       {status === "ready" && (
         <>

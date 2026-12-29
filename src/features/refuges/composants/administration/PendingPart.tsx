@@ -78,7 +78,7 @@ function Proposal({ item, catalogue, lost, round, busy, onDecide }: Pick<PartPro
       </label>
       <p className="hint" id={`${title}-help`}>{t.pending.reasonHelp}</p>
       <div className="radm-actions">
-        <button type="button" className="button button-primary" disabled={busy || !catalogue.ready || read !== wanted} onClick={() => onDecide(item, true, reason.trim())}>{t.pending.accept}</button>
+        <button type="button" className="button button-primary" data-tone="valide" disabled={busy || !catalogue.ready || read !== wanted} onClick={() => onDecide(item, true, reason.trim())}>{t.pending.accept}</button>
         <button type="button" className="button" disabled={busy} onClick={() => onDecide(item, false, reason.trim())}>{t.pending.refuse}</button>
       </div>
     </article>

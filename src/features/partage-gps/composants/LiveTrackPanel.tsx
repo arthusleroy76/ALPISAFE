@@ -113,7 +113,7 @@ export function LiveTrackPanel({ live, hasOpenTrack, hasDraft, onOpenAsTrack }: 
           {confirmOpen && (hasOpenTrack || hasDraft) && <p className="notice notice-warn">{hasDraft ? t.draftWarning : t.replaceWarning}</p>}
           {confirmDelete ? (
             <div className="row">
-              <button type="button" className="button button-primary" onClick={remove}>{t.confirmDelete}</button>
+              <button type="button" className="button button-primary" data-tone="danger" onClick={remove}>{t.confirmDelete}</button>
               <button type="button" className="button button-quiet" onClick={() => setConfirmDelete(false)}>{t.cancel}</button>
             </div>
           ) : (

@@ -140,8 +140,8 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
         />
         {status === "ready" && (
           <div className="glacier-zoom">
-            <button type="button" className="map-control" onClick={() => api.current?.zoomBy(1)} aria-label={carteTexts.zoomIn}><Icon name="plus" /></button>
-            <button type="button" className="map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={carteTexts.zoomOut}><Icon name="minus" /></button>
+            <button type="button" className="button button-rond map-control" onClick={() => api.current?.zoomBy(1)} aria-label={carteTexts.zoomIn}><Icon name="plus" /></button>
+            <button type="button" className="button button-rond map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={carteTexts.zoomOut}><Icon name="minus" /></button>
           </div>
         )}
       </div>

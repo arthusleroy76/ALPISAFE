@@ -25,9 +25,7 @@
 .gardien-valeur { display: grid; justify-items: start; gap: .15rem; }
 .gardien-valeur + .gardien-valeur { margin-top: .75rem; }
 .gardien-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.gardien .button { min-height: 44px; max-width: 100%; white-space: normal; text-align: center; }
-/* Les actions discrètes partent du bord du texte, même passées à la ligne. */
-.gardien .button-quiet { padding-inline: 0; border: 0; border-radius: .25rem; }
+.gardien .button { max-width: 100%; white-space: normal; text-align: center; }
 /* Relecture en échec : l'avertissement suit le défilement, au-dessus des valeurs qu'il concerne. */
 .gardien-releve:has(.notice-warn) { position: sticky; top: 0; z-index: 2; background: var(--as-surface); }
 /* Un bouton atteint au clavier, ou un message amené à l'écran, s'arrête sous cet avertissement. */

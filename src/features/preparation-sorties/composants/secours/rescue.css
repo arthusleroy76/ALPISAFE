@@ -1,7 +1,6 @@
-/* Fiche de secours et décision. Le choix pris se distingue par un contour et un gras, jamais par une couleur. */
+/* Fiche de secours et décision. Le choix pris se distingue par un fond plein et un gras, jamais par un ton. */
 .prep-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.prep-choices .button { min-height: 48px; justify-content: center; white-space: normal; }
-.prep-choices .button[aria-pressed="true"] { outline: 2px solid var(--as-ink); outline-offset: -2px; font-weight: 700; }
+.prep-choices .button[aria-pressed="true"] { font-weight: 700; }
 .prep-rescue h3 { margin-top: .5rem; font-size: 1rem; font-weight: 600; }
 .prep-rescue fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .prep-rescue legend { padding: 0; font-weight: 600; }

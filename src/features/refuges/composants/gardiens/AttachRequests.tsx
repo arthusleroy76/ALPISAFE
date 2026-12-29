@@ -249,7 +249,7 @@ function Request({ request, name, place, sending, onCancel }: {
             <>
               {/* « Garder » prend la place d'« Annuler la demande » : un double toucher n'annule rien. */}
               <button ref={keep} type="button" className="button button-quiet" onClick={() => { kept.current = true; setAsking(false); }}>{a.keep}</button>
-              <button type="button" className="button" aria-describedby={title} disabled={sending} onClick={onCancel}>{a.confirmCancel}</button>
+              <button type="button" className="button button-primary" data-tone="danger" aria-describedby={title} disabled={sending} onClick={onCancel}>{a.confirmCancel}</button>
             </>
           ) : (
             <button ref={opener} type="button" className="button button-quiet" aria-describedby={title} disabled={sending} onClick={() => setAsking(true)}>{a.cancelRequest}</button>

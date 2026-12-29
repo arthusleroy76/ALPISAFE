@@ -253,8 +253,8 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
           )}
           {status === "ready" && (
             <div className="catalogue-zoom">
-              <button type="button" className="map-control" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
-              <button type="button" className="map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
+              <button type="button" className="button button-rond" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
+              <button type="button" className="button button-rond" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
             </div>
           )}
         </div>

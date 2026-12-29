@@ -65,7 +65,7 @@ export function NouveauMotDePasseClient() {
     <form className="compte-form" onSubmit={onSubmit} aria-label={t.newPasswordTitle}>
       <label className="compte-field"><span>{t.newPasswordLabel}</span><input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} aria-describedby="compte-mdp-aide" value={password} disabled={done} onChange={(e) => setPassword(e.target.value)} /></label>
       <p className="hint" id="compte-mdp-aide">{t.passwordHint}</p>
-      <button type="submit" className="button button-primary" disabled={sending || done}>{sending ? t.newPasswordSending : t.newPasswordSubmit}</button>
+      <button type="submit" className="button button-primary" data-tone="normal" disabled={sending || done}>{sending ? t.newPasswordSending : t.newPasswordSubmit}</button>
       <div aria-live="polite">{message && <p className="notice compte-message">{message}</p>}</div>
       {done && <p><Link href="/fr/compte" className="compte-back">{t.backToAccount}</Link></p>}
     </form>
