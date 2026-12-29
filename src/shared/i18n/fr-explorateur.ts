@@ -35,8 +35,16 @@ export const frExplorateur = {
     snowLegend: "Indice de neige (NDSI) : mauve pâle, indice faible ; bleu, indice fort. Ni une hauteur de neige ni un danger.",
   },
   mapDataSlow: "Une partie des données de la carte ne répond pas. Vérifie ta connexion.",
-  privacy: "Ton fichier reste sur ton appareil.",
-  privacyMore: "AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+  /** Ce qui part d'une trace, en deux phrases. Comptes allumés, « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase. */
+  privacy: (accounts: boolean): [string, string] => accounts
+    ? [
+      "Ton fichier reste sur ton appareil, sauf si tu demandes sa copie dans ton compte.",
+      "Avec « Garder aussi dans mon compte », la sortie entière, sa trace comprise, part chez Supabase, qui héberge les comptes. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+    ]
+    : [
+      "Ton fichier reste sur ton appareil.",
+      "AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+    ],
   imported: "Trace chargée sur la carte.",
   compareRelief: "Comparer avec le relief",
   webcams: mapWebcamTexts,

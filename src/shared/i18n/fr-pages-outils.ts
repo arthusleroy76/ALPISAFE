@@ -64,11 +64,6 @@ export const frPages = {
       "Les étapes Lieu et date, Météo, Conditions, Organisation, Repli puis Relire pour préparer la sortie, avec une fiche à imprimer.",
       "Un fichier de plus de 200 Ko est lu à part, pour ne pas figer la page pendant la lecture.",
     ],
-    /** Comptes allumés : remplace les deux phrases « reste sur ton appareil » communes, fausses après une copie. */
-    confidentialiteComptes: [
-      "Ton fichier reste sur ton appareil, sauf si tu demandes sa copie dans ton compte : avec « Garder aussi dans mon compte », la sortie entière, sa trace comprise, part chez Supabase, qui héberge les comptes.",
-      "La carte, elle, demande aux fournisseurs les images de la zone affichée.",
-    ],
     lectureHuts: "À l’étape Organisation, les hébergements de Refuges & Abris proches de la trace.",
     lectureWeather: "À l’étape Météo, la prévision à la demande au lieu de la sortie : après un import, le départ de la trace.",
     confidentialiteTitle: "Ce qui part, et ce qui reste",

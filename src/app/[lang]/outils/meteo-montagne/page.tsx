@@ -102,7 +102,7 @@ export default function OutilMeteoPage() {
           <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
           <ul>
             <li>{fr.weather.sent}</li>
-            <li>{frExplorateur.privacy} {frExplorateur.privacyMore}</li>
+            <li>{frExplorateur.privacy(providers.accounts.enabled).join(" ")}</li>
           </ul>
         </section>
         <section aria-labelledby="sources">
