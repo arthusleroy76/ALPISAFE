@@ -12,7 +12,7 @@
 .prep .row { align-items: center; }
 .prep .field :is(input, select, textarea) { border-radius: var(--prep-r-s); background: var(--prep-field); }
 /* Dans une nappe, les champs prennent le ton du bloc : ils ressortent des deux côtés. */
-:is(.prep-bulletin, .prep-note-form, .prep-kit, .prep-spread, .prep-reading, .prep-around) { --prep-field: var(--as-surface); }
+:is(.prep-bulletin, .prep-note-form, .prep-kit, .prep-nearby, .prep-spread, .prep-reading, .prep-around) { --prep-field: var(--as-surface); }
 .prep .segmented { border-color: transparent; background: var(--prep-field); }
 .prep :is(.prep-list, .prep-massifs) :is(a, button):hover { background: var(--as-surface-alt); }
 .prep .notice { border: 0; border-radius: var(--prep-r-s); padding: 0; background: none; }
@@ -392,7 +392,7 @@
 .prep-stations > li:last-child { padding: 0 0 0 calc(1.5rem + 2px); border: 0; }
 .prep-stations > li:last-child::before { left: -5px; }
 .prep-stations > li::before { content: ""; position: absolute; top: .25rem; left: -7px; width: 12px; height: 12px; border: 2px solid var(--as-icon); border-radius: 50%; background: var(--as-surface); }
-.prep-stations > li > .field, .prep-night, .prep-night > .field, .prep-huts, .prep-add { justify-self: stretch; }
+.prep-stations > li > .field, .prep-night, .prep-night > .field, .prep-huts, .prep-add, .prep-nearby { justify-self: stretch; }
 .prep-stations h2 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
 .prep-question { font-size: 1.35rem; letter-spacing: -.02em; }
 .prep-night, .prep-huts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; justify-items: start; min-width: 0; }
@@ -420,6 +420,23 @@
 .prep .prep-kit > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-height: 56px; cursor: pointer; }
 .prep-kit > .prep-checks { margin-block: .5rem; }
 .prep-kit > .prep-checks li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+
+/* Parkings et transports : un seul bloc, les listes séparées par l'espace et non par des filets. */
+.prep-nearby { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 0 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }
+.prep-nearby[open] { padding-bottom: 1rem; }
+.prep .prep-nearby > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 56px; cursor: pointer; font-weight: 500; list-style: none; }
+.prep-nearby > summary::-webkit-details-marker { display: none; }
+.prep-nearby > summary::after { content: "+"; font-weight: 400; }
+.prep-nearby[open] > summary::after { content: "−"; }
+.prep-nearby > :not(summary) { margin-block: .3rem; }
+.prep-nearby > .button { justify-self: start; }
+.prep-nearby h3 { margin-top: .6rem; }
+.prep-nearby .parking-list { gap: .5rem; border: 0; }
+.prep-nearby .parking-list > li { padding: .7rem .8rem; border: 0; border-radius: var(--prep-r-s); background: var(--as-surface); }
+/* La carte reste à côté de la liste, pour voir le repère demandé sans perdre sa place. */
+@media (min-width: 900px) and (min-height: 700px) {
+  .prep-route > .prep-mini-map { position: sticky; top: calc(var(--header-h) + .5rem); }
+}
 
 /* 5. Repli : deux pages en regard, l'heure limite dans la reliure. */
 .prep-spread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }

@@ -21,6 +21,7 @@ export const frStops = {
   intro: {
     start: "Arrêts dessinés dans OpenStreetMap à moins de 1,5 km du départ de ta trace.",
     center: "Arrêts dessinés dans OpenStreetMap à moins de 1,5 km du centre de la carte.",
+    place: "Arrêts dessinés dans OpenStreetMap à moins de 1,5 km du lieu choisi.",
   },
   sentLabel: "Ce qui part pour les arrêts",
   search: "Chercher les arrêts",
@@ -28,7 +29,7 @@ export const frStops = {
   asking: "Demande à Overpass…",
   busy: "Overpass est occupé. Réessaie dans une minute.",
   failed: "Overpass n’a pas répondu, ou sa réponse est illisible. Réessaie plus tard.",
-  none: { start: none("du départ"), center: none("du centre cherché") },
+  none: { start: none("du départ"), center: none("du centre cherché"), place: none("du lieu choisi") },
   found: (n: number) => (n === 1 ? "1 arrêt trouvé" : `${n} arrêts trouvés`),
   more: (shown: number, n: number) => `${shown} arrêts listés sur ${n} : toutes les gares, haltes et gares routières, puis les arrêts les plus proches.`,
   list: "Arrêts trouvés",
