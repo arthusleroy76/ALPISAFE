@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { fetchAinevaBulletin, fetchAranBulletin, fetchBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
 import type { BulletinAnswer } from "@/features/meteo-avalanches/avalanches/donnees/avalanche-server";
@@ -30,9 +30,11 @@ const NOT_ASKED: RelayedState = { step: "idle", shown: null };
  * AINEVA (une réponse par région) et Val d'Aran (`region` `null`) : gardés au-dessus de leur section, pour qu'un
  * bulletin lu reste quand le point change sans changer de source.
  */
-export function useItalyAranBulletins() {
+export function useItalyAranBulletins(onRead?: (region: AinevaRegion | null, answer: ShownBulletins) => void): ItalyAran {
   const [states, setStates] = useState<Partial<Record<AinevaRegion | "aran", RelayedState>>>({});
-  return (region: AinevaRegion | null): Avalanche => {
+  /** La région du départ de la trace, telle que la synthèse l'a cherchée ; `contours` : la recherche a échoué. */
+  const [start, setStart] = useState<ItalyAran["start"]>(null);
+  const get = useCallback((region: AinevaRegion | null): Avalanche => {
     const key = region ?? "aran";
     const keep = (state: RelayedState) => setStates((all) => ({ ...all, [key]: state }));
     const { step, shown } = states[key] ?? NOT_ASKED;
@@ -40,8 +42,16 @@ export function useItalyAranBulletins() {
       keep({ step: "asking", shown });
       const answer = await (region ? fetchAinevaBulletin(region) : fetchAranBulletin());
       keep({ step: answer.status === "ok" ? "idle" : "failed", shown: answer.status === "ok" ? answer : null });
+      if (answer.status === "ok") onRead?.(region, answer);
       return answer.status === "ok" ? answer : null;
     };
     return { step, shown, ask };
-  };
+  }, [states, onRead]);
+  // Même objet tant que rien ne change : la synthèse de la sortie le suit.
+  return useMemo(() => Object.assign((region: AinevaRegion | null) => get(region), { start, setStart }), [get, start]);
 }
+
+export type ItalyAran = ((region: AinevaRegion | null) => Avalanche) & {
+  start: AinevaRegion | "aran" | "contours" | null;
+  setStart: (start: AinevaRegion | "aran" | "contours" | null) => void;
+};

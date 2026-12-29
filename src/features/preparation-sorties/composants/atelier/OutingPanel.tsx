@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { LoadedTrack } from "@/features/preparation-sorties/composants/trace/GpxPanel";
+import { removePoint, withPlanB } from "@/features/preparation-sorties/logique/parcours/decisions";
 import { addCheckpoint, roadbook } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { withActivity } from "@/features/preparation-sorties/logique/sortie/rating";
@@ -153,9 +154,15 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
             <CheckpointsSection
               samples={track.samples} rows={rows} tooFar={outing.tooFar} start={clockStart} cursor={cursor} onCursor={onCursor}
               onAdd={(index, name) => outing.update((now) => ({ checkpoints: addCheckpoint(now.checkpoints, track.samples, index, name) }))}
-              onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id), nights: now.nights.filter((night) => night !== id) }))}
+              onRemove={(id) => outing.update((now) => {
+                const { checkpoints, nights, planB, prep } = removePoint({ ...now, main: track }, id);
+                return { checkpoints, nights, planB, prep };
+              })}
             />
-            <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
+            <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(next) => outing.update((now) => {
+                const { planB, prep } = withPlanB({ ...now, main: track }, next, rows);
+                return { planB, prep };
+              })} />
             <HutsSection huts={outing.huts} onRemove={(id) => outing.update((now) => ({ huts: removeHut(now.huts, id) }))} />
             {days > 1 && (
               <StagesSection

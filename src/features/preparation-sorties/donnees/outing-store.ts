@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { mergeOutings, sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
+import { keepPrivate, withoutPrivate } from "@/features/preparation-sorties/logique/sortie/on-device";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 
 /**
@@ -104,7 +105,8 @@ export async function writeOuting(mine: SavedOuting, base: SavedOuting | null): 
         try {
           const now = new Date().toISOString();
           const stored = base && readSavedOuting(request.result);
-          written = base && stored ? mergeOutings(base, mine, stored, now) : { ...mine, savedAt: now };
+          // Sans base, cet écran n'a pas lu la version gardée (compte, fichier) : ce que l'appareil garde reste.
+          written = base && stored ? mergeOutings(base, mine, stored, now) : { ...keepPrivate(mine, readSavedOuting(request.result)), savedAt: now };
           store.put(written);
         } catch (error) {
           failure = error;
@@ -146,7 +148,7 @@ export async function restoreOutings(outings: SavedOuting[]): Promise<Restored> 
         }
         // Une version gardée illisible ne s'écrase pas sans le dire.
         const stored = readSavedOuting(raw);
-        if (stored && sameContent(stored, outing)) result.same += 1;
+        if (stored && sameContent(withoutPrivate(stored), withoutPrivate(outing))) result.same += 1;
         else result.conflicts.push({ file: outing, kept: stored });
       }
     };
@@ -157,7 +159,11 @@ export async function restoreOutings(outings: SavedOuting[]): Promise<Restored> 
 }
 
 export async function replaceOuting(outing: SavedOuting) {
-  await run("readwrite", (store) => store.put(outing));
+  await run("readwrite", (store) => {
+    const request = store.get(outing.id);
+    request.onsuccess = () => store.put(keepPrivate(outing, readSavedOuting(request.result)));
+    return request;
+  });
   await refresh();
 }
 

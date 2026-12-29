@@ -13,8 +13,7 @@ import { AlertDetail } from "@/features/alertes/composants/AlertDetail";
 import { SAVED_PARAM } from "@/features/carte/logique/panel-tab";
 import { setFollow, stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 import { FollowButton } from "@/features/alertes/composants/FollowButton";
-
-export const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+import { when } from "./when";
 
 /** « samedi 6 juillet 2030 · Ski de randonnée » : seulement ce qui a été saisi. */
 const planned = ({ details, rating }: SavedOuting) =>

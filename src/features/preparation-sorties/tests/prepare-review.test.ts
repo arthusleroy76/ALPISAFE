@@ -43,7 +43,7 @@ describe("relire la préparation", () => {
   });
 
   it("rend des listes vides sans lieu ni trace", () => {
-    expect(buildReview({ ...draft(), prep: null }, now)).toEqual({ toCheck: [], notAssessed: [], filled: [], notes: [], bulletins: { shown: [], elsewhere: false }, forecast: null });
+    expect(buildReview({ ...draft(), prep: null }, now)).toEqual({ toCheck: [], notAssessed: [], filled: [], notes: [], bulletins: { shown: [], elsewhere: false }, forecast: null, dangers: [], top: null });
   });
 
   it("garde une prévision lue parmi les choses à vérifier, avec sa copie datée", () => {

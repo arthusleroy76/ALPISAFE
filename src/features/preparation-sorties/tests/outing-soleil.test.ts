@@ -43,7 +43,7 @@ describe("le jour et la nuit face à l'horaire", () => {
   it("compare la durée la plus longue au coucher, puis au crépuscule", () => {
     expect(daylight("2026-12-28", [day({ low: 420, high: 480 })]).warnings).toEqual(["Arrivée estimée entre 16 h 00 et 17 h 00. Le coucher du soleil est à 16 h 55 : la durée la plus longue arrive 5 min après."]);
     expect(daylight("2026-12-28", [day({ low: 420, high: 540 })]).warnings).toEqual(["La durée la plus longue arrive après la fin du crépuscule civil (17 h 29)."]);
-    expect(daylight("2026-12-28", [day({ start: "22:00" })]).warnings).toEqual(["La durée la plus longue arrive après la fin du crépuscule civil (17 h 29)."]);
+    expect(daylight("2026-12-28", [day({ start: "22:00" })]).warnings).toEqual(["Départ noté après la fin du crépuscule civil (17 h 29)."]);
   });
   it("une ligne par jour pour un raid, chaque alerte avec son jour", () => {
     const { lines, warnings } = daylight("2026-12-28", [day(), day({ low: 540, high: 600 })]);

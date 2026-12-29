@@ -80,12 +80,16 @@ function Divergence({ high, day, timezone }: { high: Level; day: Day; timezone: 
 }
 
 export function AltitudeLevels({
-  segments, point, groundElevation, day, timezone, now,
-}: { segments: TrackSegment[] | null; point: Point; groundElevation: number | null; day: Day; timezone: string; now: number }) {
+  segments, point, groundElevation, day, timezone, now, preloaded = null,
+}: {
+  segments: TrackSegment[] | null; point: Point; groundElevation: number | null; day: Day; timezone: string; now: number;
+  /** Une réponse déjà demandée pour ces étages : rien n'est redemandé. */
+  preloaded?: Extract<LevelsAnswer, { status: "ok" }> | null;
+}) {
   const texts = altitudeTexts;
   const plan: LevelsPlan = useMemo(() => planLevels(segments, point, groundElevation), [segments, point, groundElevation]);
   const [step, setStep] = useState<Step>("idle");
-  const [shown, setShown] = useState<Shown | null>(null);
+  const [shown, setShown] = useState<Shown | null>(preloaded);
   const latest = useRef(0);
 
   if (plan.source === "none") return <section className="stack" data-testid="altitude-levels"><h3>{texts.title}</h3><p className="notice">{texts.noGround}</p></section>;

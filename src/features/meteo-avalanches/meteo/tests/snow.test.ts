@@ -113,10 +113,11 @@ describe("describeSnowStation", () => {
 
 describe("hauteur de neige du modèle, aux étages (réponse enregistrée le 21/12/2026, Davos)", () => {
   const levels: Level[] = [1800, 2558, 3200].map((elevation, i) => ({ role: i === 0 ? "ground" : "above", lat: 46.6989, lng: 9.8194, elevation }));
-  it("demande snow_depth dans la même demande groupée, sous les dix variables", () => {
+  it("demande snow_depth dans la même demande groupée, dix variables au plus", () => {
     const hourly = new URL(levelsUrl("https://api.open-meteo.com", levels)).searchParams.get("hourly")!.split(",");
     expect(hourly).toContain("snow_depth");
-    expect(hourly.length).toBeLessThan(10);
+    // Au-delà de dix, une demande compte pour plusieurs appels.
+    expect(hourly.length).toBeLessThanOrEqual(10);
   });
   it("lit les mètres du modèle en centimètres, par étage et par heure", () => {
     const read = parseLevels(modelRaw, levels)!;

@@ -3,6 +3,7 @@
  * et ce qu'il ne sait pas. Calculs purs : les données arrivent déjà chargées (ou absentes), rien n'est demandé ici.
  * Jamais un verdict : le bulletin et la trace sont posés côte à côte, la personne les croise.
  */
+import type { ZoneStanding } from "@/features/preparation-sorties/logique/parcours/zones";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import { BRA_WORDS, type Bra } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { bulletinState, type Bulletin } from "@/features/meteo-avalanches/avalanches/logique/common";
@@ -122,7 +123,11 @@ export type SynthesisInput = {
   /** Un fournisseur éteint ou sans clé : sa rubrique n'existe pas. */
   available: { weather: boolean; webcams: boolean };
   weather: WeatherInput | null;
-  avalanche: { entries: AvalancheEntry[]; withoutBulletin: string[]; unreachable: string[]; frenchMassifMissing: boolean };
+  avalanche: {
+    entries: AvalancheEntry[]; withoutBulletin: string[]; unreachable: string[]; frenchMassifMissing: boolean;
+    /** Les zones gardées sous la trace (étape Conditions) : une phrase et son état chacune. */
+    zones?: { text: string; standing: ZoneStanding }[];
+  };
   aspects: { status: "unknown" | "failed" } | { status: "ok"; aspects: Aspect[]; at: number };
   huts: KeptHut[];
   webcams: WebcamsInput;
@@ -164,7 +169,7 @@ function weatherLine(weather: WeatherInput | null): SynthesisLine {
 
 function avalancheLine(input: SynthesisInput): SynthesisLine {
   const t = synthesisTexts.avalanche;
-  const { entries, withoutBulletin, unreachable, frenchMassifMissing } = input.avalanche;
+  const { entries, withoutBulletin, unreachable, frenchMassifMissing, zones = [] } = input.avalanche;
   const asked = withoutBulletin.length > 0 || unreachable.length > 0;
   const facts: string[] = [];
   for (const entry of entries) {
@@ -196,7 +201,9 @@ function avalancheLine(input: SynthesisInput): SynthesisLine {
   if (entries.length > 0 || asked) facts.push(t.startOnly);
   if (entries.some((entry) => entry.state === "valable")) facts.push(t.cross);
 
-  const state: SynthesisState = entries.length === 0 ? (asked ? "none" : "not-loaded") : entries.every((entry) => entry.state === "expire") ? "expired" : "known";
+  facts.push(...zones.map((zone) => zone.text));
+  const zoneState: SynthesisState = zones.some((zone) => zone.standing === "current") ? "known" : zones.some((zone) => zone.standing === "old") ? "expired" : "none";
+  const state: SynthesisState = entries.length === 0 ? (zones.length ? zoneState : asked ? "none" : "not-loaded") : entries.every((entry) => entry.state === "expire") ? "expired" : "known";
   if (state === "not-loaded") facts.unshift(synthesisTexts.notLoaded);
   return { id: "avalanche", title: t.title, state, facts, source: t.source, link: null };
 }

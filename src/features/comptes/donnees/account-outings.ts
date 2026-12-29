@@ -7,6 +7,7 @@ import {
   type SaveSortieOutcome,
   type SortieOutcome,
 } from "@/features/comptes/logique/outings";
+import { withoutPrivate } from "@/features/preparation-sorties/logique/sortie/on-device";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { loadSupabaseBrowserClient } from "@/shared/supabase/supabase-browser-lazy";
 
@@ -40,7 +41,7 @@ export async function getAccountOuting(id: string): Promise<{ outcome: SortieOut
 export async function saveAccountOuting(outing: SavedOuting): Promise<SaveSortieOutcome> {
   const supabase = await loadSupabaseBrowserClient();
   if (!supabase) return "panne";
-  const { error } = await supabase.from(TABLE).upsert({ id: outing.id, title: outing.title, saved_at: outing.savedAt, data: outing });
+  const { error } = await supabase.from(TABLE).upsert({ id: outing.id, title: outing.title, saved_at: outing.savedAt, data: withoutPrivate(outing) });
   return saveSortieOutcome(error);
 }
 

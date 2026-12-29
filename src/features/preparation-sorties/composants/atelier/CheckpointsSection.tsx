@@ -25,7 +25,8 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
   tooFar: number;
   start: string;
   cursor: number | null;
-  onCursor: (index: number) => void;
+  /** Absent : il n'y a ni carte ni profil à côté, les noms ne sont pas des boutons. */
+  onCursor?: (index: number) => void;
   onAdd: (index: number, name: string) => void;
   onRemove: (id: string) => void;
 }) {
@@ -44,7 +45,7 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
         {rows.map((row) => (
           <li key={row.key}>
             <div className="roadbook-head">
-              <button type="button" className="roadbook-name" onClick={() => onCursor(row.index)}>{row.name}</button>
+              {onCursor ? <button type="button" className="roadbook-name" onClick={() => onCursor(row.index)}>{row.name}</button> : <strong>{row.name}</strong>}
               <When low={row.minutesLow} high={row.minutes} start={start} />
             </div>
             <p className="roadbook-data">km {km(row.distanceM)} · {row.ele === null ? "altitude absente" : formatElevation(row.ele)}{climb(row.ascentM, row.descentM) && row.leg ? ` · ${climb(row.ascentM, row.descentM)} depuis le départ` : ""}</p>
@@ -80,7 +81,7 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
           </div>
         </div>
         <p id="km-help" className={wrong ? "field-error" : "hint"} role={wrong ? "alert" : undefined}>
-          {wrong ? `Entre 0 et ${km(total)}.` : "Tape un kilomètre, ou choisis un endroit sur la trace ou le profil."}
+          {wrong ? `Entre 0 et ${km(total)}.` : onCursor ? "Tape un kilomètre, ou choisis un endroit sur la trace ou le profil." : "Tape un kilomètre de la trace."}
         </p>
         <button type="submit" className="button" disabled={kilometre === null}><Icon name="plus" /><span>Ajouter ce point</span></button>
       </form>

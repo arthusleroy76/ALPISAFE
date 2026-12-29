@@ -13,7 +13,7 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import type { SaveSortieOutcome, SortieOutcome } from "@/features/comptes/logique/outings";
 import { frCompte } from "@/shared/i18n/fr-compte";
 import { providers } from "@/shared/providers";
-import { when } from "@/features/preparation-sorties/composants/atelier/SavedOutings";
+import { when } from "@/features/preparation-sorties/composants/atelier/when";
 
 /**
  * Sorties gardées dans le compte (Supabase, derrière `providers.accounts`) : rien ici n'est appelé ni
