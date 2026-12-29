@@ -7,7 +7,6 @@
 .aller-a-inner > * { flex-shrink: 0; }
 .aller-a-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .aller-a-head h2 { font-size: 1.25rem; }
-.aller-a-head .button { padding-inline: 0; }
 /* Le champ a le focus dès l'ouverture : sans cet écart, son contour couvre le bas de l'étiquette. */
 .aller-a .field label { margin-bottom: .4rem; }
 /* Débordement repris en marge : le fond du choix courant n’est pas rogné. */

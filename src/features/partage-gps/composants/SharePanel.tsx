@@ -128,8 +128,8 @@ export function SharePanel({ live, sharing, hidden }: { live: LiveTrack; sharing
             </>
           )}
           <div className="row">
-            {!sharing.expired && <button type="button" className="button button-quiet" disabled={sharing.busy} onClick={() => void act(sharing.stop)}>{t.stop}</button>}
-            <button type="button" className="button button-quiet" disabled={sharing.busy} onClick={() => void act(sharing.expired ? sharing.stop : sharing.revoke)}>{sharing.expired ? t.remove : t.revoke}</button>
+            {!sharing.expired && <button type="button" className="button button-quiet" data-tone="danger" disabled={sharing.busy} onClick={() => void act(sharing.stop)}>{t.stop}</button>}
+            <button type="button" className="button button-quiet" data-tone="danger" disabled={sharing.busy} onClick={() => void act(sharing.expired ? sharing.stop : sharing.revoke)}>{sharing.expired ? t.remove : t.revoke}</button>
           </div>
           <p className="hint">{t.stopHint}</p>
           {actionError && <p role="alert" className="notice notice-warn">{t.actionFailed}</p>}

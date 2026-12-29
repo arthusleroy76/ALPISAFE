@@ -86,14 +86,14 @@ export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mar
   return (
     <section ref={section} className="prep-mini-map" aria-label={t.label} data-open={open || undefined}>
       <div className="prep-mini-bar">
-        {mark && onUnmark && <button type="button" className="prep-link" onClick={() => { onUnmark(); toggle.current?.focus(); }}>{t.unmark}</button>}
+        {mark && onUnmark && <button type="button" className="button button-quiet button-petit" onClick={() => { onUnmark(); toggle.current?.focus(); }}>{t.unmark}</button>}
         {open ? (
           <>
-            <button type="button" className="prep-link" onClick={() => size(big ? USUAL : HIGH)}>{big ? t.shrink : t.grow}</button>
-            <button ref={toggle} type="button" className="prep-link" onClick={() => setChoice({ ...choice, open: false })}>{t.hide}</button>
+            <button type="button" className="button button-quiet button-petit" onClick={() => size(big ? USUAL : HIGH)}>{big ? t.shrink : t.grow}</button>
+            <button ref={toggle} type="button" className="button button-quiet button-petit" onClick={() => setChoice({ ...choice, open: false })}>{t.hide}</button>
           </>
         ) : (
-          <button ref={toggle} type="button" className="prep-link" onClick={() => setChoice({ ...choice, open: true })}>{t.show}</button>
+          <button ref={toggle} type="button" className="button button-quiet button-petit" onClick={() => setChoice({ ...choice, open: true })}>{t.show}</button>
         )}
       </div>
       {open && (

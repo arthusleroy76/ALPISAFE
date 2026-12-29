@@ -93,7 +93,7 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
       <div aria-live="polite">{error && <p className="notice notice-warn">{error}</p>}</div>
       <div className="gardien-gestes">
         <button type="submit" className="button button-primary" disabled={sending}>{sending ? t.sending : direct ? t.save : t.propose}</button>
-        <button type="button" className="button button-quiet" onClick={onCancel}>{t.cancel}</button>
+        <button type="button" className="button button-quiet" data-tone="danger" onClick={onCancel}>{t.cancel}</button>
       </div>
     </form>
   );

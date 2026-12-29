@@ -85,7 +85,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                 )}
                 {doomed === outing.id ? (
                   <>
-                    <button type="button" className="button" onClick={() => void remove(outing.id)}>Confirmer la suppression</button>
+                    <button type="button" className="button button-primary" data-tone="danger" onClick={() => void remove(outing.id)}>Confirmer la suppression</button>
                     <button type="button" className="button button-quiet" onClick={() => setDoomed(null)}>Annuler</button>
                   </>
                 ) : (

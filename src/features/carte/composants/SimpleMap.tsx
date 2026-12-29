@@ -174,8 +174,8 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
         </div>
         {status === "ready" && (
           <div className="carte-zoom">
-            <button type="button" className="map-control" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
-            <button type="button" className="map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
+            <button type="button" className="button button-rond map-control" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
+            <button type="button" className="button button-rond map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
           </div>
         )}
         {chosen && (
@@ -185,7 +185,7 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
             <p className="hint">{fr.prepare.place.source(fr.prepare.place.sources[chosen.source])}</p>
             {unsaved && <p role="alert" className="field-error">{t.unsaved}</p>}
             <div className="carte-actions">
-              <button type="button" className="button button-primary" disabled={saving} onClick={() => void prepare(chosen)}>{t.prepare}</button>
+              <button type="button" className="button button-primary" data-tone="normal" disabled={saving} onClick={() => void prepare(chosen)}>{t.prepare}</button>
               <button type="button" className="button" onClick={close}>{t.close}</button>
             </div>
           </section>

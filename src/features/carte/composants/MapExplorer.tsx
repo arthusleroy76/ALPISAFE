@@ -960,7 +960,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         menu.current?.querySelector<HTMLElement>(".map-menu-button")?.focus();
       }}
     >
-      <button type="button" className="map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={frExplorateur.mapMenu.label} onClick={() => setMenuOpen(!menuOpened)}>{frExplorateur.mapMenu.short}</button>
+      <button type="button" className="button button-petit map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={frExplorateur.mapMenu.label} onClick={() => setMenuOpen(!menuOpened)}>{frExplorateur.mapMenu.short}</button>
       {menuOpened && (
         <div id="map-menu" className="map-menu" role="group" aria-label={frExplorateur.mapMenu.popup}>
           {basemapSwitch}
@@ -1001,12 +1001,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     >
       <section ref={panel} className="panel" aria-label="Panneau de la carte" hidden={desktop && size === "large"} onScroll={onPanelScroll}>
         {size === "hidden" && (
-          <div className="map-bar"><button type="button" className="map-control" data-map-control="reopen" onClick={reopenMap}>{frExplorateur.mapSize.reopen}</button></div>
+          <div className="map-bar"><button type="button" className="button button-petit map-control" data-map-control="reopen" onClick={reopenMap}>{frExplorateur.mapSize.reopen}</button></div>
         )}
         <div className="sheet-handle" {...sheetDrag}>
-          <button type="button" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
-          <button type="button" className="map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? frExplorateur.mapSize.backTo[tab] : frExplorateur.mapSize.seeMap}</button>
-          <button type="button" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
+          <button type="button" className="button button-rond" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
+          <button type="button" className="button button-petit map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? frExplorateur.mapSize.backTo[tab] : frExplorateur.mapSize.seeMap}</button>
+          <button type="button" className="button button-rond" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
         </div>
         {track && (tab === "sortie" || tab === "meteo") ? (
           <>
@@ -1132,7 +1132,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         </div>
         {zoneShown && (
           <div className="overlay overlay-zone">
-            <button type="button" className="map-control map-zone" onClick={searchZone}><Icon name="search" /><span>{fr.routes.zone}</span></button>
+            <button type="button" className="button button-petit map-control map-zone" onClick={searchZone}><Icon name="search" /><span>{fr.routes.zone}</span></button>
           </div>
         )}
         <div className="overlay overlay-status" role="status">
@@ -1141,38 +1141,38 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {basemap.reason && (inSwitzerland && basemap.reason === "unavailable" ? (
             <p className="banner">
               {swissTexts.down}
-              <button type="button" onClick={() => (prefs.basemap === "photo" ? sendSwissPhoto : sendSwissMap)("retry")}>{swissTexts.retry}</button>
+              <button type="button" className="button button-petit" onClick={() => (prefs.basemap === "photo" ? sendSwissPhoto : sendSwissMap)("retry")}>{swissTexts.retry}</button>
             </p>
           ) : prefs.basemap === "photo" ? (
             <p className="banner">
               {ignTexts.photoFallback[basemap.reason]}
-              {basemap.reason === "unavailable" && <button type="button" onClick={() => sendPhoto("retry")}>{ignTexts.retryPhoto}</button>}
+              {basemap.reason === "unavailable" && <button type="button" className="button button-petit" onClick={() => sendPhoto("retry")}>{ignTexts.retryPhoto}</button>}
             </p>
           ) : (
             <p className="banner">
               {fr.fallback[basemap.reason]}
-              {basemap.reason === "unavailable" && <button type="button" onClick={() => retry("ign")}>Réessayer l’IGN</button>}
+              {basemap.reason === "unavailable" && <button type="button" className="button button-petit" onClick={() => retry("ign")}>Réessayer l’IGN</button>}
             </p>
           ))}
           {terrainStatus === "unavailable" && (
             <p className="banner">
               {providers.terrain.enabled ? fr.terrainDown : "Le relief n’est pas configuré : la carte reste en 2D."}
-              {providers.terrain.enabled && <button type="button" onClick={() => retry("terrain")}>Réessayer le relief</button>}
+              {providers.terrain.enabled && <button type="button" className="button button-petit" onClick={() => retry("terrain")}>Réessayer le relief</button>}
             </p>
           )}
           {dataError && (
-            <p className="banner">{frExplorateur.mapDataSlow}<button type="button" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
+            <p className="banner">{frExplorateur.mapDataSlow}<button type="button" className="button button-petit" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
           )}
           {slopes && (
             <p className="banner" data-testid="slopes-notice">
               {frExplorateur.slopes[slopes]}
-              {slopes === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>{frExplorateur.slopes.reload}</button>}
+              {slopes === "incomplete" && <button type="button" className="button button-petit" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>{frExplorateur.slopes.reload}</button>}
             </p>
           )}
           {ignOverlays.map(({ id, source, text, notice }) => notice && (
             <p key={id} className="banner" data-testid={`${id}-notice`}>
               {text[notice]}
-              {notice === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, [id]: false })); api.current?.reload(id === "swissRoutes" ? [source, "swiss-snowshoe"] : [source]); }}>{text.retry}</button>}
+              {notice === "incomplete" && <button type="button" className="button button-petit" onClick={() => { setOverlayFailed((failed) => ({ ...failed, [id]: false })); api.current?.reload(id === "swissRoutes" ? [source, "swiss-snowshoe"] : [source]); }}>{text.retry}</button>}
             </p>
           ))}
           {mapStatus !== "no-webgl" && (basemap.active === "photo" || basemap.active === "swiss-photo") && <PhotoKey />}
@@ -1191,24 +1191,24 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         </div>
         {mapStatus !== "no-webgl" && (
           <div className="overlay overlay-camera" role="group" aria-label="Commandes de la carte">
-            <button type="button" disabled={!ready} onClick={() => api.current?.zoomBy(1)} aria-label="Zoomer"><Icon name="plus" /></button>
-            <button type="button" disabled={!ready} onClick={() => api.current?.zoomBy(-1)} aria-label="Dézoomer"><Icon name="minus" /></button>
+            <button type="button" className="button button-rond" disabled={!ready} onClick={() => api.current?.zoomBy(1)} aria-label="Zoomer"><Icon name="plus" /></button>
+            <button type="button" className="button button-rond" disabled={!ready} onClick={() => api.current?.zoomBy(-1)} aria-label="Dézoomer"><Icon name="minus" /></button>
             {view.mode === "3d" && (
               <>
-                <button type="button" onClick={() => api.current?.ease({ bearing: (api.current?.camera().bearing ?? 0) - 30 })} aria-label="Tourner vers la gauche"><Icon name="rotateLeft" /></button>
-                <button type="button" onClick={() => api.current?.ease({ bearing: (api.current?.camera().bearing ?? 0) + 30 })} aria-label="Tourner vers la droite"><Icon name="rotateRight" /></button>
-                <button type="button" onClick={() => api.current?.ease({ pitch: Math.min(78, (api.current?.camera().pitch ?? 0) + 10) })} aria-label="Incliner davantage"><Icon name="tiltDown" /></button>
-                <button type="button" onClick={() => api.current?.ease({ pitch: Math.max(0, (api.current?.camera().pitch ?? 0) - 10) })} aria-label="Redresser la vue"><Icon name="tiltUp" /></button>
-                <button type="button" onClick={() => api.current?.ease({ bearing: 0 })} aria-label="Remettre le nord en haut"><Icon name="north" /></button>
+                <button type="button" className="button button-rond" onClick={() => api.current?.ease({ bearing: (api.current?.camera().bearing ?? 0) - 30 })} aria-label="Tourner vers la gauche"><Icon name="rotateLeft" /></button>
+                <button type="button" className="button button-rond" onClick={() => api.current?.ease({ bearing: (api.current?.camera().bearing ?? 0) + 30 })} aria-label="Tourner vers la droite"><Icon name="rotateRight" /></button>
+                <button type="button" className="button button-rond" onClick={() => api.current?.ease({ pitch: Math.min(78, (api.current?.camera().pitch ?? 0) + 10) })} aria-label="Incliner davantage"><Icon name="tiltDown" /></button>
+                <button type="button" className="button button-rond" onClick={() => api.current?.ease({ pitch: Math.max(0, (api.current?.camera().pitch ?? 0) - 10) })} aria-label="Redresser la vue"><Icon name="tiltUp" /></button>
+                <button type="button" className="button button-rond" onClick={() => api.current?.ease({ bearing: 0 })} aria-label="Remettre le nord en haut"><Icon name="north" /></button>
               </>
             )}
-            {track && <button type="button" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
+            {track && <button type="button" className="button button-rond" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
           </div>
         )}
         <div className="overlay overlay-map-controls" role="group" aria-label={frExplorateur.mapSize.controls}>
-          <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? frExplorateur.mapSize.backTo[tab] : frExplorateur.mapSize.enlarge}</button>
-          {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{frExplorateur.mapSize.hide}</button>}
-          {tab !== "explorer" && size !== "large" && <button type="button" className="map-control" onClick={() => openTab("explorer")}><Icon name="layers" /><span>{frExplorateur.explore.open}</span></button>}
+          <button type="button" className="button button-petit map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? frExplorateur.mapSize.backTo[tab] : frExplorateur.mapSize.enlarge}</button>
+          {reading && size === "side" && <button type="button" className="button button-petit map-control" data-map-control="hide" onClick={hideMap}>{frExplorateur.mapSize.hide}</button>}
+          {tab !== "explorer" && size !== "large" && <button type="button" className="button button-petit map-control" onClick={() => openTab("explorer")}><Icon name="layers" /><span>{frExplorateur.explore.open}</span></button>}
         </div>
         {compact
           ? <span className="sr-only" data-testid="map-center">{centerText}</span>

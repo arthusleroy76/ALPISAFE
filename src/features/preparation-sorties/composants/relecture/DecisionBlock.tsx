@@ -12,6 +12,7 @@ import { ADAPT_STEPS, CHANGE_MAX } from "@/features/preparation-sorties/logique/
 import { isDay, PREP_STEPS, prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { frSecours } from "@/shared/i18n/fr-secours";
+import { Fusion } from "@/ui/composants/Fusion";
 import "@/features/preparation-sorties/composants/secours/rescue.css";
 
 const t = frSecours.decision;
@@ -54,6 +55,7 @@ export function DecisionBlock() {
       <div className="stack">
         <p>{t.yours}</p>
         <div className="prep-choices" role="group" aria-label={t.group}>
+          <Fusion />
           {CHOICES.map((choice) => (
             <button key={choice} type="button" className="button" data-choice={choice} aria-pressed={chosen === choice} onClick={() => choose(choice)}>{t.choices[choice]}</button>
           ))}
@@ -63,7 +65,7 @@ export function DecisionBlock() {
             <div className="field prep-short"><label>{t.newDate}<input autoFocus type="date" min={today} value={date} onChange={(event) => setDate(event.target.value)} /></label></div>
             <button type="button" className="button" disabled={!isDay(date) || date < today} onClick={() => leave(date)}>{t.postponeTo}</button>
             <button type="button" className="button" onClick={() => leave("")}>{t.noDate}</button>
-            <button type="button" className="prep-link" onClick={() => {
+            <button type="button" className="button button-quiet button-petit" onClick={() => {
               flushSync(() => setAsking(false));
               focusShown("[data-choice=reportee]");
             }}>{t.drop}</button>
@@ -79,7 +81,7 @@ export function DecisionBlock() {
         {decision && decision.choice !== "a-adapter" && decision.change.trim() && (
           <div className="stack">
             <p className="prep-line-text">{t.kept(decision.change)}</p>
-            <p><button type="button" className="prep-link" onClick={() => update((current) => decisionPatch(current, { change: "" }))}>{t.erase}</button></p>
+            <p><button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => update((current) => decisionPatch(current, { change: "" }))}>{t.erase}</button></p>
           </div>
         )}
         {decision?.choice === "a-adapter" && (

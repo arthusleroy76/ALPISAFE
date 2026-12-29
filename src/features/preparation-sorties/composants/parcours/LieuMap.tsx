@@ -142,11 +142,11 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
       {status === "ready" && (
         <>
           <div className="prep-zoom">
-            <button type="button" className="map-control" onClick={() => { own.current = false; api.current?.zoomBy(1); }} aria-label={t.zoomIn}><Icon name="plus" /></button>
-            <button type="button" className="map-control" onClick={() => { own.current = false; api.current?.zoomBy(-1); }} aria-label={t.zoomOut}><Icon name="minus" /></button>
+            <button type="button" className="button button-rond map-control" onClick={() => { own.current = false; api.current?.zoomBy(1); }} aria-label={t.zoomIn}><Icon name="plus" /></button>
+            <button type="button" className="button button-rond map-control" onClick={() => { own.current = false; api.current?.zoomBy(-1); }} aria-label={t.zoomOut}><Icon name="minus" /></button>
           </div>
           {available && (
-            <button ref={toggle} type="button" className="map-control prep-slopes" aria-pressed={slopesOn} onClick={() => setSlopesOn((on) => !on)}><Icon name="layers" />{t.slopes}</button>
+            <button ref={toggle} type="button" className="button button-petit map-control prep-slopes" aria-pressed={slopesOn} onClick={() => setSlopesOn((on) => !on)}><Icon name="layers" />{t.slopes}</button>
           )}
           {available && !aside && (
             <div className="prep-slopes-box" data-on={layer ? "" : undefined}>
@@ -155,7 +155,7 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
             </div>
           )}
           {onZone && framingChanged(from, view) && (
-            <button type="button" className="map-control map-zone prep-zone" onClick={() => { setFrom(view); onZone(view); }}><Icon name="search" />{t.zone}</button>
+            <button type="button" className="button button-petit map-control map-zone prep-zone" onClick={() => { setFrom(view); onZone(view); }}><Icon name="search" />{t.zone}</button>
           )}
         </>
       )}

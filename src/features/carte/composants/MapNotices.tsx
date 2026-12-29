@@ -10,7 +10,7 @@ export function MapNotices({ notices, onDetail }: { notices: { id: string; text:
         {notices[0].text}
         {others > 0 && <> <span className="map-notices-more">{frExplorateur.mapSize.andOthers(others)}</span></>}
       </p>
-      <button type="button" onClick={onDetail}>{frExplorateur.mapSize.seeDetail}</button>
+      <button type="button" className="button button-petit" onClick={onDetail}>{frExplorateur.mapSize.seeDetail}</button>
     </div>
   );
 }

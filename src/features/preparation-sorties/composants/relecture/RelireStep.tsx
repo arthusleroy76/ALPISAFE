@@ -37,8 +37,8 @@ function Remove() {
         <>
           <p role="alert">{step === "failed" ? t.removeFailed : t.confirm}</p>
           <div className="row">
-            <button type="button" className="button" onClick={() => void confirm()}>{t.confirmYes}</button>
-            <button type="button" className="button button-primary" onClick={() => setStep("idle")}>{t.confirmNo}</button>
+            <button type="button" className="button button-primary" data-tone="danger" onClick={() => void confirm()}>{t.confirmYes}</button>
+            <button type="button" className="button" onClick={() => setStep("idle")}>{t.confirmNo}</button>
           </div>
         </>
       )}

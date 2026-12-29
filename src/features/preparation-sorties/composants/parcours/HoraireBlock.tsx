@@ -68,7 +68,7 @@ function Storm({ outing, found }: { outing: SavedOuting; found: Horaire }) {
         <h2 id="horaire-storm">{t.weatherTitle}</h2>
         {passage && <p>{t.passageHigh(passage.when)}</p>}
         <p className="notice notice-warn">{stale ? topTexts.stale : t.noTop}</p>
-        <p><Link className="prep-link" href={prepHref("meteo", outing.id)}>{t.toWeather}</Link></p>
+        <p><Link className="button button-quiet button-petit" href={prepHref("meteo", outing.id)}>{t.toWeather}</Link></p>
       </section>
     );
   }
@@ -219,14 +219,14 @@ function Decisions({ outing, found, change }: { outing: SavedOuting; found: Hora
       {turnaround && (
         <Point key={turnaround.id} entry={turnaround} start="" save={save(turnaround.id, spotOf(track, turnaround.row))}>
           <p>{t.limitAbove(turnaround.limit && clockText(turnaround.limit))}</p>
-          <button type="button" className="prep-link" onClick={() => document.getElementById("prep-limit-time")?.focus()}>{t.editLimit}</button>
+          <button type="button" className="button button-quiet button-petit" onClick={() => document.getElementById("prep-limit-time")?.focus()}>{t.editLimit}</button>
           {turnaround.decision?.limit && turnaround.decision.limit !== turnaround.limit && <p className="hint">{t.limitNoted(clockText(turnaround.decision.limit))}</p>}
         </Point>
       )}
       {points.map((entry) => (
         <Point
           key={entry.id} entry={entry} start={start} save={save(entry.id, null)}
-          remove={<button type="button" className="prep-link" aria-label={t.removeNamed(entry.row.name)} onClick={() => remove(entry.id, entry.decision!)}>{t.remove}</button>}
+          remove={<button type="button" className="button button-quiet button-petit" aria-label={t.removeNamed(entry.row.name)} onClick={() => remove(entry.id, entry.decision!)}>{t.remove}</button>}
         >
           <div className="field"><label><span>{t.limit}</span><input type="time" value={entry.limit} onChange={(event) => save(entry.id, null)({ limit: event.target.value })} /></label></div>
           <Alerts limit={entry.limit} start={start} minutes={entry.row.minutes} />
@@ -264,7 +264,7 @@ function Orphans({ orphans, remove }: { orphans: (Decision & { id: string })[]; 
           <p className="notice notice-warn">{t.orphan}</p>
           <p className="hint">{t.noted(km.toFixed(1).replace(".", ","))}</p>
           <p className="prep-orphan">{[limit && t.atLatest(clockText(limit)), watch.trim() && t.watched(watch), otherwise.trim() && t.otherwised(otherwise)].filter(Boolean).join("\n") || t.nothingNoted}</p>
-          <button type="button" className="prep-link" aria-label={t.removeNamed(name)} onClick={() => remove(id, decision)}>{t.remove}</button>
+          <button type="button" className="button button-quiet button-petit" aria-label={t.removeNamed(name)} onClick={() => remove(id, decision)}>{t.remove}</button>
         </fieldset>
         );
       })}

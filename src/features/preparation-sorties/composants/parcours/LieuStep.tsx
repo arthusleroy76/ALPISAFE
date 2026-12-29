@@ -38,6 +38,7 @@ import { TrackStatus } from "./TrackStatus";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { useTrackRead } from "./useTrack";
 import { buildProfile, nearestSample, type ProfileSample } from "@/shared/trace/profile";
+import { Fusion } from "@/ui/composants/Fusion";
 import { deferred } from "@/ui/composants/deferred";
 
 const t = fr.prepare.place;
@@ -304,11 +305,14 @@ function Body({ head }: { head: ReactNode }) {
   const massifs = searching && (
     <section className="prep-section" aria-labelledby="prep-massifs">
       <h2 id="prep-massifs" className="prep-kicker">{t.massifs}</h2>
-      <ul className="prep-massifs">
-        {MASSIFS.map((massif) => (
-          <li key={massif.slug}><button type="button" aria-pressed={place?.kind === "massif" && place.name === massif.name} onClick={() => pickMassif(massif)}>{massif.name}</button></li>
-        ))}
-      </ul>
+      <div className="prep-massifs">
+        <Fusion />
+        <ul>
+          {MASSIFS.map((massif) => (
+            <li key={massif.slug}><button type="button" className="button button-quiet button-petit" aria-pressed={place?.kind === "massif" && place.name === massif.name} onClick={() => pickMassif(massif)}>{massif.name}</button></li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
   // Sur téléphone, les massifs et les préparations gardées passent sous la carte.
@@ -336,8 +340,8 @@ function Body({ head }: { head: ReactNode }) {
             </section>
             <LieuDate key={outing.id} outing={outing} />
             <div className="prep-links">
-              {!changing && <button type="button" className="prep-link" onClick={reopen}>{fr.prepare.changePlace}</button>}
-              {ROUTES_ENABLED && !outing.main && <button type="button" className="prep-link" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
+              {!changing && <button type="button" className="button button-quiet button-petit" onClick={reopen}>{fr.prepare.changePlace}</button>}
+              {ROUTES_ENABLED && !outing.main && <button type="button" className="button button-quiet button-petit" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
             </div>
             <LieuActivity key={`activite-${outing.id}`} outing={outing} notice={notice} onNotice={setNotice} />
             <RouteRatings outing={outing} />

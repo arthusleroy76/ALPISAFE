@@ -54,7 +54,7 @@ export function OfflinePreparation({ outing: stored, step, online, cut, onBack }
         <p className="hint">{online ? t.readOnlyOnline : t.readOnly}</p>
         <div className="row">
           {online && <a className="button button-primary" href={prepHref(step ?? outing.prep!.step, outing.id)}>{t.resume}</a>}
-          <button type="button" className="prep-link" onClick={onBack}>{t.allOutings}</button>
+          <button type="button" className="button button-quiet button-petit" onClick={onBack}>{t.allOutings}</button>
         </div>
       </header>
       {review ? <ReviewSheet outing={outing} review={review} /> : <p>{fr.prepare.review.empty}</p>}

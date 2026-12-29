@@ -96,7 +96,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
           <RatingFields of="variant" rating={side.rating} view={describeRating(side.rating, thisYear)} thisYear={thisYear} onChange={rate} />
           <button type="button" className="button" onClick={onSwap}>En faire le plan principal</button>
           <p className="hint">Les deux traces échangent leurs rôles. Chacune garde sa cotation, ses points de passage et son point de demi-tour ; la note du plan B reste.</p>
-          <button type="button" className="button button-quiet" onClick={onRemove}>Retirer la variante</button>
+          <button type="button" className="button button-quiet" data-tone="danger" onClick={onRemove}>Retirer la variante</button>
         </>
       )}
     </section>

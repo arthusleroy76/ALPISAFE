@@ -33,7 +33,7 @@ export default function HutsBody({ outing, area }: { outing: SavedOuting; area: 
       {outing.huts.length ? (
         <>
           <p className="hint">{t.keptIntro}</p>
-          <KeptHutList huts={outing.huts} onRemove={remove} classes={{ list: "prep-list prep-keptlist", link: "prep-fiche", remove: "prep-keep" }} />
+          <KeptHutList huts={outing.huts} onRemove={remove} classes={{ list: "prep-list prep-keptlist", link: "prep-fiche", remove: "button button-quiet button-petit" }} />
           <KeptHutCredit />
         </>
       ) : (

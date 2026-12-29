@@ -81,7 +81,7 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
                 <input type="checkbox" checked={item.done} onChange={() => onChange(toggleItem(items, item.label))} />
                 <span>{item.label}</span>
               </label>
-              <button type="button" className="roadbook-remove" onClick={() => onChange(items.filter((other) => other !== item))} aria-label={`Retirer ${item.label}`}>Retirer</button>
+              <button type="button" className="button button-quiet button-petit" onClick={() => onChange(items.filter((other) => other !== item))} aria-label={`Retirer ${item.label}`}>Retirer</button>
               {under?.(item)}
             </li>
           ))}
@@ -121,7 +121,7 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
                 <button type="button" className="button" onClick={() => onChange(applyModel(items, model))}>Reprendre ce modèle</button>
                 {doomed ? (
                   <>
-                    <button type="button" className="button" onClick={() => { store(removeModel(models, model.name)); setChosen(""); }}>Confirmer la suppression</button>
+                    <button type="button" className="button button-primary" data-tone="danger" onClick={() => { store(removeModel(models, model.name)); setChosen(""); }}>Confirmer la suppression</button>
                     <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
                   </>
                 ) : (

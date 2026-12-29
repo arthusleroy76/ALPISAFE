@@ -61,7 +61,7 @@ export function CardActions({ observation, onDelete }: { observation: Observatio
   return (
     <>
       <div className="row">
-        <button type="button" className="button button-primary" onClick={() => void copy()}>{t.copy}</button>
+        <button type="button" className="button button-primary" data-tone={copied === "done" ? "valide" : undefined} onClick={() => void copy()}>{t.copy}</button>
         <button type="button" className="button button-quiet" onClick={remove}>{t.remove}</button>
       </div>
       <p role="status" className="hint">{copied === "done" ? t.copied : copied ? t.notCopied : ""}</p>

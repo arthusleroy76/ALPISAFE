@@ -9,6 +9,7 @@ import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors } from "@/shared/i18n/fr-refuges-declarations";
 import { loadSupabaseBrowserClient } from "@/shared/supabase/supabase-browser-lazy";
 import { TextPage } from "@/ui/layout/TextPage";
+import { Fusion } from "@/ui/composants/Fusion";
 import { Failure, useCatalogue, useSend, type PartProps } from "./common";
 import { HabilitationsPart } from "./HabilitationsPart";
 import { JournalPart } from "./JournalPart";
@@ -120,6 +121,7 @@ function Administration({ lost, retried }: Pick<PartProps, "lost"> & { retried: 
     <TextPage title={t.title}>
       <div className="radm" tabIndex={-1} data-focus>
         <div role="tablist" aria-label={t.title} className="radm-tabs">
+          <Fusion />
           {TABS.map((id) => (
             <button
               key={id} type="button" role="tab" id={`radm-tab-${id}`} aria-selected={tab === id} aria-controls="radm-panel" tabIndex={tab === id ? 0 : -1}
