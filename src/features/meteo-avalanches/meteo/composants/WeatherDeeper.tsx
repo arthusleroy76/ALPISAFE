@@ -3,6 +3,7 @@ import { useState } from "react";
 import { traceLevels, type Level } from "@/features/meteo-avalanches/meteo/logique/levels";
 import type { Day, Hour } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { MODELS, formatMoment, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { highestElevation } from "@/features/meteo-avalanches/meteo/logique/aloft";
 import type { TrackSegment } from "@/shared/gpx/types";
 import { fr } from "@/shared/i18n/fr";
 import { aloftTexts } from "@/shared/i18n/fr-aloft";
@@ -37,6 +38,8 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
   const moment = (time: number) => formatMoment(time, timezone);
   const labels = fr.weather.deeper;
   const trace = segments ? traceLevels(segments) : null;
+  const traceTop = highestElevation(segments);
+  const top = traceTop === null ? { elevation: forecast.elevation, source: "point" as const } : { elevation: traceTop, source: "trace" as const };
   return (
     <section className="wx-level stack" aria-labelledby="wx-deeper-title">
       <h3 id="wx-deeper-title" className="wx-title">{fr.weather.levels.deeper}</h3>
@@ -59,7 +62,7 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
           </details>
           <details className="more wx-details">
             <summary>{aloftTexts.title}</summary>
-            <AloftSection point={point} day={day} timezone={timezone} now={now} />
+            <AloftSection point={point} day={day} timezone={timezone} now={now} top={top} />
           </details>
           <details className="more wx-details">
             <summary>{labels.compare}</summary>
