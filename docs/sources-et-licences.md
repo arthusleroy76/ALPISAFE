@@ -644,6 +644,7 @@ Code : `src/features/preparation-sorties/logique/sortie/checklist.ts`. **Rien n�
 - CAS, [mentions du site](https://www.sac-cas.ch/fr/meta/impressum/impressum/) lues le 1er/12/2026 : copie admise avec la mention de www.sac-cas.ch, reproduction ou usage « à des fins commerciales ou de diffusion » interdits sans autorisation écrite.
 - FFRandonnée, [mentions légales](https://www.ffrandonnee.fr/mentions-legales) lues le 1er/12/2026 : toute reproduction, même partielle, exige une autorisation préalable ; liens autorisés, même profonds, retrait possible à sa demande.
 - Liés : [CAS, « Équipement de base, courses à ski », mars 2021](https://www.sac-cas.ch/fileadmin/Ausbildung_und_Sicherheit/Sicher_unterwegs/Sicher_unterwegs_Skitour/2021_Ausr%C3%BCstungsliste_Skitouren_FR.pdf) et [FFRandonnée, « Préparer son sac à dos », juin 2024](https://www.ffrandonnee.fr/randonner/conseils/preparer-son-sac-a-dos).
+- Lié aussi (29/12/2026) : [La Chamoniarde, « Mémento sécurité montagne » (PDF, sans date)](https://www.chamoniarde.com/images/files/MEMENTO-ecran-8mega.pdf), sous les lignes de glacier et de crevasse du rappel. Lien seul : les lignes sont écrites avec les mots d’AlpiSafe, rien n’est recopié. Liens libres selon les mentions du site, lues pour la ligne La Chamoniarde de ce fichier ; toute copie de ses pages demande son autorisation.
 - Non trouvé (recherche partielle) : liste pour l’alpinisme, l’escalade, la via ferrata ; les fiches CAS de 2018 répondent 404.
 - Reprendre leurs lignes : seulement après leur accord écrit, demandé par la personne.
 

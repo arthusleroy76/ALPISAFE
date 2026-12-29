@@ -11,6 +11,7 @@ import { buildReview } from "@/features/preparation-sorties/logique/parcours/rev
 import { areaKey, areaPoints, zonesOf } from "@/features/preparation-sorties/logique/secours/area";
 import { keepContact, PREP_EXPORT, readRescue, withoutContact, withRescue } from "@/features/preparation-sorties/logique/secours/contact";
 import { callFacts, familyMessage, worryOf } from "@/features/preparation-sorties/logique/secours/fiche";
+import { withLiechtenstein } from "@/features/preparation-sorties/logique/secours/liechtenstein";
 import { numbersFor } from "@/features/preparation-sorties/logique/secours/numbers";
 import { buildGpx } from "@/features/preparation-sorties/logique/sortie/export-gpx";
 import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
@@ -144,6 +145,29 @@ describe("numéros", () => {
     expect(zones).toEqual(expect.arrayContaining(countries));
     expect(numbersFor(zones).rows[0]).toMatchObject({ country: "Partout", text: "112" });
   });
+  const located = async (...points: { lat: number; lng: number }[]) => zonesOf(points, withLiechtenstein(points, (await findAreas(points))!));
+  it.each([
+    ["Malbun", { lat: 47.102, lng: 9.609 }],
+    ["Steg", { lat: 47.113, lng: 9.573 }],
+  ])("%s : le Liechtenstein est nommé, avec son seul numéro, et le message au proche ne demande rien à vérifier", async (_, point) => {
+    const zones = await located(point);
+    expect(familyMessage(full, zones, new Date("2027-02-01T10:00:00Z"))).not.toContain("vérifie");
+    const numbers = numbersFor(zones);
+    expect(numbers.rows[0]).toMatchObject({ country: "Partout", text: "112" });
+    expect(numbers.rows).toContainEqual(expect.objectContaining({ country: "Liechtenstein", numbers: ["144"], text: "144" }));
+    expect(numbers.unknown).toBe(false);
+  });
+  it("Vaduz, à moins de 2 km de la Suisse : le Liechtenstein n'est pas affirmé", async () => {
+    expect(await located({ lat: 47.141, lng: 9.521 })).not.toContain("liechtenstein");
+  });
+  it("jamais de Liechtenstein ailleurs le long du tour de la Suisse", async () => {
+    const grid: { lat: number; lng: number }[] = [];
+    for (let lat = 45.8; lat <= 47.85; lat += 0.02) for (let lng = 5.9; lng <= 10.55; lng += 0.02) grid.push({ lat, lng });
+    const zones = withLiechtenstein(grid, (await findAreas(grid))!);
+    const found = grid.filter((_, i) => zones[i].includes("liechtenstein"));
+    expect(found.length).toBeGreaterThan(5);
+    expect(found.filter(({ lat, lng }) => !(lat > 47.04 && lat < 47.28 && lng > 9.47 && lng < 9.66))).toEqual([]);
+  }, 60_000);
   it("un point sans pays ne disparaît pas", async () => {
     expect(await at({ lat: 47.2, lng: 11.3 }, { lat: 47.8, lng: 11.1 })).toEqual(expect.arrayContaining(["autriche", "inconnu"]));
   });

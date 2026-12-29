@@ -1,6 +1,6 @@
 /** Les quatorze dangers et quand les montrer : docs/audit/2026-12-28-avis-expert-dangers.md, section 1. Dans le doute, montre. */
 import type { Period } from "@/features/preparation-sorties/logique/parcours/prep";
-import { seasonOfDate, type ReminderSeason } from "@/features/preparation-sorties/logique/sortie/reminder";
+import { seasonOfDate, type ReminderSeason } from "@/features/preparation-sorties/logique/sortie/season";
 import { ACTIVITIES, type ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 
 /** Dits aussi sur « Relire », qui ne charge pas les fiches. */

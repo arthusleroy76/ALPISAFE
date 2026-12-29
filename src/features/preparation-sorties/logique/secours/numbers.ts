@@ -30,6 +30,8 @@ const BY_ZONE: Record<string, NumberRow> = {
   autriche: listed("Autriche"),
   andorre: listed("Andorre"),
   espagne: listed("Espagne"),
+  // Zone déduite (`liechtenstein.ts`), sur un contour plus grossier. La ligne part au proche : elle ne lui demande rien.
+  liechtenstein: listed("Liechtenstein"),
 };
 
 /** Le 112 en tête, partout : près d'une frontière, le seul voisin reconnu ne suffit pas. */

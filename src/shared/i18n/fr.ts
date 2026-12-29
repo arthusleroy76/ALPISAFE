@@ -94,6 +94,8 @@ export const fr = {
       legend: "Date",
       modes: { day: "Une date", period: "Une période", none: "Pas encore décidé" },
       day: "Jour de la sortie",
+      days: "Nombre de jours",
+      daysWrong: (max: number) => `Entre 1 et ${max}. Vide : un jour.`,
       from: "Du",
       to: "Au",
       order: "La fin de la période vient après son début.",

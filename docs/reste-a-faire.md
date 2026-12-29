@@ -227,7 +227,7 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Dangers à regarder, lot 64, fait le 28/12/2026** (activité demandée à l'étape Lieu, quatorze fiches sourcées à l'étape Conditions, noms sur « Relire » ; conception `superpowers/specs/2026-12-28-dangers-a-regarder-design.md`). **Reste** : relecture des textes, surtout « Si ça arrive », par une personne formée (guide, secouriste) avant de les présenter comme publiés ; validation à l'écran ; pentes et glaciers de la trace (lot 65), valeurs au point haut et vent moyen (lot 66) à brancher dans `factsFor` ; fiche imprimable et fichier donné sans les dangers ni leurs notes.
 
-**Horaire et points de décision, lot 67, écrit le 29/12/2026, corrigé après relecture et avis montagne** (étape Repli de `/fr/preparer` ; conception `superpowers/specs/2026-12-29-horaire-et-decisions-design.md`), pas en ligne. Reste : reprendre les repères du fichier GPX comme points de passage dans Préparer (intérêt : col, refuge ou sommet déjà nommés dans le fichier deviendraient des points de décision sans ressaisir leur kilomètre ; priorité moyenne ; la carte le fait déjà avec `checkpointsFromFile`) ; saisie du nombre de jours dans le parcours ; sur la carte, changer de point de demi-tour garde l'heure affichée sans la ranger avec l'ancien point ; seuils de 500 m et 100 m à confirmer par une personne formée ; essai sur de vrais appareils.
+**Horaire et points de décision, lot 67, écrit le 29/12/2026, corrigé après relecture et avis montagne** (étape Repli de `/fr/preparer` ; conception `superpowers/specs/2026-12-29-horaire-et-decisions-design.md`), pas en ligne. **29/12, suite** : repères du GPX repris à la demande à l'étape Repli, nombre de jours saisissable à « Lieu et date », heure gardée avec l'ancien point de demi-tour aussi sur la carte. Reste : sur la carte, l'heure d'un point quitté ne se relit qu'en revenant à ce point ou dans Préparer ; un repère proche d'un point posé à la main mais sur un autre point de la trace fait un second point (aucun seuil choisi) ; seuils de 500 m et 100 m à confirmer par une personne formée ; essai sur de vrais appareils.
 
 **Sac, modèles et déclaration DVA dans Préparer, lot 6 (sac), fait le 29/12/2026** (étape Organisation, bloc « Matériel » replié ; conception `superpowers/specs/2026-12-29-sortir-de-l-ancienne-carte-design.md`). **Reste** : validation à l'écran par la personne ; essai sur un vrai téléphone ; « Relire » ne montre ni la checklist, ni le sac, ni les déclarations ; la fiche imprimable n'est atteinte depuis Préparer que par « Sorties hors ligne », pour une sortie avec trace ; Préparer n'a pas de choix d'activité ni de nombre de jours, donc les modèles n'y sont pas triés et le rappel part de la base commune.
 
@@ -249,9 +249,9 @@ Fait : fiche de secours et décision finale à l’étape Relire (conception `do
 
 Avis de l’expert montagne rendu et appliqué (`docs/audit/2026-12-29-avis-expert-secours.md`).
 
-Reste : exception à la règle 6 de la politique de sécurité à confirmer par la personne ; relecture des consignes par une personne formée ; essais sur vrai téléphone et vraie imprimante. Le Liechtenstein n’est pas dans le fichier des limites : la fiche y donne le 112 et demande de vérifier.
+Reste : exception à la règle 6 de la politique de sécurité à confirmer par la personne ; relecture des consignes par une personne formée ; essais sur vrai téléphone et vraie imprimante. Le Liechtenstein est nommé (144, repéré sur un contour approché) à plus de 2 km de la Suisse ; plus près, Vaduz compris, la fiche reste sur la Suisse et le 112.
 
-**Poids de `/fr/hors-ligne`** : 259 Ko pour 260, sans marge. Le menu y précharge parfois la page Sources (28 Ko de plus), ce qui fait échouer un essai de mesure sur quelques-uns ; à régler dans le menu.
+**Poids de `/fr/hors-ligne`** : 259 Ko pour 260, marge d’environ 1 Ko. L’essai raté par moments venait du pied de page, qui préchargeait ses 16 liens quand il passait à l’écran : préchargement coupé sur cette page le 29/12, un parcours le vérifie.
 
 ## Lot 68 : le groupe face à la course (29/12/2026)
 
@@ -262,14 +262,15 @@ Corrigé le 29/12 après l'avis de l'expert montagne et un essai sur une course 
 Reste :
 - Relecture par une personne formée ; échelle FFRandonnée non vérifiée pour le terrain exposé.
 - Le T4 à T6 lu seulement sur camptocamp est aussi compté par « Relire ».
-- « Qui porte quoi » : hors de ce lot.
+- « Qui porte quoi », rappel complété, matériel daté et ligne « Matériel » de « Relire » : faits le 29/12/2026. Avis de l’expert rendu et appliqué. Non repris : le sac airbag (en option dans la source) et les lignes non vérifiables. L’ancienne carte n’a pas les porteurs et ne sait pas qu’un glacier est lu.
+- Corrigé le 29/12 après l’avis montagne sur le matériel (`audit/2026-12-29-avis-expert-materiel.md`, avis d’un agent) : trois états de glacier, cases du rappel propres à une sortie (une seule gardée à la fois), « AlpiSafe ne le vérifie pas » dans « Relire ».
 - Non vu sur un vrai appareil.
 
 ## Lot 70 : compte rendu (29/12/2026)
 
 Fait : sur « Mes sorties », heures réelles face à l’estimation, conditions, incident, décision en route et ce que je retiens, rappelé sur « Relire » à la sortie suivante (conception `docs/superpowers/specs/2026-12-29-compte-rendu-et-reste-design.md`).
 
-Reste : la copie dans le compte emporte le compte rendu comme la note, à trancher avant d’ouvrir les comptes ; essai sur de vrais téléphones (champ d’heure, départ de la page sur iOS) ; heures d’une sortie de plusieurs jours gardées sans comparaison. Corrigé le 29/12/2026 après relecture et avis montagne. Sur la carte, une sortie jamais ouverte dans le parcours n’a pas où ranger l’heure limite de l’ancien point de demi-tour : elle suit encore le nouveau.
+Reste : la copie dans le compte emporte le compte rendu comme la note, à trancher avant d’ouvrir les comptes ; essai sur de vrais téléphones (champ d’heure, départ de la page sur iOS) ; heures d’une sortie de plusieurs jours gardées sans comparaison. Corrigé le 29/12/2026 après relecture et avis montagne. Changer le point de demi-tour sur la carte garde l’heure limite de l’ancien, même pour une sortie jamais ouverte dans le parcours (lot 67, suite).
 
 ## Lot 71 : reste à voir (29/12/2026)
 

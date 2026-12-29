@@ -13,7 +13,7 @@ import { TurnaroundSection } from "@/features/preparation-sorties/composants/ate
 import { decisionId, readDecisions, removePoint, setTurnaround, spotOf, viewDecisions, withDecision, withoutDecision, type Decision, type Linked, type Spot } from "@/features/preparation-sorties/logique/parcours/decisions";
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { highPassage } from "@/features/preparation-sorties/logique/parcours/high-passage";
-import { clockChange, clockText, endsNearStart, homeTimes, horaireFrom, passageAt, returnHome, TRAVEL_LIMITS, type Horaire } from "@/features/preparation-sorties/logique/parcours/horaire";
+import { clockChange, clockText, endsNearStart, fileCheckpoints, homeTimes, horaireFrom, passageAt, returnHome, TRAVEL_LIMITS, withFileCheckpoints, type Horaire } from "@/features/preparation-sorties/logique/parcours/horaire";
 import { isDay, NOTE_MAX, prepHref, trackStamp } from "@/features/preparation-sorties/logique/parcours/prep";
 import { dayParts, readTop, topStale } from "@/features/preparation-sorties/logique/parcours/weather-top";
 import { uncoveredDays } from "@/features/preparation-sorties/logique/parcours/weather-top-values";
@@ -26,6 +26,8 @@ import { checkTurnaround } from "@/features/preparation-sorties/logique/sortie/t
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { frHoraireSaisie as t } from "@/shared/i18n/fr-horaire-saisie";
 import { topTexts } from "@/shared/i18n/fr-point-haut";
+import type { Waypoint } from "@/shared/gpx/types";
+import { buildProfile } from "@/shared/trace/profile";
 import { computeStats } from "@/shared/trace/stats";
 import { useParcours } from "./PrepContext";
 import { useTrackRead } from "./useTrack";
@@ -270,6 +272,25 @@ function Orphans({ orphans, remove }: { orphans: (Decision & { id: string })[]; 
   );
 }
 
+/** Les repères du fichier ne deviennent des points de passage qu'à la demande : rien de posé ne change. */
+function FileMarks({ outing, found, waypoints, change }: { outing: SavedOuting; found: Horaire; waypoints: Waypoint[]; change: Change }) {
+  const [taken, setTaken] = useState(0);
+  const { added } = fileCheckpoints(outing.checkpoints, found.samples, waypoints);
+  const take = () => {
+    flushSync(() => {
+      change((current) => withContent(withFileCheckpoints(current, found.samples, waypoints), "repli", {}));
+      setTaken(added.length);
+    });
+    document.getElementById("horaire-marks")?.focus();
+  };
+  return (
+    <div className="stack">
+      {added.length > 0 && <button type="button" className="button" onClick={take}>{t.takeMarks(added.map((point) => point.name))}</button>}
+      <p id="horaire-marks" role="status" tabIndex={-1}>{taken > 0 && added.length === 0 ? t.marksTaken(taken) : ""}</p>
+    </div>
+  );
+}
+
 function Missing({ text, outing, change }: { text: string; outing: SavedOuting; change: Change }) {
   const { orphans } = viewDecisions(readDecisions(outing.prep?.decisions), null, "", outing.planB);
   const { remove, banner } = useRemoval(change);
@@ -292,6 +313,8 @@ export default function HoraireBlock() {
   const { track, failed } = useTrackRead(outing?.main?.text ?? null);
   // Lit toute la trace : pas à chaque frappe.
   const stats = useMemo(() => track && computeStats(track.segments), [track]);
+  // Chaque repère cherche son point le plus proche sur toute la trace : une fois par fichier.
+  const tooFar = useMemo(() => (track ? fileCheckpoints([], buildProfile(track.segments), track.waypoints).tooFar : 0), [track]);
   if (!outing) return null;
   if (!outing.main) return <Missing text={t.noTrack} outing={outing} change={update} />;
   if (failed) return <Missing text={t.unreadable} outing={outing} change={update} />;
@@ -307,6 +330,7 @@ export default function HoraireBlock() {
           gpx={track} stats={stats!} timing={timing} estimate={found.estimate} activity={rating.activity} severalDays={severalDays}
           onChange={(next) => update((current) => withContent(current, "organisation", { timing: next }))}
         />
+        {parseDays(details.days) === null && <p className="notice notice-warn">{t.unreadDays}</p>}
         {found.arrival && !endsNearStart(found) && <p className="notice notice-warn">{t.endAway}</p>}
         {outing.prep?.night.planned && !severalDays && <p className="notice notice-warn">{t.night}</p>}
         {isDay(details.date) && schedule && clockChange(details.date, start, schedule.totalMinutes) && <p className="notice notice-warn">{t.clockChange}</p>}
@@ -314,8 +338,9 @@ export default function HoraireBlock() {
       <Sun outing={outing} found={found} />
       <Storm outing={outing} found={found} />
       <Travel outing={outing} found={found} change={update} />
+      <FileMarks outing={outing} found={found} waypoints={track.waypoints} change={update} />
       <CheckpointsSection
-        samples={samples} rows={rows} tooFar={outing.tooFar} start={start} cursor={null}
+        samples={samples} rows={rows} tooFar={tooFar} start={start} cursor={null}
         onAdd={(index, name) => update((current) => withContent({ ...current, checkpoints: addCheckpoint(current.checkpoints, samples, index, name) }, "repli", {}))}
         onRemove={(id) => update((current) => withContent(removePoint(current, id), "repli", {}))}
       />

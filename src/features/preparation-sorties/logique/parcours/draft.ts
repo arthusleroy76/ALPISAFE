@@ -1,7 +1,7 @@
 /** Les modifications d'une préparation, sans stockage ni écran. Aucune n'efface une note. */
 import { withGroup } from "@/features/preparation-sorties/logique/groupe/group";
 import { parseGpx } from "@/shared/gpx/parse";
-import { AREA_MAX, EMPTY_DETAILS, type Details } from "@/features/preparation-sorties/logique/sortie/details";
+import { AREA_MAX, daysKey, EMPTY_DETAILS, type Details } from "@/features/preparation-sorties/logique/sortie/details";
 import { EMPTY_RATING } from "@/features/preparation-sorties/logique/sortie/rating";
 import { SAVED_VERSION, TITLE_MAX, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { DEFAULT_TIMING, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
@@ -9,7 +9,7 @@ import { applyOutcome, type Outcome } from "@/features/preparation-sorties/logiq
 import { EMPTY_PLAN_B, type PlanB } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import type { BulletinExtract } from "./bulletin";
 import {
-  basisOf, CHECKABLE, EMPTY_PREP, isDay, trackStamp, placeKey, PLACE_NAME_MAX, stepContent, stepSignature, whenKey,
+  basisOf, CHECKABLE, EMPTY_PREP, isDay, trackStamp, placeKey, PLACE_NAME_MAX, stepContent, checkMark, whenKey,
   type Basis, type Period, type Prep, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy,
 } from "./prep";
 
@@ -51,9 +51,12 @@ function trackStartPlace(outing: SavedOuting): PrepPlace | null {
 
 /** Une sortie d'avant le parcours prend le départ de sa trace comme lieu. */
 export function openInPrep(outing: SavedOuting): SavedOuting {
-  if (outing.prep) return outing;
-  const opened = { ...outing, prep: { ...EMPTY_PREP, place: trackStartPlace(outing), visited: ["lieu" as const] } };
-  return opened.prep.place ? withBasis(opened, { lieu: basisOf(opened) }) : opened;
+  // Une préparation sans lieu vient de la carte, qui y range les heures d'un point de demi-tour quitté.
+  if (outing.prep?.place) return outing;
+  const place = trackStartPlace(outing);
+  if (outing.prep && !place) return outing;
+  const opened = { ...outing, prep: { ...(outing.prep ?? EMPTY_PREP), place, visited: [...new Set(["lieu" as const, ...(outing.prep?.visited ?? [])])] } };
+  return place ? withBasis(opened, { ...opened.prep.basis, lieu: basisOf(opened) }) : opened;
 }
 
 const prepOf = (outing: SavedOuting): Prep => outing.prep ?? EMPTY_PREP;
@@ -66,9 +69,9 @@ function isBound(outing: SavedOuting, step: PrepStepId): boolean {
   return (step === "meteo" || step === "conditions") && stepContent(outing, step) !== null;
 }
 
-/** Le repli garde aussi la trace : ses points de décision en désignent des endroits. */
+/** Le repli garde aussi la trace et le nombre de jours : ses limites et ses points de décision en dépendent. */
 const basisFor = (outing: SavedOuting, step: PrepStepId): Basis =>
-  step === "repli" && outing.main ? { ...basisOf(outing), track: trackStamp(outing.main.text) } : basisOf(outing);
+  step === "repli" ? { ...basisOf(outing), days: daysKey(outing.details.days), ...(outing.main && { track: trackStamp(outing.main.text) }) } : basisOf(outing);
 
 function withBasis(outing: SavedOuting, basis: Prep["basis"]): SavedOuting {
   return { ...outing, prep: { ...prepOf(outing), basis } };
@@ -87,7 +90,7 @@ export function sweep(outing: SavedOuting): SavedOuting {
   const checked = { ...prep.checked };
   const checkedFor = { ...prep.checkedFor };
   for (const step of CHECKABLE) {
-    if (checked[step] === undefined || checkedFor[step] === stepSignature(outing, step)) continue;
+    if (checked[step] === undefined || checkedFor[step] === checkMark(outing, step)) continue;
     delete checked[step];
     delete checkedFor[step];
   }
@@ -151,6 +154,15 @@ function dropChoice(outing: SavedOuting): SavedOuting {
   return { ...outing, prep: decision.change.trim() ? { ...prep, decision: { ...decision, choice: null } } : prep };
 }
 
+/** Le nombre de jours tel que saisi, même illisible. Rien n'est balayé : en cours de frappe, une coche doit pouvoir revenir. */
+export function withDays(outing: SavedOuting, days: string): SavedOuting {
+  const before = anchor(outing);
+  const basis = { ...prepOf(before).basis };
+  // Des limites notées avant que les jours soient gardés valaient pour ceux d'avant ce changement.
+  if (basis.repli && basis.repli.days === undefined) basis.repli = { ...basis.repli, days: daysKey(outing.details.days) };
+  return withBasis({ ...before, details: { ...before.details, days } }, basis);
+}
+
 /** Reporter vide la date ; annuler garde tout. Dans les deux cas la préparation reste modifiable. */
 export function withOutcome(outing: SavedOuting, outcome: Outcome, newDate = ""): SavedOuting {
   const { status } = applyOutcome(outcome, { status: outing.status, date: outing.details.date }, newDate);
@@ -197,7 +209,7 @@ export function checkStep(outing: SavedOuting, step: PrepStepId, at: number): Sa
   const prep = prepOf(outing);
   if (!CHECKABLE.includes(step) || stepContent(outing, step) === null) return outing;
   if (step === "organisation" && prep.night.planned && prep.night.booking === "complet") return outing;
-  return { ...outing, prep: { ...prep, checked: { ...prep.checked, [step]: at }, checkedFor: { ...prep.checkedFor, [step]: stepSignature(outing, step) } } };
+  return { ...outing, prep: { ...prep, checked: { ...prep.checked, [step]: at }, checkedFor: { ...prep.checkedFor, [step]: checkMark(outing, step) } } };
 }
 
 export function uncheckStep(outing: SavedOuting, step: PrepStepId): SavedOuting {

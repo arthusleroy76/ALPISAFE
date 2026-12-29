@@ -3,6 +3,7 @@ import { frHoraire } from "./fr-horaire";
 /** Textes du seul bloc de saisie : à part, pour que la relecture hors ligne ne les charge pas. */
 export const frHoraireSaisie = {
   ...frHoraire,
+  marksTaken: (count: number) => (count === 1 ? "1 repère du fichier repris comme point de passage." : `${count} repères du fichier repris comme points de passage.`),
   reading: "Lecture de la trace…",
   noTrack: "Sans trace avec altitudes, pas d’horaire : importe ta trace GPX à l’étape « Lieu et date ».",
   unreadable: "La trace jointe ne se lit pas, donc pas d’horaire : importe-la de nouveau à l’étape « Lieu et date ».",

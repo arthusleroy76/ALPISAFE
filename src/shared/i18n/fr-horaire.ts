@@ -16,6 +16,8 @@ export const frHoraire = {
   noBackNight: "Retour à la maison non calculé : tu as noté une nuit en refuge, et ces heures comptent la trace d’une seule traite.",
   noBackDays: "Retour à la maison non calculé : la sortie dure plusieurs jours.",
   limitsTitle: "Heures limites",
+  unreadDays: "Nombre de jours illisible : ces heures comptent la trace d’une seule traite, sans retour à la maison. Corrige-le à l’étape « Lieu et date ».",
+  takeMarks: (names: string[]) => (names.length === 1 ? `Reprendre le repère du fichier : ${names[0]}` : `Reprendre les ${names.length} repères du fichier : ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` et ${names.length - 3} ${names.length > 4 ? "autres" : "autre"}` : ""}`),
   notComparedStart: "Sans heure de départ, les heures limites ne sont pas comparées à l’horaire.",
   notComparedSchedule: "Horaire non calculé : les heures limites ne sont pas comparées.",
   point: (name: string) => `Point de décision : ${name}`,
