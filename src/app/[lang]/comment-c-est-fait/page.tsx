@@ -70,13 +70,14 @@ export default function HowItWorksPage() {
             <li><strong>{c.schedule.ski}</strong> {skiRule} {skiDescent}</li>
             <li>{c.schedule.other(DEFAULT_PACE.flatKmH, DEFAULT_PACE.ascentMH, DEFAULT_PACE.descentMH)}</li>
           </ul>
+          <p>{c.schedule.ownPace}</p>
           <p>
             {c.schedule.read(RULES_READ_ON)}{" "}
             {RULE_SOURCES.map(({ label, url }, i) => (
               <span key={url}>{i > 0 && " · "}<a href={url} rel="noopener">{label}</a></span>
             ))}
           </p>
-          <Limit>{`${outsideRange} ${PAUSES_NOTE}`}</Limit>
+          <Limit>{`${outsideRange} ${PAUSES_NOTE} ${c.schedule.uncounted}`}</Limit>
           {CALCULATIONS.map(({ title, rules, limit }) => (
             <div key={title}>
               <h3>{title}</h3>
