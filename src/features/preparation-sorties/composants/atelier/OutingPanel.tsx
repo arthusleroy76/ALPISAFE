@@ -15,6 +15,7 @@ import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { AccountHint, AccountOutingsList, AccountOutingsProvider, KeepInAccountButton } from "@/features/comptes/composants/AccountOutings";
 import { BriefingSection } from "./BriefingSection";
 import { ChecklistSection } from "./ChecklistSection";
+import { keepHolders } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
 import { ElsewhereSection } from "./ElsewhereSection";
@@ -182,7 +183,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         {step === "equipe" && (
           <div className="step-columns">
             <div className="stack">
-              <PartySection details={outing.details} onChange={(details) => outing.update({ details })} />
+              <PartySection details={outing.details} onChange={(details) => outing.update({ details, checklist: keepHolders(outing.checklist, details.participants) })} />
               <ReminderSection
                 items={outing.checklist} activity={rating.activity} date={outing.details.date}
                 onChange={(checklist) => outing.update({ checklist })}

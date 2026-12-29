@@ -3,6 +3,7 @@
  * l'appareil (`logique/sortie/on-device.ts`). Absent veut dire « non renseigné », jamais « sans expérience ».
  * Aucune valeur importée de `prep.ts`, qui lit ce champ.
  */
+import { keepHolders } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { GRADE_MAX } from "@/features/preparation-sorties/logique/sortie/rating";
 import { findScale, type ScaleId } from "@/features/preparation-sorties/logique/sortie/scales";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
@@ -52,8 +53,10 @@ export function groupField(value: unknown): { group?: Group } {
 
 export const notesOf = (group: Group | undefined, name: string): PersonNotes => (group && Object.hasOwn(group, name) ? group[name] : {});
 
-/** La sortie avec ce groupe, réduit aux prénoms notés : les réponses d'un prénom retiré s'effacent. */
-export function withGroup(outing: SavedOuting, group: Group | undefined = outing.prep?.group): SavedOuting {
+/** La sortie avec ce groupe, réduit aux prénoms notés : les réponses et le matériel d'un prénom retiré s'effacent. */
+export function withGroup(source: SavedOuting, group: Group | undefined = source.prep?.group): SavedOuting {
+  const checklist = keepHolders(source.checklist, source.details.participants);
+  const outing = checklist === source.checklist ? source : { ...source, checklist };
   if (!outing.prep) return outing;
   const kept = groupField(Object.fromEntries(outing.details.participants.flatMap((name) => (group && Object.hasOwn(group, name) ? [[name, group[name]]] : []))));
   if (!outing.prep.group && !kept.group) return outing;

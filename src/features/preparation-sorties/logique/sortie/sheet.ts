@@ -256,10 +256,14 @@ export function buildSheet(input: SheetInput): string {
 
   // La case est dessinée et son état écrit : lisible imprimée, et sans le dessin.
   const done = countDone(input.checklist);
+  // Les porteurs suivent la règle des déclarations : prénoms sur demande, sinon « Personne 1 ».
+  const carried = input.checklist.some((item) => item.holders);
+  const carrier = (name: string) => (input.includeNames ? name : `Personne ${details.participants.indexOf(name) + 1}`);
+  const carriedBy = ({ holders }: Item) => (!carried ? "" : ` · ${holders ? `porté par ${holders.map(carrier).join(", ")}` : "personne de noté"}`);
   const checklist = input.checklist.length
     ? section(
         "Checklist",
-        `<ul class="liste">${input.checklist.map((item) => `<li><span aria-hidden="true">${item.done ? "☒" : "☐"}</span> ${esc(item.label)} · ${item.done ? "cochée" : "à cocher"}</li>`).join("")}</ul>`,
+        `<ul class="liste">${input.checklist.map((item) => `<li><span aria-hidden="true">${item.done ? "☒" : "☐"}</span> ${esc(item.label)} · ${item.done ? "cochée" : "à cocher"}${esc(carriedBy(item))}</li>`).join("")}</ul>`,
         p(frAtelier.checklist.count(done, input.checklist.length)),
         p(frAtelier.checklist.unknown, "note"),
       )

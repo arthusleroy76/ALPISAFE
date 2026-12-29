@@ -3,7 +3,7 @@ import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating
 import {
   addReminder, parseTicked, reminderHint, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
 } from "@/features/preparation-sorties/logique/sortie/reminder";
-import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frRappel } from "@/shared/i18n/fr-rappel";
 
 const ids = (activity: Parameters<typeof reminderLines>[0], season: Parameters<typeof reminderLines>[1]) => reminderLines(activity, season).map((line) => line.id);
 
@@ -44,17 +44,17 @@ describe("rappel par activité et saison", () => {
     expect(showsAvalanche("randonnee", "ete-automne")).toBe(false);
     expect(showsAvalanche("escalade", "hiver")).toBe(false);
     expect(showsAvalanche("", "hiver")).toBe(false);
-    const line = reminderLines("ski", "hiver").find((l) => l.id === "avalanche");
+    const line = reminderLines("ski", "hiver").find((l) => l.id === "dva");
     expect(line?.label).toMatch(/savoir s’en servir/);
-    expect(ids("escalade", "hiver")).not.toContain("avalanche");
+    expect(ids("escalade", "hiver")).not.toContain("dva");
   });
 
   it("n'emploie jamais un mot de verdict", () => {
-    const text = Object.values(frAtelier.reminder.lines).join(" ") + frAtelier.reminder.note;
+    const text = Object.values(frRappel.lines).join(" ") + frRappel.note;
     expect(text).not.toMatch(/\bsûr|obligatoire|feu vert|prêt\b/i);
-    expect(Object.values(frAtelier.reminder.lines).join(" ")).not.toMatch(/complète/i);
-    expect(frAtelier.reminder.note).toMatch(/jugement/);
-    expect(frAtelier.reminder.note).toMatch(/club|guide/);
+    expect(Object.values(frRappel.lines).join(" ")).not.toMatch(/complète/i);
+    expect(frRappel.note).toMatch(/jugement/);
+    expect(frRappel.note).toMatch(/club|guide/);
   });
 });
 
@@ -128,10 +128,10 @@ describe("ce que le rappel dit de ses choix", () => {
   });
 
   it("avec une activité, garde les textes d’avant", () => {
-    expect(reminderHint("ski", "hiver", false)).toBe(frAtelier.reminder.fromSortie);
-    expect(reminderHint("ski", null, false)).toBe(frAtelier.reminder.noDate);
+    expect(reminderHint("ski", "hiver", false)).toBe(frRappel.fromSortie);
+    expect(reminderHint("ski", null, false)).toBe(frRappel.noDate);
     expect(reminderHint("ski", null, true)).toBe("");
     expect(reminderHint("ski", "hiver", true)).toBe("");
-    expect(reminderHint("ski", "hiver", true, true)).toBe(frAtelier.reminder.fromSortie);
+    expect(reminderHint("ski", "hiver", true, true)).toBe(frRappel.fromSortie);
   });
 });

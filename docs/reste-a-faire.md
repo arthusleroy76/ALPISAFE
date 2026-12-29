@@ -251,7 +251,7 @@ Corrigé le 29/12 après l'avis de l'expert montagne et un essai sur une course 
 Reste :
 - Relecture par une personne formée ; échelle FFRandonnée non vérifiée pour le terrain exposé.
 - Le T4 à T6 lu seulement sur camptocamp est aussi compté par « Relire ».
-- « Qui porte quoi » : hors de ce lot.
+- « Qui porte quoi », rappel complété, matériel daté et ligne « Matériel » de « Relire » : faits le 29/12/2026. À relire par l’expert : les textes du rappel et la répartition chacun / pour le groupe. Non repris : le sac airbag (en option dans la source) et les lignes non vérifiables. L’ancienne carte n’a pas les porteurs et ne sait pas qu’un glacier est lu.
 - Non vu sur un vrai appareil.
 
 ## Lot 70 : compte rendu (29/12/2026)
