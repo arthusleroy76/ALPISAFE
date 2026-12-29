@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, routeWarning, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
-import { formatDistance, formatElevation } from "@/shared/trace/format";
+import { formatElevation } from "@/shared/trace/format";
 import type { ProfileSample } from "@/shared/trace/profile";
 import type { TrackStats } from "@/shared/trace/stats";
 import { fr } from "@/shared/i18n/fr";
@@ -16,6 +16,7 @@ import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { ElevationProfile } from "./ElevationProfile";
+import { TrackNotes, TrackNumbers } from "./TrackFigures";
 
 const t = fr.routes;
 const t2 = frExplorateur.traceStart;
@@ -162,12 +163,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           </div>
           {track.demo ? <p className="notice notice-warn">{frAtelier.demoNotice}</p> : <p role="status" className="notice">{elevated ? frExplorateur.draw.elevated : onResume ? frExplorateur.draw.done : frExplorateur.imported}</p>}
           {track.gpx.origin && <RouteOriginNotice origin={track.gpx.origin} />}
-          <dl className="stats">
-            <div><dt>Distance <small className="pill">calculée</small></dt><dd data-testid="stat-distance">{formatDistance(track.stats.distanceM)}</dd></div>
-            <div><dt>Montée <small className="pill">calculée</small></dt><dd data-testid="stat-ascent">{track.stats.ascentM === null ? "Inconnue" : `+ ${formatElevation(track.stats.ascentM)}`}</dd></div>
-            <div><dt>Descente <small className="pill">calculée</small></dt><dd data-testid="stat-descent">{track.stats.descentM === null ? "Inconnue" : `− ${formatElevation(track.stats.descentM)}`}</dd></div>
-            <div><dt>Point haut <small className="pill">{source}</small></dt><dd data-testid="stat-high">{track.stats.maxEleM === null ? "Inconnu" : formatElevation(track.stats.maxEleM)}</dd></div>
-          </dl>
+          <TrackNumbers stats={track.stats} source={source} />
           {track.stats.elevation !== "absent"
             ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={usesRelief} detail={detail} />
             : detail(null)}
@@ -182,17 +178,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           {bulletin && (
             <Fold title={frAvalanche.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}
-          <p className="hint">
-            {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}.
-            {" "}<More label="Calcul du dénivelé">Le dénivelé compte les variations d’au moins {track.stats.ascentThresholdM} m.</More>
-          </p>
-          {track.gpx.warnings.length > 0 && (
-            <ul className="warnings" aria-label="À savoir sur ce fichier">
-              {track.gpx.warnings.map((warning) => (
-                <li key={warning.code}>{frAtelier.gpxWarnings[warning.code]}{warning.count ? ` (${warning.count})` : ""}</li>
-              ))}
-            </ul>
-          )}
+          <TrackNotes gpx={track.gpx} stats={track.stats} />
           {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
           {onElevate && (
             <>

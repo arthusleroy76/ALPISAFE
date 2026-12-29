@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { buildChart, buildGradientRuns } from "@/shared/trace/chart";
 import { formatDistance, formatElevation, formatGradient } from "@/shared/trace/format";
 import { GRADIENT_CLASSES, trackSteepness } from "@/shared/trace/gradient";
-import { indexAtDistance, type ProfileSample } from "@/shared/trace/profile";
+import { indexAtDistance, stepIndex, type ProfileSample } from "@/shared/trace/profile";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 
 const HEIGHT = 168;
@@ -27,10 +27,11 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false, de
     return () => observer.disconnect();
   }, []);
 
-  const chart = buildChart(samples, { width, height: HEIGHT, ...MARGIN });
+  // Une longue trace ne se redessine pas quand seul le point choisi (ou le reste de la page) change.
+  const chart = useMemo(() => buildChart(samples, { width, height: HEIGHT, ...MARGIN }), [samples, width]);
   const steepness = useMemo(() => trackSteepness(samples), [samples]);
   const hasSteepness = steepness.some((point) => point !== null);
-  const gradientRuns = chart && hasSteepness ? buildGradientRuns(samples, chart, steepness) : null;
+  const gradientRuns = useMemo(() => (chart && hasSteepness ? buildGradientRuns(samples, chart, steepness) : null), [samples, chart, steepness, hasSteepness]);
   const total = samples.at(-1)?.d ?? 0;
   const selected = cursor === null ? null : samples[cursor];
   const steepAtCursor = cursor === null ? null : steepness[cursor];
@@ -44,18 +45,22 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false, de
   const onKey = (event: KeyboardEvent<SVGSVGElement>) => {
     const from = selected?.d ?? 0;
     const steps: Record<string, number> = {
-      ArrowRight: from + total / 100, ArrowUp: from + total / 100, ArrowLeft: from - total / 100, ArrowDown: from - total / 100,
-      PageUp: from + total / 10, PageDown: from - total / 10, Home: 0, End: total,
+      ArrowRight: total / 100, ArrowUp: total / 100, ArrowLeft: -total / 100, ArrowDown: -total / 100,
+      PageUp: total / 10, PageDown: -total / 10,
     };
     if (event.key === "Escape") onCursor(null);
-    else if (event.key in steps) {
+    else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
-      moveTo(steps[event.key]);
+      moveTo(event.key === "Home" ? 0 : total);
+    } else if (event.key in steps) {
+      event.preventDefault();
+      const step = steps[event.key];
+      onCursor(stepIndex(samples, cursor, from + step, step > 0 ? 1 : -1));
     }
   };
   const readout = selected
     ? `${formatDistance(selected.d)} · ${selected.ele === null ? "altitude absente" : `altitude ${formatElevation(selected.ele)}`}${steepAtCursor ? ` · ${formatGradient(steepAtCursor.percent)}` : ""}`
-    : "Survole le profil.";
+    : "Choisis un point du profil.";
   const rows = Array.from({ length: 13 }, (_, i) => samples[indexAtDistance(samples, (total * i) / 12)]);
 
   const legendAndTable = (

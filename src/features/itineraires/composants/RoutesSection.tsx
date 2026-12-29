@@ -341,6 +341,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
           </div>
           {chosen && activityLabel && search.step === "found" && <p className="hint">{t.filtered(activityLabel)}</p>}
           {providers.routes.osm.enabled && !osmSearches(chosen) && <p className="hint">{t.osmHikingOnly}</p>}
+          {search.step === "found" && enabled.includes("c2c") && (chosen === "" || chosen === "escalade") && <p className="hint">{frTraces.multiPitchOnly}</p>}
           {search.step === "idle" && <p className="hint">{t.zoneIdle}</p>}
         </>
       )}

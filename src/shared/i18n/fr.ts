@@ -48,6 +48,7 @@ export const fr = {
       outside: "La recherche couvre les Alpes, les Pyrénées et la Corse. Ailleurs, touche la carte ou importe un GPX.",
       massifs: "Ou commence par un massif",
       mapLabel: "Carte du lieu",
+      slopes: "Pentes",
       mapLoading: "Chargement de la carte…",
       noWebgl: "La carte ne s’affiche pas sur cet appareil. La recherche et les massifs suffisent.",
       zoomIn: "Zoomer",

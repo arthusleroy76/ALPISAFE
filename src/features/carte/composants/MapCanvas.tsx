@@ -31,9 +31,9 @@ export type MapApi = {
   pin: (position: [number, number], element: HTMLElement) => () => void;
 };
 
-export type OverlayId = "slopes" | "ignTraces" | "ignRelief" | "swissRoutes";
+export type OverlayId = "slopes" | "computedSlopes" | "ignTraces" | "ignRelief" | "swissRoutes";
 
-const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
+const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "slopes-computed": "computedSlopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
 
 export type MapStatus = "ready" | "no-webgl";
 export type MapView = { lng: number; lat: number; zoom: number; /** Partie visible [ouest, sud, est, nord], donnée par la carte. */ bounds?: [number, number, number, number] };
@@ -67,6 +67,10 @@ type Props = {
   cooperativeGestures?: boolean;
   /** Image d'une surcouche IGN en échec (hors 404, silencieux hors couverture) : sans effet sur la santé des fonds. */
   onOverlayError: (layer: OverlayId) => void;
+  /** Source dont la page suit le chargement (les pentes de « Préparer »), ou `null`. */
+  watch?: string | null;
+  /** `true` tant que la source suivie a des images en route ; un échec compte comme une fin. */
+  onWatch?: (source: string, loading: boolean) => void;
   /** Image météo en échec pour l'heure affichée : sans effet sur la santé du fond. */
   onWeatherError: () => void;
   onTrackPoint: (position: { lng: number; lat: number }) => void;
@@ -290,6 +294,18 @@ export default function MapCanvas(props: Props) {
       instance.remove();
     };
   }, []);
+
+  const watch = props.watch ?? null;
+  const onWatch = useEffectEvent((source: string, loading: boolean) => props.onWatch?.(source, loading));
+  // Au dessin suivant : la source demandée est dans le style, avec ses images demandées.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !watch) return;
+    const check = () => onWatch(watch, !(instance.getSource(watch) && instance.isSourceLoaded(watch)));
+    instance.on("render", check);
+    instance.triggerRepaint();
+    return () => void instance.off("render", check);
+  }, [watch]);
 
   // Les sources : dépliées sur une grande carte, derrière un bouton sur une petite (les mêmes mentions, jamais retirées).
   const compactCredit = props.compactCredit ?? false;

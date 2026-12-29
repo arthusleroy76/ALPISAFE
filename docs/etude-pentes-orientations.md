@@ -46,7 +46,7 @@ Une pente calculée sur un modèle de terrain n'est ni un état de la neige ni u
 - Case « Pentes de plus de 30° (calculées) », éteinte par défaut, mémorisée ; tout l'arc alpin, à partir du zoom 12 (en dessous, un pixel de relief dépasse 13 m et les pentes courtes s'adoucissent).
 - Même worker que les orientations (`src/features/carte/relief/terrain.worker.ts`, protocole `slope://`), gradient de Horn partagé (`src/features/carte/relief/horn.ts`), classes dans `src/features/carte/relief/slope.ts`.
 - Classes et couleurs de l'IGN (30, 35, 40, 45°) : une même couleur dit la même pente des deux côtés de la frontière. **Validé le 11/12**, zoom 12 minimum gardé le 14/12. Sous la couche IGN quand les deux sont allumées : en France, c'est la plus fine qui se voit.
-- Clé sur la carte (« calculée sur le relief, moins fine »), légende et limites dans l'onglet.
+- Clé sur la carte (« calculée par AlpiSafe sur le relief ; finesse variable selon la région », depuis le 29/12 : la comparaison « moins fine que l'IGN » n'est pas établie en Suisse), légende et limites dans l'onglet.
 - Secteur témoin regardé à l'œil le 11/12 (Écrins, zoom 12,8, même cadrage) : les deux couches se recouvrent de près, mêmes barres et mêmes couloirs ; la couche calculée est un peu plus morcelée. Rendu aussi vu en Valais (zoom 12,4). Non fait : comparaison chiffrée, ni secteurs témoins en Italie, Autriche ou Slovénie, où le relief peut être moins fin.
 
 ## Croisement avec le bulletin d'avalanche (22/12/2026)

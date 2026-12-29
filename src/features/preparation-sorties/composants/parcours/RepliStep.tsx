@@ -14,6 +14,7 @@ import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { focusShown, Reasons } from "./Reasons";
+import "./repli.css";
 
 const t = fr.prepare.repli;
 

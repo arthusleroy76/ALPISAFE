@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * `next/dynamic` ne convient pas ici : il garde l'échec, et le morceau ne se redemande plus.
  * Une fois chargé, le module est rendu tout de suite à chaque nouvel affichage.
  */
-export function deferred<M>(load: () => Promise<M>) {
+export function deferred<M>(load: () => Promise<M>, reloadNote: string | null = "Recharger ferme la trace ouverte : il faudra la réimporter.") {
   let loaded: M | null = null;
   let pending: Promise<M> | null = null;
   const fetchModule = () => (pending ??= load().then(
@@ -73,7 +73,7 @@ export function deferred<M>(load: () => Promise<M>) {
             {failures > 1 && (
               <>
                 <button type="button" className="button" onClick={() => location.reload()}>Recharger la page</button>
-                <p>Recharger ferme la trace ouverte : il faudra la réimporter.</p>
+                {reloadNote && <p>{reloadNote}</p>}
               </>
             )}
           </div>
