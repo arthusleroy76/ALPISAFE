@@ -16,6 +16,7 @@ import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
 import { catalogueTexts, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { BookingLink, bookingLimits } from "./BookingLink";
+import { factValue, lastKnown } from "./claimLines";
 import { usePoints, useStructure, type Loaded } from "./useCatalogue";
 
 const t = nightTexts;
@@ -63,19 +64,20 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Info({ structure, today }: { structure: Structure; today: string }) {
+export function NightInfo({ structure, today }: { structure: Structure; today: string }) {
   const rows = sheet(structure, today);
+  const stateRow = (id: "ouverture" | "acces" | "reservation") => rows.find((entry) => entry.row === id) as Extract<SheetRow, { state: unknown }>;
   const state = (id: "ouverture" | "acces" | "reservation") => {
-    const row = rows.find((entry) => entry.row === id) as Extract<SheetRow, { state: unknown }>;
+    const row = stateRow(id);
     return (
       <Item label={refugeLabels.states[id]}>
         {catalogueTexts.state(id, row.state)}
+        {row.state.reliability !== "inconnu" && <small>{refugeLabels.reliability[row.state.reliability]}</small>}
         {sourced(row.state.claim)}
-        {row.lastKnown[0] && <small>{catalogueTexts.lastKnownLabel} {catalogueTexts.valueOf(row.lastKnown[0])}, {catalogueTexts.when(row.lastKnown[0])}.</small>}
+        {row.lastKnown.length > 0 && <small>{lastKnown(catalogueTexts, row.lastKnown)}</small>}
       </Item>
     );
   };
-  const period = factOf(structure, "periodeHabituelle", today);
   const site = factOf(structure, "site", today).claims[0];
   const url = site && httpsLink(site.value);
   const booking = bookingLink(structure, today);
@@ -89,12 +91,15 @@ function Info({ structure, today }: { structure: Structure; today: string }) {
       {structure.missingSince && <p className="notice notice-warn">{catalogueTexts.missingSince(structure.missingSince)}</p>}
       <dl className="night-facts">
         {state("ouverture")}
-        {period.status === "actuel" && (
-          <Item label={catalogueTexts.facts.periodeHabituelle}>
-            {catalogueTexts.openingLines(period.claims[0].value).map((line, n) => <span key={n}>{line}</span>)}
-            {sourced(period.claims[0])}
-          </Item>
-        )}
+        {stateRow("ouverture").facts.filter((fact) => fact.status !== "inconnu").map((fact) => {
+          const limit = fact.value !== null && catalogueTexts.limit(fact.field, fact.value);
+          return (
+            <Item key={fact.field} label={catalogueTexts.facts[fact.field as keyof typeof catalogueTexts.facts]}>
+              {factValue(catalogueTexts, fact)}
+              {limit && <small>{limit}</small>}
+            </Item>
+          );
+        })}
         {state("acces")}
         <Item label={t.position}>
           {catalogueTexts.coordinates(structure.lat, structure.lng)}
@@ -126,7 +131,7 @@ function Chosen({ id }: { id: string }) {
   return (
     <section className="night-info" aria-label={t.info}>
       {failed ? <Unread retry={data.status === "failed" ? retry : again} />
-        : read.status === "ok" ? <Info structure={read.structure} today={parisDay()} />
+        : read.status === "ok" ? <NightInfo structure={read.structure} today={parisDay()} />
         : <p role="status" className="hint">{read.status === "missing" ? catalogueTexts.unknownSheet : t.loading}</p>}
     </section>
   );
