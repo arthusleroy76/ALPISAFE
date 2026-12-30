@@ -173,7 +173,8 @@ export function useSaveOuting(track: LoadedTrack, outing: Outing) {
     try {
       const details = patch.date === undefined ? outing.details : { ...outing.details, date: patch.date };
       const sent = toSave(track, outing, savedId ?? newId());
-      const next = toSave(track, { ...outing, details, status: patch.status ?? outing.status }, sent.id);
+      const recordedAt = new Date().toISOString();
+      const next = toSave(track, { ...outing, details, status: patch.status ?? outing.status, recordedAt }, sent.id);
       const written = await writeOuting(next, savedId ? outing.base : null);
       if (!written) {
         change({ phase: "idle" });
@@ -184,6 +185,7 @@ export function useSaveOuting(track: LoadedTrack, outing: Outing) {
       noticeTrack(opened, next, written);
       outing.update((now) => ({
         savedId: next.id,
+        recordedAt,
         ...(sameValue(content(next), content(written))
           ? { base: written, status: next.status, details: patch.date === undefined ? now.details : { ...now.details, date: patch.date } }
           : adopt(track, now, sent, written)),

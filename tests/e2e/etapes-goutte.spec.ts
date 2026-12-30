@@ -98,6 +98,26 @@ test("visitée n'est pas verte ; « Valider et continuer » pose la coche et le 
   await expect(button(page, "Valider et continuer")).toBeVisible();
 });
 
+test("rechargée juste après le choix du lieu, une préparation neuve est toujours là", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  // Moins que le délai qui regroupe les saisies : la naissance du brouillon ne l'attend pas.
+  await page.evaluate(() => {
+    const replace = history.replaceState.bind(history);
+    history.replaceState = (...args) => {
+      replace(...args);
+      if (!location.search.includes("sortie=") || sessionStorage.reloaded) return;
+      sessionStorage.reloaded = "1";
+      setTimeout(() => location.reload(), 350);
+    };
+  });
+  const reloaded = page.waitForEvent("load");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await reloaded;
+  await expect.poll(async () => (await stored(page)).length).toBe(1);
+  await step(page, "Relire").click();
+  await expect(button(page, "Enregistrer ma préparation")).toBeVisible();
+});
+
 test("enregistrer, recharger, retrouver, rouvrir, modifier : toujours une seule préparation", async ({ page }) => {
   await chooseMassif(page);
   await step(page, "Relire").click();
