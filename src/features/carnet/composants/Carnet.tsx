@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useShownFollow } from "@/features/alertes/composants/follow-focus";
+import { useFollows } from "@/features/alertes/donnees/follow-store";
 import { arrange } from "@/features/carnet/logique/classement";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
@@ -57,6 +59,7 @@ export function Carnet() {
   const { status, outings } = useSavedOutings();
   const actions = useCarnet();
   const { said, message } = actions;
+  useShownFollow(outings, useFollows());
   return (
     <article className="carnet">
       <h1>{t.title}</h1>

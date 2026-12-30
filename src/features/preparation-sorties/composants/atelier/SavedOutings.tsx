@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { describeDate } from "@/features/preparation-sorties/logique/sortie/details";
 import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
-import { frCompte } from "@/shared/i18n/fr-compte";
 import { deleteOuting, useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { AlertDetail } from "@/features/alertes/composants/AlertDetail";
-import { SAVED_PARAM } from "@/features/carte/logique/panel-tab";
+import { keepKeyboard, useShownFollow } from "@/features/alertes/composants/follow-focus";
+import { comparedPoint } from "@/features/alertes/logique/point";
 import { setFollow, stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 import { FollowButton } from "@/features/alertes/composants/FollowButton";
 import { when } from "./when";
@@ -27,17 +27,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
 }) {
   const { status, outings } = useSavedOutings();
   const follows = useFollows();
-  const asked = useRef<string | null>(null);
-  // Arrivée par « Voir » du bandeau : le détail de la sortie concernée prend le focus.
-  useEffect(() => {
-    asked.current ??= new URLSearchParams(location.search).get(SAVED_PARAM);
-    const target = asked.current && document.getElementById(`suivi-${asked.current}`);
-    if (target) {
-      target.focus();
-      target.scrollIntoView({ block: "nearest" });
-      asked.current = "";
-    }
-  }, [outings, follows]);
+  useShownFollow(outings, follows);
   // La suppression se confirme : il n'y a pas de retour en arrière.
   const [doomed, setDoomed] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -61,7 +51,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
       {outings.length > 0 && (
         <ul className="saved" aria-label="Sorties enregistrées">
           {outings.map((outing) => (
-            <li key={outing.id}>
+            <li key={outing.id} id={`sortie-${outing.id}`}>
               <p>
                 <strong>{outing.title}</strong>
                 {outing.status !== "preparation" && <> · <span className="pill">{fr.saved.status[outing.status]}</span></>}
@@ -73,7 +63,8 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                 <div id={`suivi-${outing.id}`} tabIndex={-1}>
                   <AlertDetail
                     entry={follows[outing.id]} onOpen={() => onOpen(outing)}
-                    onDismiss={() => setFollow(outing.id, { ...follows[outing.id], alert: null })} onStop={() => stopFollow(outing.id)}
+                    onDismiss={() => keepKeyboard(outing.id, () => setFollow(outing.id, { ...follows[outing.id], alert: null }))}
+                    onStop={() => keepKeyboard(outing.id, () => stopFollow(outing.id))}
                   />
                 </div>
               )}
@@ -92,13 +83,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                   <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
                 )}
                 {outing.main && accountAction?.(outing)}
-                {outing.main && outing.status !== "annulee" && outing.status !== "faite" && <FollowButton outing={outing} />}
-                {!outing.main && follows[outing.id] && (
-                  <>
-                    <button type="button" className="button button-quiet" data-tone="danger" onClick={() => stopFollow(outing.id)} aria-label={`${frCompte.alerts.unfollow} : ${outing.title}`}>{frCompte.alerts.unfollow}</button>
-                    <p className="hint">{frCompte.alerts.followedNoTrack}</p>
-                  </>
-                )}
+                {outing.status !== "annulee" && outing.status !== "faite" && (follows[outing.id] || comparedPoint(outing)) && <FollowButton outing={outing} />}
               </div>
             </li>
           ))}

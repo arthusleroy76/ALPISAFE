@@ -12,6 +12,8 @@ const OLD_ADDRESSES: Record<string, PanelTab> = { couches: "explorer", lieux: "e
 
 /** Sortie gardée à montrer dans la liste (`?onglet=sortie&suivi=<id>`) : sa fiche de changements prend le focus. */
 export const SAVED_PARAM = "suivi";
+/** Le même geste quand la liste est déjà à l'écran : `detail` est l'identifiant de la sortie. */
+export const SHOW_FOLLOW_EVENT = "alpisafe:voir-suivi";
 
 export const PANEL_SECTION_PARAM = "section";
 export type ExploreView = "chercher" | "couches";

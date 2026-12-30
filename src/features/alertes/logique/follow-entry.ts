@@ -52,6 +52,9 @@ export type Change =
 
 export type Alert = { day: string; at: number; changes: Change[] };
 
+/** Ce qui a servi à prendre l'instantané : le point (arrondi, vide sans point lisible) et la date de la sortie. */
+export type Basis = { point: string; date: string };
+
 export type FollowEntry = {
   title: string;
   /** Massif Météo-France choisi pour suivre son bulletin (la sortie ne garde pas de massif). */
@@ -59,6 +62,10 @@ export type FollowEntry = {
   followedAt: number;
   checkedAt: number;
   observation: Observation;
+  /** Absent des suivis notés avant : reçu à la comparaison suivante. */
+  basis?: Basis;
+  /** Heure du relevé d'où la comparaison est repartie, après un changement de point ou de date. */
+  restartedAt?: number;
   /** Bulletins republiés au même contenu depuis la dernière alerte : dit à l'écran, sans alerte. */
   same?: Array<{ source: string; publishedAt: number | null }>;
   /** Jour de la dernière alerte émise : au plus une par jour, sauf hausse de degré. */
@@ -129,6 +136,7 @@ function readEntry(value: unknown): FollowEntry | null {
   });
   const alert = data.alert && typeof data.alert === "object" ? (data.alert as Record<string, unknown>) : null;
   const changes = Array.isArray(alert?.changes) ? alert.changes.flatMap(readChange) : [];
+  const basis = (data.basis && typeof data.basis === "object" ? data.basis : {}) as Record<string, unknown>;
   return {
     title: data.title.slice(0, 120),
     followedAt: data.followedAt,
@@ -137,6 +145,8 @@ function readEntry(value: unknown): FollowEntry | null {
       bulletins, forecast: readForecastDay(obs.forecast),
       ...(Object.keys(digests).length ? { digests } : {}), ...(Object.keys(levels).length ? { levels } : {}),
     },
+    ...(typeof basis.point === "string" && typeof basis.date === "string" ? { basis: { point: basis.point.slice(0, 40), date: basis.date.slice(0, 10) } } : {}),
+    ...(finite(data.restartedAt) ? { restartedAt: data.restartedAt } : {}),
     ...(same.length ? { same } : {}),
     ...(Number.isInteger(data.massif) ? { massif: data.massif as number } : {}),
     lastAlertDay: typeof data.lastAlertDay === "string" ? data.lastAlertDay : null,
