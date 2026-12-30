@@ -19,37 +19,38 @@ Dans `src/shared/i18n/fr-essai.ts`.
 **Sommaire** : Avant de commencer · Choisis une mission · Raconte ton essai
 
 ### Avant de commencer
+- N'envoie rien à ton proche ni à ton groupe : c'est un essai. Relis seulement le message et la fiche.
 - Une seule mission suffit. Arrête-toi au bout d'un quart d'heure, même sans avoir fini : savoir où tu t'es arrêté est déjà une réponse.
 - Fais-la chez toi, sur l'appareil qui te sert d'habitude à préparer tes sorties.
 - La page ne dit pas où cliquer. Si tu ne trouves pas, c'est le site qu'il faut corriger.
 - Aucun compte à créer : la sortie que tu prépares est gardée sur ton appareil.
 
-Avertissement : AlpiSafe est un prototype : des données manquent, d'autres peuvent être fausses. Ne décide pas d'une vraie sortie avec cet essai. Avant de partir, lis la météo et le bulletin d'avalanche des services officiels.
+Avertissement : AlpiSafe est un prototype : des données manquent, d'autres peuvent être fausses. Ne décide pas d'une vraie sortie avec cet essai. Pour une vraie sortie, lis les services officiels : météo et vigilance, bulletin d'avalanche dès qu'il peut y avoir de la neige, Vigicrues près d'une rivière, arrêtés d'accès. Ils ne couvrent pas tout.
 
 ### Choisis une mission
 Chaque mission : un titre, le but, « À noter », un lien de départ, un lien « Raconter cette mission ».
 
 1. **J'encadre des sorties** (départ : `/fr/preparer`, « Préparer une sortie »)
-   - But : Prépare pour un groupe une sortie que tu connais bien. Retrouve la météo du point haut, le bulletin d'avalanche et un refuge, puis obtiens une fiche ou un message à donner aux participants.
+   - But : Prépare pour un groupe une sortie que tu connais bien. Retrouve la météo du point haut, le bulletin d'avalanche et un refuge, puis obtiens la fiche ou le message que tu donnerais aux participants, sans l'envoyer.
    - À noter : ce que tu serais quand même allé vérifier sur un autre site.
-2. **Je veux les données brutes** (départ : `/fr/meteo`, « Ouvrir la météo »)
+2. **Je veux les données brutes** (départ : `/fr/carte/outils?onglet=meteo`, « Ouvrir la météo sur la carte »)
    - But : Pour un sommet que tu connais, compare ce que plusieurs modèles annoncent à la même heure. Cherche ensuite une hauteur de neige mesurée par une station, et une autre calculée par un modèle.
    - À noter : une valeur dont tu n'as pas trouvé la source, la date ou l'altitude.
-3. **Je cherche un itinéraire à mon niveau** (départ : `/fr/carte`, « Ouvrir la carte »)
+3. **Je cherche un itinéraire à mon niveau** (départ : `/fr/carte/outils`, « Ouvrir les outils de la carte »)
    - But : Trouve un itinéraire dans une cotation que tu pratiques déjà, puis prépare le sac pour ce jour-là.
    - À noter : un mot, un chiffre ou une cotation que tu as dû deviner.
 4. **Je sors sans neige** (départ : `/fr/preparer`, « Préparer une sortie »)
-   - But : Prépare une randonnée, une grande voie, un canyon ou un trail. Retrouve l'horaire estimé, les orages annoncés et les règles d'accès du lieu. Si un cours d'eau est sur ta route, cherche son débit.
-   - À noter : ce qui manque pour ton activité.
+   - But : Prépare une randonnée, une grande voie ou un trail. Cherche l'horaire estimé, ce que la météo annonce sur les orages, et ce que le site dit ou ne sait pas sur les accès. Si une rivière est proche, regarde les stations de débit.
+   - À noter : ce que ces écrans ne t'apprennent pas, et ce qui manque pour ton activité.
 5. **Je pars souvent en solo** (départ : `/fr/preparer`, « Préparer une sortie »)
-   - But : Prépare une sortie et le message pour le proche qui donnera l'alerte si tu ne rentres pas. Ensuite, toujours chez toi, passe en mode avion et rouvre ta sortie.
+   - But : Prépare une sortie et le message pour le proche qui donnerait l'alerte si tu ne rentrais pas, sans l'envoyer. Ensuite, toujours chez toi, passe en mode avion et rouvre ta sortie.
    - À noter : ce que tu n'as pas retrouvé sans réseau.
 
 ### Raconte ton essai
 - Quatre questions :
   1. As-tu réussi : oui, en partie ou non ?
   2. Où as-tu hésité ?
-  3. À un moment, as-tu cru que le site te disait que tu pouvais partir ? Où ?
+  3. Un écran, un mot ou une couleur pouvait-il faire penser « on peut y aller » ou « pas de danger ici » ? Lequel ?
   4. Qu'as-tu voulu faire sans pouvoir ?
 - Le lien de chaque mission ouvre ta messagerie avec ces questions. Le site ne voit ni ton message ni ton adresse ; une seule personne le lit, sans délai garanti.
 - N'y mets ni information de santé, ni numéro de téléphone, ni nom d'une autre personne.
@@ -58,6 +59,12 @@ Chaque mission : un titre, le but, « À noter », un lien de départ, un lien �
 - Sans messagerie sur cet appareil, écris à [adresse].
 
 **Message prérempli** : objet « AlpiSafe, essai : [titre de la mission] » ; corps : appareil et navigateur, temps passé, les quatre questions, puis la ligne « À noter » de la mission, chacune suivie d'un blanc.
+
+## Buts contrôlés dans le code, le 30/12/2026
+- **Mission 2** : `/fr/meteo` compare les modèles mais ne donne aucune hauteur de neige. La station mesurée et le modèle sont sous « à plusieurs altitudes », dans l'onglet météo de `/fr/carte/outils` : le départ a changé.
+- **Mission 3** : le filtre par cotation n'existe que sur `/fr/carte/outils` ; `/fr/carte` ne fait que chercher un lieu et n'y mène pas. Le départ a changé.
+- **Mission 4** : ni canyon ni trail ne sont des activités proposées. L'expert montagne a retiré canyon (ni activité ni cotation) ; le trail se prépare sans activité, et « À noter » recueille ce qui manque. L'horaire estimé demande une trace (itinéraire ou GPX). Les règles d'accès sont des liens sortants de l'étape Conditions.
+- **Missions 1 et 5** : atteignables depuis leur départ.
 
 ## Vérifications
 - Test unitaire : cinq missions, chacune avec un départ existant ; objet et questions présents dans chaque message ; adresse complète sous 2 000 caractères.

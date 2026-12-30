@@ -51,6 +51,6 @@ Les deux dernières promesses t'engagent : efface l'adresse de ceux qui réponde
 ## 3. Lire les retours
 
 - Recopie chaque retour dans la grille de `plan-de-tests-par-profil.md`, sous T1, T2, etc., sans nom ni adresse. Tu peux ensuite la donner à une session.
-- **Un testeur a cru que le site lui disait de partir** : c'est un défaut bloquant, à corriger avant d'inviter d'autres personnes.
+- **Un testeur a cru que le site lui disait de partir, ou qu'il n'y avait pas de danger** : c'est un défaut bloquant, à corriger avant d'inviter d'autres personnes.
 - **Une donnée fausse qui peut tromper en montagne** : corrigée sous 48 heures, sinon la fonction est coupée (`launch-plan.md`).
 - Le partage de position en direct n'est pas dans l'essai : il demande les comptes, éteints en ligne.
