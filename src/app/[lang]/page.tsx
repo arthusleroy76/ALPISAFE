@@ -10,7 +10,7 @@ import { bulletinAvailable, providers } from "@/shared/providers";
 import { pageMetadata, websiteJsonLd } from "@/shared/seo/site";
 import "@/features/accueil/accueil.css";
 
-const DESCRIPTION = "Cherche un lieu dans les Alpes ou les Pyrénées, lis la météo et prépare ta sortie étape par étape. Prototype gratuit, sans compte.";
+const DESCRIPTION = `Cherche un lieu dans les Alpes ou les Pyrénées, lis la météo et prépare ta sortie étape par étape. Prototype gratuit, ${providers.accounts.enabled ? "compte facultatif" : "sans compte"}.`;
 
 export const metadata: Metadata = {
   ...pageMetadata({ path: "/fr", title: "AlpiSafe : carte des Alpes et préparation de sortie", description: DESCRIPTION }),
