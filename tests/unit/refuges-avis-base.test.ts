@@ -208,7 +208,7 @@ describe("avis partagés (migration non appliquée)", () => {
     await base.db.exec("alter table public.refuge_avis_signalements drop column note, drop column acces, drop column retour");
     await base.db.exec(readFileSync(MIGRATIONS[1], "utf8"));
     await base.db.exec(readFileSync(MIGRATIONS[1], "utf8"));
-    expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{ id, signalements: 1 }]);
+    expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{ id, signalements: 1, textes_signales: [] }]);
   });
 
   it("un signalement écarté laisse l'avis ; l'auteur peut supprimer le sien", async () => {

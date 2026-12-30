@@ -1,9 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { alreadyKept, mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
+import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
 import { keepPrivate, withoutPrivate } from "@/features/preparation-sorties/logique/sortie/on-device";
-import { stampEdit } from "@/features/preparation-sorties/logique/sortie/record";
+import { alreadyKept, stampEdit } from "@/features/preparation-sorties/logique/sortie/record";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 
 /**

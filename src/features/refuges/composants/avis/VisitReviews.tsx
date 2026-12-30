@@ -82,7 +82,7 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
   const { visitTexts: t, favoriteTexts } = useTexts();
   const [all, keep, failed] = useKept(REVIEWS_KEY, parseReviews);
   /** `"new"` : un avis en cours d'écriture ; sinon l'identifiant de celui qu'on modifie. */
-  const [editing, setEditing] = useState<string | null>(null);
+  const [opened, setEditing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   // Fixé à l'ouverture du formulaire : une écriture refusée puis relancée ne crée pas un second avis.
   const [newId, setNewId] = useState("");
@@ -91,6 +91,8 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
   const box = useRef<HTMLElement>(null);
   const mine = ofHut(all, ids);
   const mean = average(mine);
+  // L'avis en cours de modification a pu être supprimé dans un autre onglet.
+  const editing = opened === "new" || mine.some((review) => review.id === opened) ? opened : null;
 
   /** `done` : l'avis enregistré ou supprimé ; seul son formulaire se ferme. */
   const settle = (next: Review[], done: string, message: string) => {

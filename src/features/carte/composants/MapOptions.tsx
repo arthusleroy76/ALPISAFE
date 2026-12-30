@@ -42,21 +42,23 @@ export function MapOptions({ children, ...settings }: MapOptionsProps & { childr
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
+    // En capture sur le document : le focus a pu quitter le menu, et une carte agrandie écoute aussi Échap.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      trigger.current?.focus();
+    };
     document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape, true);
+    };
   }, [open]);
   return (
-    <div
-      ref={root} className="map-options-wrap"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !open) return;
-        // Carte agrandie : son Échap écoute aussi `document`, que stopPropagation n'arrête pas.
-        event.preventDefault();
-        event.stopPropagation();
-        setOpen(false);
-        trigger.current?.focus();
-      }}
-    >
+    <div ref={root} className="map-options-wrap">
       <button ref={trigger} type="button" className="button button-petit map-control" onPointerEnter={preloadMapSettings} onFocus={preloadMapSettings} aria-expanded={open} aria-controls={id} aria-label={words.options} onClick={() => setOpen(!open)}><Icon name="layers" /><span>{words.optionsShort}</span></button>
       {open && (
         <div id={id} className="map-options" role="group" aria-label={words.options}>

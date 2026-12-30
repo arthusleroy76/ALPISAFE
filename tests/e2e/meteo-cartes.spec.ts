@@ -112,10 +112,13 @@ test("carte agrandie : la barre de temps reste visible et utilisable ; masquée,
   expect(times.y + times.height).toBeLessThanOrEqual(viewport.height);
   expect(canvas.height).toBeGreaterThan(viewport.height / 3);
   await page.getByRole("button", { name: "Réduire la carte", exact: true }).click();
+  await bar(page).getByRole("button", { name: "Lecture" }).click();
   await page.getByRole("button", { name: "Masquer la carte", exact: true }).click();
   await expect(bar(page)).toBeHidden();
   await page.getByRole("button", { name: "Afficher la carte", exact: true }).click();
   await expect(bar(page)).toBeVisible();
+  // La lecture s'arrête avec la carte : « Pause » n'était plus à portée.
+  await expect(bar(page).getByRole("button", { name: "Lecture" })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("neige vue du satellite : un jour, pas une heure", async ({ page, network }) => {

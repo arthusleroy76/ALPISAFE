@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
 import { MapFrame } from "@/features/carte/composants/MapFrame";
+import type { MapShown } from "@/features/carte/composants/useMapSize";
 import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { ALPS_VIEW } from "@/features/massifs/massifs";
@@ -40,6 +41,7 @@ export function WeatherMapsView() {
   const animated = useWeatherLayers();
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const [view, setView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
+  const [size, setSize] = useState<MapShown>("normal");
   const [dataError, setDataError] = useState(false);
   const api = useRef<MapApi | null>(null);
   const relief = useMapMode(api);
@@ -113,7 +115,12 @@ export function WeatherMapsView() {
           <p className="hint">{t.sent} <More label="Ce qui part">{t.sentMore(SOURCES.map((source) => t.providers[source]).join(", "))}</More></p>
           {dataError && <p role="status" className="notice notice-warn">{frExplorateur.mapDataSlow}</p>}
           <MapFrame
-            className="meteo-cadre"
+            className="meteo-cadre" size={size}
+            onSize={(next) => {
+              setSize(next);
+              // Masquée, la carte emporte le bouton « Pause » : la lecture ne continue pas sans elle.
+              if (next === "hidden" && animated.bar?.playing) animated.bar.onTogglePlay();
+            }}
             options={{
               api, ready: status === "ready", view, mode: relief.mode, onMode: relief.choose, refused: relief.refused,
               home: () => (place ? { center: [place.lng, place.lat], zoom: PLACE_ZOOM } : ALPS_VIEW),

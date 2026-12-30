@@ -70,11 +70,30 @@ test("une seule liste, la dernière modification en tête, avec l'état de chacu
   expect((await axe(page)).violations).toEqual([]);
 });
 
-test("au retour sur la page, la liste se reclasse ; pendant qu'on s'en sert, les lignes restent en place", async ({ page }) => {
-  const edited = (id: string, editedAt: string) => ({ ...outing({ id }), editedAt });
-  await seed(page, [edited("haut", "2026-12-07T10:00:00.000Z"), edited("bas", "2026-12-01T10:00:00.000Z")]);
+test("pendant qu'on écrit une note, les lignes restent en place", async ({ page }) => {
+  const done = (id: string, editedAt: string) => ({ ...outing({ id, status: "faite", date: day(-5), done: { on: day(-5), note: "" } }), editedAt });
+  await seed(page, [done("haut", "2026-12-07T10:00:00.000Z"), done("bas", "2026-12-01T10:00:00.000Z")]);
   const names = page.locator(".carnet-name");
   await expect(names).toHaveText(["haut", "bas"]);
+  await page.getByRole("button", { name: "Ajouter une note : bas" }).click();
+  await page.getByLabel("Ce que tu retiens de bas").fill("Vent au col.");
+  await expect.poll(async () => (await stored(page)).find((item) => item.id === "bas")?.done?.note).toBe("Vent au col.");
+  await expect(names).toHaveText(["haut", "bas"]);
+  await page.reload();
+  await expect(names).toHaveText(["bas", "haut"]);
+});
+
+test("au retour sur la page, la liste se reclasse, même après un geste", async ({ page }) => {
+  const edited = (item: ReturnType<typeof outing>, editedAt: string) => ({ ...item, editedAt });
+  await seed(page, [
+    edited(outing({ id: "haut", status: "faite", date: day(-5), done: { on: day(-5), note: "" } }), "2026-12-07T10:00:00.000Z"),
+    edited(outing({ id: "bas" }), "2026-12-01T10:00:00.000Z"),
+  ]);
+  const names = page.locator(".carnet-name");
+  await expect(names).toHaveText(["haut", "bas"]);
+  await more(page, "haut").click();
+  await page.getByRole("button", { name: "Pas faite, finalement : haut" }).click();
+  await expect(page.getByRole("link", { name: "haut", exact: true })).toBeFocused();
   // Le lien client garde le carnet en mémoire : un rechargement le reclasserait de toute façon.
   await line(page, "bas").getByRole("link", { name: "Rouvrir : bas" }).click();
   await expect(page).toHaveURL(/\/fr\/preparer\?sortie=bas/);
@@ -206,6 +225,8 @@ test("une copie se télécharge puis se reprend, sans rien remplacer sans le dem
   const changed = JSON.parse(text);
   changed.outings.find((item: { id: string }) => item.id === "reve").title = "Renommée dans le fichier";
   changed.outings.push({ id: "abimee" });
+  // Enregistrée depuis la copie, sans autre changement : ce n'est pas une autre version.
+  await seed(page, (await stored(page)).map((item) => (item.id === "avril" ? { ...item, recordedAt: "2026-12-05T10:00:00.000Z" } : item)));
   await give(JSON.stringify(changed));
   await expect(page.getByText("6 déjà là, 1 illisible.")).toBeVisible();
   expect((await stored(page)).find((item) => item.id === "reve")?.title).toBe("Un jour peut-être");

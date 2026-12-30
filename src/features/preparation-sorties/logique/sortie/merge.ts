@@ -128,9 +128,6 @@ const timeless = (outing: SavedOuting) => {
 };
 export const sameContent = (a: SavedOuting, b: SavedOuting) => sameValue(timeless(a), timeless(b));
 
-/** Reprise d'une copie : un fichier sans marque, identique pour le reste, n'apporte rien à la version enregistrée. */
-export const alreadyKept = (kept: SavedOuting, file: SavedOuting) => sameContent(file.recordedAt ? kept : { ...kept, recordedAt: undefined }, file);
-
 /** Rend `mine` quand personne d'autre n'a écrit. `savedAt` est celui du moment de l'écriture. */
 export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: SavedOuting, savedAt: string): SavedOuting {
   const base = asStored(from);

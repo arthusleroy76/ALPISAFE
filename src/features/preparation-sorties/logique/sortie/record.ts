@@ -15,6 +15,9 @@ function work(outing: SavedOuting): SavedOuting {
   return { ...opened, prep: { ...steps, ...rescueField(rescue && { ...rescue, area: undefined }), step: "lieu", visited: [], later: [] } };
 }
 
+/** Reprise d'une copie : le même travail n'apporte rien, sauf la marque d'enregistrement que l'appareil n'a pas. */
+export const alreadyKept = (kept: SavedOuting, file: SavedOuting) => !(file.recordedAt && !kept.recordedAt) && sameContent(work(kept), work(file));
+
 /** La version à écrire. `stored` : celle de l'appareil, `null` s'il n'en a pas ; `mine` : celle que l'écran envoie. */
 export function stampEdit(stored: SavedOuting | null, mine: SavedOuting, written: SavedOuting): SavedOuting {
   if (!stored) return { ...written, editedAt: modifiedAt(mine) };

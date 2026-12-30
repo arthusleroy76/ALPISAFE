@@ -140,6 +140,19 @@ test("au clavier : le menu s'ouvre, Échap le ferme et rend le focus au bouton",
   await expect(trigger).toBeFocused();
 });
 
+test("Échap ferme le menu même quand le clavier en est sorti", async ({ page }) => {
+  await page.goto("/fr/carte");
+  const map = page.locator(".carte-simple");
+  await settledMap(map);
+  const trigger = button(map, "Options de carte");
+  await trigger.click();
+  await expect(options(page).getByRole("radio", { name: "2D" })).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toBeFocused();
+});
+
 test("carte agrandie : Échap ferme le menu « Options » sans réduire la carte, un second la réduit", async ({ page }) => {
   await page.goto("/fr/carte");
   const map = page.locator(".carte-simple");

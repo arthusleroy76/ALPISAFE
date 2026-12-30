@@ -320,7 +320,7 @@ Branche `refuges/favoris-et-avis`. Favoris et avis restent sur l'appareil (`alpi
 
 Avis partagés : éteints (`NEXT_PUBLIC_REFUGES_AVIS`, avec comptes et catalogue). Migration `supabase/migrations/20261230000000_refuges_avis.sql`, **appliquée nulle part**, essayée en PGlite seulement.
 
-Règles de la base (corrigées après relecture) : supprimer garde la ligne et ses signalements, hors de toute lecture publique, texte vidé sans signalement en cours ; 20 envois par heure comptés à part ; un avis retiré ferme ce refuge à son compte ; moyenne et total sur le dernier avis de chaque compte. Le texte signalé est copié au moment du signalement et rendu à l’administration, même si l’auteur republie ensuite (30/12/2026).
+Règles de la base (corrigées après relecture) : supprimer garde la ligne et ses signalements, hors de toute lecture publique, texte vidé sans signalement en cours ; 20 envois par heure comptés à part ; un avis retiré ferme ce refuge à son compte ; moyenne et total sur le dernier avis de chaque compte. Le texte signalé est copié au moment du signalement et rendu à l’administration, même si l’auteur republie ensuite (30/12/2026). Limite : un second signalement du même compte, après une réécriture, ne copie pas le nouveau texte.
 
 **Condition avant d'allumer l'interrupteur** : un écran d'administration des signalements. Les fonctions SQL existent (`refuge_avis_admin_signales`, `refuge_avis_admin_decider`), aucun écran ne les appelle : un avis signalé ne serait lu par personne.
 

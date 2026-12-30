@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { COPY_MAX_BYTES, readCopy, writeCopy } from "@/features/carnet/logique/copie";
-import { alreadyKept, sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
+import { sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
+import { alreadyKept } from "@/features/preparation-sorties/logique/sortie/record";
+import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { frCarnet } from "@/shared/i18n/fr-carnet";
 import { sortie } from "./sorties";
 
@@ -52,6 +54,9 @@ describe("copie des sorties", () => {
     const recorded = { ...outings[1], recordedAt: "2027-01-01T00:00:00.000Z" };
     expect(alreadyKept(recorded, outings[1])).toBe(true);
     expect(alreadyKept(recorded, { ...outings[1], title: "autre" })).toBe(false);
+    const prep = { ...(recorded.prep ?? {}), step: "relire", visited: ["repli", "relire"] } as SavedOuting["prep"];
+    // Ouvrir « Relire » pour enregistrer n'est pas une autre version.
+    expect(alreadyKept({ ...recorded, prep }, outings[1])).toBe(true);
     // L'inverse reste une question : prendre le fichier marquerait la sortie comme enregistrée.
     expect(alreadyKept(outings[1], recorded)).toBe(false);
   });
