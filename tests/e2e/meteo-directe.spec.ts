@@ -7,6 +7,8 @@ const day = (offset: number) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 const main = (page: Page) => page.getByRole("navigation", { name: "Navigation principale" });
+/** Tiret et espace insécables : le suffixe ne se coupe qu’avant « BERA ». */
+const BERA_ENTRY = "Avalanche (Météo\u2011France) —\u00a0BERA";
 const categories = (page: Page) => page.getByRole("navigation", { name: "Catégories météo" });
 const weatherCalls = (network: Network) => network.requests.filter(({ url }) => url.includes("api.open-meteo.com/v1/forecast"));
 const adding = (page: Page) => page.getByRole("region", { name: "Ajouter à une sortie enregistrée" });
@@ -205,6 +207,9 @@ test("à 375 px de large, les trois pages ne débordent pas", async ({ page }) =
   await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
+  const menu = await categories(page).evaluate((nav) => ({ inside: nav.scrollWidth - nav.clientWidth, height: nav.getBoundingClientRect().height }));
+  expect(menu.inside, "aucune entrée ne sort du menu").toBeLessThanOrEqual(0);
+  expect(menu.height).toBeLessThanOrEqual(54);
   for (const name of ["Avalanche", "Retours"]) {
     await categories(page).getByRole("link", { name }).click();
     await expect(categories(page).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
@@ -215,10 +220,10 @@ test("à 375 px de large, les trois pages ne débordent pas", async ({ page }) =
 test("l’entrée Avalanche annonce le BERA, sauf pour un lieu suivi par un autre service", async ({ page }) => {
   const entry = (name: string) => categories(page).getByRole("link", { name, exact: true });
   await page.goto("/fr/meteo");
-  await expect(entry("Avalanche (Météo-France) — BERA")).toHaveAttribute("href", "/fr/meteo/avalanche");
+  await expect(entry(BERA_ENTRY)).toHaveAttribute("href", "/fr/meteo/avalanche");
   await expect(entry("Météo")).toHaveAttribute("aria-current", "page");
   await chooseMassif(page, "Vanoise");
-  await expect(entry("Avalanche (Météo-France) — BERA")).toBeVisible();
+  await expect(entry(BERA_ENTRY)).toBeVisible();
   await page.getByRole("button", { name: "Changer de lieu" }).click();
   await chooseMassif(page, "Oberland bernois");
   await expect(entry("Avalanche")).toBeVisible();

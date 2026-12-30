@@ -1136,13 +1136,12 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .meteo-categories { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 75px; background: var(--as-surface-alt); }
 .meteo-categories a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 75px; color: var(--as-ink); text-decoration: none; }
 .meteo-categories a[aria-current="page"] { background: var(--as-ink); color: var(--as-surface); }
-.meteo-categories a > span { text-align: center; line-height: 1.2; }
-.meteo-categories small { font-size: .75em; }
-/* Le suffixe tient sur une seconde ligne : les autres entrées cèdent la largeur, le menu garde sa hauteur. */
+/* Le suffixe passe sous le mot ; sur téléphone il se coupe avant « BERA », et le menu garde sa hauteur. */
+.meteo-categories a > span { text-align: center; line-height: 1.1; }
+.meteo-categories small { display: block; font-size: .75rem; white-space: nowrap; }
+@media (max-width: 1023px) { .meteo-categories:has(small) { grid-auto-columns: auto; } }
 @media (max-width: 767px) {
-  .meteo-categories:has(small) { grid-auto-columns: auto; }
-  .meteo-categories > a > span { line-height: 1.1; }
-  .meteo-categories small { display: block; font-size: .625rem; white-space: nowrap; }
+  .meteo-categories small { width: min-content; margin-inline: auto; font-size: .625rem; white-space: normal; }
 }
 @media (max-width: 420px) { .meteo-categories a { font-size: .875rem; } }
 .meteo-direct .webcams { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; align-items: start; }

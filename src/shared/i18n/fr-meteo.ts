@@ -9,7 +9,7 @@ export const meteoTexts = {
     cartes: { path: "/fr/meteo/cartes", nav: "Cartes", title: "Cartes météo", lede: "Radar, satellite et prévisions sur la carte, une couche à la fois." },
   },
   /** Ajouté à l’entrée « Avalanche » tant qu’elle ouvre le bulletin français. */
-  bera: "(Météo-France) — BERA",
+  bera: "(Météo‑France) — BERA",
   loading: "Chargement…",
   place: (name: string) => `Lieu : ${name}`,
   otherSites: "Autres sites météo pour ce lieu",
