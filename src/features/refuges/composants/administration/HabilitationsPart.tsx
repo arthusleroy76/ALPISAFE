@@ -98,7 +98,7 @@ function GrantForm({ catalogue, sending, send, onReload }: PartProps & { onReloa
                 {structures.map((id) => (
                   <li key={id}>
                     <span><Place catalogue={catalogue} id={id} /></span>
-                    <button type="button" className="button button-rond" aria-label={g.remove(catalogue.full(id))} onClick={() => {
+                    <button type="button" className="button button-rond" data-tone="danger" aria-label={g.remove(catalogue.full(id))} onClick={() => {
                       setStructures((list) => list.filter((other) => other !== id));
                       form.current?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
                     }}>×</button>
@@ -115,7 +115,7 @@ function GrantForm({ catalogue, sending, send, onReload }: PartProps & { onReloa
               <span>{g.expiry}</span>
               <input type="date" min={parisDay()} value={expiry} onChange={(e) => setExpiry(e.target.value)} />
             </label>
-            <button type="submit" className="button button-primary">{g.check}</button>
+            <button type="submit" className="button button-primary" data-tone="valide">{g.check}</button>
           </fieldset>
         </form>
         {reviewing && (
@@ -126,8 +126,8 @@ function GrantForm({ catalogue, sending, send, onReload }: PartProps & { onReloa
             <p>{publishes ? g.directYes : g.directNo} {g.until(expiry || null)}</p>
             <p className="hint">{g.replaces}</p>
             <div className="radm-actions">
-              <button type="button" className="button button-primary" disabled={sending !== null} onClick={grant}>{sending === "grant" ? g.sending : g.confirm}</button>
-              <button type="button" className="button" disabled={sending !== null} onClick={() => { edited.current = true; setReviewing(false); }}>{g.edit}</button>
+              <button type="button" className="button button-primary" data-tone="valide" disabled={sending !== null} onClick={grant}>{sending === "grant" ? g.sending : g.confirm}</button>
+              <button type="button" className="button" data-tone="moyen" disabled={sending !== null} onClick={() => { edited.current = true; setReviewing(false); }}>{g.edit}</button>
             </div>
           </div>
         )}
@@ -220,11 +220,11 @@ function Grant({ item, catalogue, busy, onRevoke }: {
           </label>
           <div className="radm-actions">
             <button type="button" className="button button-primary" data-tone="danger" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => onRevoke(item, withdraw)}>{g.revokeConfirm}</button>
-            <button type="button" className="button" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => { cancelled.current = true; setWithdraw(false); setAsking(false); }}>{g.cancel}</button>
+            <button type="button" className="button" data-tone="danger" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => { cancelled.current = true; setWithdraw(false); setAsking(false); }}>{g.cancel}</button>
           </div>
         </div>
       ) : (
-        <button ref={opener} type="button" className="button" onClick={() => setAsking(true)}>{g.revoke}</button>
+        <button ref={opener} type="button" className="button" data-tone="danger" onClick={() => setAsking(true)}>{g.revoke}</button>
       )}
     </article>
   );

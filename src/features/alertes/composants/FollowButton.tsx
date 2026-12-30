@@ -57,7 +57,7 @@ export function FollowButton({ outing, small }: { outing: SavedOuting; small?: b
     <>
       {!(small && entry?.alert) && (
         <button
-          type="button" data-follow-toggle className={small ? "button button-quiet button-petit" : "button button-quiet"}
+          type="button" data-follow-toggle className={small ? "button button-quiet button-petit" : "button button-quiet"} data-tone={followed ? "danger" : "valide"}
           onClick={() => (followed ? keepKeyboard(outing.id, () => stopFollow(outing.id)) : void follow())} aria-label={`${followed ? t.unfollow : t.follow} : ${outing.title}`}
         >
           {followed ? t.unfollow : t.follow}

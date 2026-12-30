@@ -32,13 +32,13 @@ function Remove() {
   return (
     <div className="prep-remove">
       {step === "idle" ? (
-        <button type="button" className="button button-quiet" onClick={() => setStep("confirm")}>{t.remove}</button>
+        <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setStep("confirm")}>{t.remove}</button>
       ) : (
         <>
           <p role="alert">{step === "failed" ? t.removeFailed : t.confirm}</p>
           <div className="row">
             <button type="button" className="button button-primary" data-tone="danger" onClick={() => void confirm()}>{t.confirmYes}</button>
-            <button type="button" className="button" onClick={() => setStep("idle")}>{t.confirmNo}</button>
+            <button type="button" className="button" data-tone="valide" onClick={() => setStep("idle")}>{t.confirmNo}</button>
           </div>
         </>
       )}
@@ -54,7 +54,7 @@ function Body() {
     return (
       <div className="stack">
         <p>{t.empty}</p>
-        <p><Link className="button" href={prepHref("lieu", id)}>{fr.prepare.choosePlace}</Link></p>
+        <p><Link className="button" data-tone="valide" href={prepHref("lieu", id)}>{fr.prepare.choosePlace}</Link></p>
       </div>
     );
   }

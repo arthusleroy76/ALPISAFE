@@ -39,7 +39,7 @@ function DeclaredStandIn({ words, failed }: { words: DeclaredWords; failed?: boo
       <p role={failed ? "alert" : "status"}>{failed ? words.failed : words.loading}</p>
       {failed && (
         <div className="catalogue-around">
-          <button type="button" className="button" onClick={() => window.location.reload()}>{words.reload}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={() => window.location.reload()}>{words.reload}</button>
         </div>
       )}
     </section>
@@ -283,7 +283,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
             {sheet.status === "failed" && (
               <div role="alert" className="notice notice-warn">
                 <h2 ref={sheetHeading} tabIndex={-1}>{t.sheetFailed}</h2>
-                <button type="button" className="button" onClick={data.status === "failed" ? retry : retrySheet}>{t.retry}</button>
+                <button type="button" className="button" data-tone="moyen" onClick={data.status === "failed" ? retry : retrySheet}>{t.retry}</button>
               </div>
             )}
           </section>
@@ -294,7 +294,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
           {data.status === "failed" && (
             <div role="alert" className="notice notice-warn">
               <p>{t.failed}</p>
-              <button type="button" className="button" onClick={retry}>{t.retry}</button>
+              <button type="button" className="button" data-tone="moyen" onClick={retry}>{t.retry}</button>
             </div>
           )}
           {data.status === "ok" && (
@@ -308,7 +308,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
               <FiltersForm filters={filters} available={available} onChange={change} />
               <div className="catalogue-around">
                 <button type="button" className="button" onClick={locate} disabled={locating === "asking"}><Icon name="target" />{t.aroundMe}</button>
-                {position && <button type="button" className="button button-quiet" onClick={() => setPosition(null)}>{t.forget}</button>}
+                {position && <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setPosition(null)}>{t.forget}</button>}
               </div>
               <p className="hint">{t.positionNote}</p>
               <p role="status" className="catalogue-geo">

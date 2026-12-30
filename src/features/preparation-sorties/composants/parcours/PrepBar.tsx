@@ -56,9 +56,9 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
     <div className="prep-actions">
       <div className="prep-buttons">
         {previous && <Link className="button button-quiet" href={prepHref(previous.id, id)}>{t.nav.back}</Link>}
-        {next && <button type="button" className={quiet ? "button" : "button button-primary"} data-tone={quiet ? undefined : "normal"} onClick={proceed}>{t.nav.next}</button>}
-        {next && <button type="button" className="button button-quiet" onClick={later}>{t.nav.later}</button>}
-        {resume && <Link className="button button-primary" data-tone="normal" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}
+        {next && <button type="button" className={quiet ? "button" : "button button-primary"} data-tone="valide" onClick={proceed}>{t.nav.next}</button>}
+        {next && <button type="button" className="button button-quiet" data-tone="moyen" onClick={later}>{t.nav.later}</button>}
+        {resume && <Link className="button button-primary" data-tone="valide" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}
         {done && <Link className="button button-primary" href="/fr/sorties" prefetch={false}>{t.review.mine}</Link>}
       </div>
       {asked === step && !outing && <p role="alert" className="field-error">{t.needPlace}</p>}

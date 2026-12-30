@@ -57,7 +57,7 @@ export default function PointMap({ point, onPick }: { point: Spot | null; onPick
         </div>
       </div>
       {/* Au clavier, on déplace la carte avec les flèches puis on prend son centre. */}
-      <button type="button" className="button" disabled={status !== "ready"} onClick={() => onPick({ lat: view.lat, lng: view.lng })}>{t.center}</button>
+      <button type="button" className="button" data-tone="valide" disabled={status !== "ready"} onClick={() => onPick({ lat: view.lat, lng: view.lng })}>{t.center}</button>
     </>
   );
 }

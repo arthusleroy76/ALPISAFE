@@ -31,8 +31,8 @@ export function AlertDetail({ entry, onOpen, onDismiss, onStop }: { entry: Follo
       <ul>{alert.changes.map((change, index) => <li key={index}>{describe(change)}</li>)}</ul>
       <div className="row">
         <button type="button" className="button" onClick={onOpen}>{t.openOuting}</button>
-        <button type="button" className="button button-quiet" onClick={onDismiss}>{t.dismiss}</button>
-        <button type="button" className="button button-quiet" onClick={onStop}>{t.stop}</button>
+        <button type="button" className="button button-quiet" data-tone="valide" onClick={onDismiss}>{t.dismiss}</button>
+        <button type="button" className="button button-quiet" data-tone="danger" onClick={onStop}>{t.stop}</button>
       </div>
     </section>
   );

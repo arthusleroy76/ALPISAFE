@@ -28,7 +28,7 @@ export default function GiveOuting({ outing }: { outing: SavedOuting }) {
 
   return (
     <div className="stack">
-      <p><button type="button" className="button" onClick={() => void give()} aria-label={t.giveFor(outing.title)}>{t.give}</button></p>
+      <p><button type="button" className="button" data-tone="valide" onClick={() => void give()} aria-label={t.giveFor(outing.title)}>{t.give}</button></p>
       <p className="hint">{t.holds}</p>
       <p role="status" className={said === "given" ? "hint" : "sr-only"}>{said === "given" ? t.given : ""}</p>
       {said === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}

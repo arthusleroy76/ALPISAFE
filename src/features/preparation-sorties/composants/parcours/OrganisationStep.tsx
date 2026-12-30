@@ -74,7 +74,7 @@ function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
           {night.booking === "complet" ? (
             <div className="prep-full">
               <p className="notice notice-warn">{t.full(asked)}</p>
-              <Link className="button" href={`${prepHref("lieu", outing.id)}#changer`}>{fr.prepare.changePlace}</Link>
+              <Link className="button" data-tone="moyen" href={`${prepHref("lieu", outing.id)}#changer`}>{fr.prepare.changePlace}</Link>
             </div>
           ) : night.booking !== "a-faire" && asked && <p className="hint">{t.bookedFor(asked)}</p>}
         </div>
@@ -110,7 +110,7 @@ function AddLine({ label, button, max, onAdd }: { label: string; button: string;
   return (
     <form className="prep-add" onSubmit={submit}>
       <div className="field"><label>{label}<input type="text" autoComplete="off" maxLength={max} value={value} onChange={(event) => setValue(event.target.value)} /></label></div>
-      <button type="submit" className="button">{button}</button>
+      <button type="submit" className="button" data-tone="valide">{button}</button>
     </form>
   );
 }
@@ -143,7 +143,7 @@ function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | n
         {participants.length > 0 && (
           <ul className="prep-people">
             {participants.map((name) => (
-              <li key={name}>{name}<button type="button" className="button button-quiet button-rond" aria-label={t.removePerson(name)} onClick={() => people((details) => removePerson(details, name))}>×</button></li>
+              <li key={name}>{name}<button type="button" className="button button-quiet button-rond" data-tone="danger" aria-label={t.removePerson(name)} onClick={() => people((details) => removePerson(details, name))}>×</button></li>
             ))}
           </ul>
         )}

@@ -69,7 +69,7 @@ export function GlacierMap({ texts: t }: { texts: GlacierMapTexts }) {
           {state === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
           <p>
             {/* `aria-disabled` pendant le chargement : un bouton `disabled` perdrait le clavier. */}
-            <button type="button" className="button button-primary" disabled={!hydrated} aria-disabled={state === "loading" || undefined} onClick={state === "loading" ? undefined : load}>
+            <button type="button" className="button button-primary" data-tone={state === "failed" ? "moyen" : undefined} disabled={!hydrated} aria-disabled={state === "loading" || undefined} onClick={state === "loading" ? undefined : load}>
               {state === "loading" ? t.loading : state === "failed" ? t.retry : t.show}
             </button>
           </p>

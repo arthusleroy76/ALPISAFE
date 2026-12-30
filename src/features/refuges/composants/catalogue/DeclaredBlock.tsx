@@ -161,13 +161,13 @@ export function DeclaredView({ read, structure, today, sheetDay, words, retry, r
       {failed && (
         <div className="catalogue-around" ref={keepFocus}>
           <button
-            type="button" className="button"
+            type="button" className="button" data-tone="moyen"
             // Le bouton disparaît pendant la lecture : le focus reste sur le bloc.
             onClick={() => { title.current?.focus(); retry(); }}
           >
             {catalogueTexts.retry}
           </button>
-          {retried && <button type="button" className="button button-quiet" onClick={() => window.location.reload()}>{words.reload}</button>}
+          {retried && <button type="button" className="button button-quiet" data-tone="moyen" onClick={() => window.location.reload()}>{words.reload}</button>}
         </div>
       )}
       {current.length > 0 && (

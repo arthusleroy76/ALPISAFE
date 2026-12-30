@@ -87,7 +87,7 @@ export default function ReportForm({ outing, save, onClose }: Props) {
         </label>
       </div>
       {text("remember")}
-      <button type="button" className="button" onClick={() => void close()}>{t.close}</button>
+      <button type="button" className="button" data-tone="valide" onClick={() => void close()}>{t.close}</button>
       <p role="status" className={kept ? "hint" : "sr-only"}>{kept ? t.kept : ""}</p>
       {kept === false && <p role="alert" className="notice notice-warn">{t.failed}</p>}
     </div>

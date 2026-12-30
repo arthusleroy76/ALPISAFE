@@ -15,8 +15,8 @@ export function DayAsk({ title, today, onDay, onCancel }: { title: string; today
           <input autoFocus type="date" max={today} value={day} onChange={(event) => setDay(event.target.value)} />
         </label>
       </div>
-      <button type="button" className="button" disabled={!isDay(day) || day > today} onClick={() => onDay(day)}>{t.noteDay}</button>
-      <button type="button" className="button button-quiet" onClick={onCancel}>{t.keep}</button>
+      <button type="button" className="button" data-tone="valide" disabled={!isDay(day) || day > today} onClick={() => onDay(day)}>{t.noteDay}</button>
+      <button type="button" className="button button-quiet" data-tone="danger" onClick={onCancel}>{t.keep}</button>
     </div>
   );
 }

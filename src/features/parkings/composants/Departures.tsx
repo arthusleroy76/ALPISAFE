@@ -87,7 +87,7 @@ export default function Departures({ stop, outingDate }: { stop: Stop; outingDat
       <p className="hint">{t.window}</p>
       <div className="row">
         {/* `aria-disabled` et non `disabled` : le bouton garde le focus pendant la demande. */}
-        <button type="button" className="button" aria-disabled={asking || !valid} onClick={() => void ask()}>
+        <button type="button" className="button" data-tone={answer?.status === "failed" ? "moyen" : undefined} aria-disabled={asking || !valid} onClick={() => void ask()}>
           {answer?.status === "failed" ? t.retry : t.ask}
         </button>
       </div>

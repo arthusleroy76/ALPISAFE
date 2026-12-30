@@ -17,7 +17,7 @@ export default function PreparerError() {
   return (
     <div className="prep-page">
       <p role="alert" className="notice notice-warn">{t.pageFailed}</p>
-      <p><button type="button" className="button" onClick={() => location.reload()}>{t.reload}</button></p>
+      <p><button type="button" className="button" data-tone="moyen" onClick={() => location.reload()}>{t.reload}</button></p>
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function PartySection({ details, onChange, roster = true }: Props) {
             <input type="text" value={name} maxLength={PARTICIPANT_NAME_MAX} autoComplete="off" disabled={full} onChange={(event) => setName(event.target.value)} />
           </label>
         </div>
-        <button type="submit" className="button" disabled={full || !name.trim()}>Ajouter</button>
+        <button type="submit" className="button" data-tone="valide" disabled={full || !name.trim()}>Ajouter</button>
       </form>}
       {details.participants.length > 0 && (
         <ul className="party" aria-label="Participants">
@@ -44,7 +44,7 @@ export function PartySection({ details, onChange, roster = true }: Props) {
                   <strong>{person}</strong>
                   <p className="hint">{describeProgress(details.checks[person])}</p>
                 </div>
-                {roster && <button type="button" className="button button-quiet button-petit" onClick={() => onChange(removePerson(details, person))} aria-label={`Retirer ${person}`}>Retirer</button>}
+                {roster && <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => onChange(removePerson(details, person))} aria-label={`Retirer ${person}`}>Retirer</button>}
               </div>
               {PIECES.map((piece) => {
                 const state = details.checks[person]?.[piece.id] ?? null;

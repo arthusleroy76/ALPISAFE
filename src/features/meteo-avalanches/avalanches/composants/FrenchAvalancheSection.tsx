@@ -96,7 +96,7 @@ export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin d
       </div>
       {(!answer || state === "expire" || failed) && (
         <p>
-          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? frAvalanche.avalancheBulletin.retry : readLabel}</button>{" "}
+          <button type="button" className="button" data-tone={failed ? "moyen" : undefined} disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? frAvalanche.avalancheBulletin.retry : readLabel}</button>{" "}
           <More label="Ce qui part">{frAvalanche.avalancheFr.sent}</More>
         </p>
       )}

@@ -85,7 +85,7 @@ export function ReminderSection({ items, activity, date, onChange, titled = true
         </p>
       )}
       <div className="row">
-        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{frRappel.add}</button>
+        <button type="button" className="button" data-tone="valide" onClick={() => onChange(addReminder(items, lines))}>{frRappel.add}</button>
       </div>
       {notKept && <p role="alert" className="notice notice-warn">{frRappel.notKept}</p>}
       <ul className="checks checklist reminder-lines" aria-label="Lignes du rappel">

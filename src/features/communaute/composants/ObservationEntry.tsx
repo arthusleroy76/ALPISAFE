@@ -17,7 +17,7 @@ export function ObservationEntry({ point, recall }: { point?: { lat: number; lng
     <>
       {recall && kept > 0 && <Recall {...recall} />}
       {/* Sans préchargement : un visiteur qui n'y va pas ne télécharge rien. */}
-      <p><Link className="button button-quiet" href={observationHref(point)} prefetch={false}>{observationEntryTexts.add}</Link></p>
+      <p><Link className="button button-quiet" data-tone="valide" href={observationHref(point)} prefetch={false}>{observationEntryTexts.add}</Link></p>
     </>
   );
 }

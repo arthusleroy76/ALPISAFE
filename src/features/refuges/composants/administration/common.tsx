@@ -151,7 +151,7 @@ export function Failure({ text = t.readFailed, focus = false, onRetry }: { text?
     <div className="radm-failure">
       <p className="notice notice-warn">{text}</p>
       <button
-        type="button" className="button" autoFocus={focus}
+        type="button" className="button" data-tone="moyen" autoFocus={focus}
         onClick={(event) => { event.currentTarget.closest<HTMLElement>("[data-focus]")?.focus(); onRetry(); }}
       >
         {t.retry}
@@ -193,13 +193,13 @@ export function Withdraw({ id, warning, busy, onConfirm }: { id: string; warning
     else if (cancelled.current) opener.current?.focus();
   }, [asking]);
 
-  if (!asking) return <button ref={opener} type="button" className="button" onClick={() => setAsking(true)}>{t.outdated.withdraw}</button>;
+  if (!asking) return <button ref={opener} type="button" className="button" data-tone="danger" onClick={() => setAsking(true)}>{t.outdated.withdraw}</button>;
   return (
     <div className="radm-confirm">
       <p className="notice notice-warn" id={id} ref={text} tabIndex={-1}>{warning}</p>
       <div className="radm-actions">
         <button type="button" className="button button-primary" data-tone="danger" disabled={busy} aria-describedby={id} onClick={onConfirm}>{t.grants.revokeConfirm}</button>
-        <button type="button" className="button" disabled={busy} aria-describedby={id} onClick={() => { cancelled.current = true; setAsking(false); }}>{t.grants.cancel}</button>
+        <button type="button" className="button" data-tone="danger" disabled={busy} aria-describedby={id} onClick={() => { cancelled.current = true; setAsking(false); }}>{t.grants.cancel}</button>
       </div>
     </div>
   );

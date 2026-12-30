@@ -185,7 +185,7 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
             <p className="hint">{fr.prepare.place.source(fr.prepare.place.sources[chosen.source])}</p>
             {unsaved && <p role="alert" className="field-error">{t.unsaved}</p>}
             <div className="carte-actions">
-              <button type="button" className="button button-primary" data-tone="normal" disabled={saving} onClick={() => void prepare(chosen)}>{t.prepare}</button>
+              <button type="button" className="button button-primary" data-tone="valide" disabled={saving} onClick={() => void prepare(chosen)}>{t.prepare}</button>
               <button type="button" className="button" onClick={close}>{t.close}</button>
             </div>
           </section>

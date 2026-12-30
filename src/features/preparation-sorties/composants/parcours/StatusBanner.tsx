@@ -21,7 +21,7 @@ export function StatusBanner() {
       {status && (
         <>
           <p>{t[status]}</p>
-          <button type="button" className="button" onClick={takeUp}>{status === "faite" ? t.notDone : t.resume}</button>
+          <button type="button" className="button" data-tone={status === "faite" ? "moyen" : "valide"} onClick={takeUp}>{status === "faite" ? t.notDone : t.resume}</button>
         </>
       )}
     </div>

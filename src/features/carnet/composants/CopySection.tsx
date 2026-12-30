@@ -91,7 +91,7 @@ export function CopySection({ outings }: { outings: SavedOuting[] }) {
       {outings.length > 0 && <p className="carnet-meta">{t.holds}</p>}
       <div className="carnet-actions">
         {outings.length > 0 && <button type="button" className="button" onClick={download}>{t.download}</button>}
-        <label className="button button-quiet">
+        <label className="button button-quiet" data-tone="valide">
           {t.restore}
           <input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void restore(event)} />
         </label>
@@ -108,8 +108,8 @@ export function CopySection({ outings }: { outings: SavedOuting[] }) {
                   <strong>{file.title}</strong>
                   <p className="carnet-meta">{t.inFile(momentOf(file.savedAt))}</p>
                   <p className="carnet-meta">{kept ? t.here(momentOf(kept.savedAt), kept.title === file.title ? "" : kept.title) : t.hereUnreadable}</p>
-                  <button type="button" className="button" onClick={() => void take(file)} aria-label={t.takeFor(file.title)}>{t.take}</button>
-                  <button type="button" className="button button-quiet" onClick={() => settle(file)} aria-label={t.leaveFor(file.title)}>{t.leave}</button>
+                  <button type="button" className="button" data-tone="valide" onClick={() => void take(file)} aria-label={t.takeFor(file.title)}>{t.take}</button>
+                  <button type="button" className="button button-quiet" data-tone="danger" onClick={() => settle(file)} aria-label={t.leaveFor(file.title)}>{t.leave}</button>
                 </li>
               ))}
             </ul>

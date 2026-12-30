@@ -128,7 +128,7 @@ function Huts({ email }: { email: string }) {
       {catalogue.status === "failed" && huts.length > 0 && (
         <div>
           <p role="alert">{t.catalogueFailed}</p>
-          <button type="button" className="button" onClick={() => retryCatalogue(() => { wantsTitle.current = true; })}>{t.retry}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={() => retryCatalogue(() => { wantsTitle.current = true; })}>{t.retry}</button>
         </div>
       )}
       {space.status === "loading" ? (
@@ -136,7 +136,7 @@ function Huts({ email }: { email: string }) {
       ) : space.status === "failed" ? (
         <>
           <p role="alert">{space.outcome === "non-connecte" ? declarationErrors["non-connecte"] : t.spaceFailed}</p>
-          <button type="button" className="button" onClick={() => { wantsTitle.current = true; load(); }}>{t.retry}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={() => { wantsTitle.current = true; load(); }}>{t.retry}</button>
         </>
       ) : huts.length === 0 ? (
         <>
@@ -229,7 +229,7 @@ export function GuardianSpace() {
       {failed ? (
         <>
           <p role="alert">{t.sessionFailed}</p>
-          <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>{t.retry}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={() => setAttempt((n) => n + 1)}>{t.retry}</button>
         </>
       ) : email === undefined ? (
         <p aria-live="polite">{t.checking}</p>

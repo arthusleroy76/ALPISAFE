@@ -98,7 +98,7 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
             <Amount key={id} label={label} value={timing.pace[id]} limits={PACE_LIMITS[id]} onChange={(value) => onChange({ ...timing, pace: { ...timing.pace, [id]: value } })} />
           ))}
         </div>
-        <button type="button" className="button" onClick={() => onChange({ ...timing, pace: DEFAULT_TIMING.pace })}>Revenir à la règle de l’activité</button>
+        <button type="button" className="button" data-tone="moyen" onClick={() => onChange({ ...timing, pace: DEFAULT_TIMING.pace })}>Revenir à la règle de l’activité</button>
       </details>
     </section>
   );

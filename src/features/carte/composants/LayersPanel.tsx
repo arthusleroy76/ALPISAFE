@@ -65,13 +65,13 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
         {observed?.on && (
           <div className="shown-head">
             <strong>{observedTexts.layer.label}</strong>
-            <button type="button" className="button button-quiet" aria-label={t.removeName(observedTexts.layer.label)} onClick={() => observed.onChange(false)}>{t.remove}</button>
+            <button type="button" className="button button-quiet" data-tone="danger" aria-label={t.removeName(observedTexts.layer.label)} onClick={() => observed.onChange(false)}>{t.remove}</button>
           </div>
         )}
         {carnet.on && (
           <div className="shown-head">
             <strong>{observationEntryTexts.layer.title}</strong>
-            <button type="button" className="button button-quiet" aria-label={t.removeName(observationEntryTexts.layer.title)} onClick={() => carnet.onChange(false)}>{t.remove}</button>
+            <button type="button" className="button button-quiet" data-tone="danger" aria-label={t.removeName(observationEntryTexts.layer.title)} onClick={() => carnet.onChange(false)}>{t.remove}</button>
           </div>
         )}
         {shown.length > 0 && (
@@ -83,7 +83,7 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
                     <strong>{layer.label}</strong>
                     {layer.id === "weather" && weatherValidity && <small>{weatherValidity}</small>}
                   </span>
-                  <button type="button" className="button button-quiet" aria-label={t.removeName(layer.label)} onClick={() => remove(layer.id)}>{t.remove}</button>
+                  <button type="button" className="button button-quiet" data-tone="danger" aria-label={t.removeName(layer.label)} onClick={() => remove(layer.id)}>{t.remove}</button>
                 </div>
                 {layer.id === "photo" && (inSwitzerland ? <SwissPhotoLegend /> : <PhotoLegend />)}
                 {layer.id === "swissRoutes" && <SwissRoutesLegend />}

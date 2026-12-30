@@ -27,7 +27,7 @@ export default function TrialPage() {
               <p><strong>{t.noteLabel}</strong> {mission.note}</p>
               <p className="row">
                 <Link className="button" href={mission.from.href} prefetch={false} aria-label={t.startName(mission.from.label, mission.title)}>{mission.from.label}</Link>
-                <a className="button button-quiet" href={missionMail(mission)} aria-label={t.reportName(mission.title)}>{t.report}</a>
+                <a className="button button-quiet" data-tone="valide" href={missionMail(mission)} aria-label={t.reportName(mission.title)}>{t.report}</a>
               </p>
             </div>
           ))}

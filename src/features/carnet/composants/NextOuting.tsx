@@ -32,7 +32,7 @@ export function NextOuting({ outing, today, actions }: { outing: SavedOuting; to
       <CarnetAlert outing={outing} />
       <ToSeeList outing={outing} />
       <OutingActions outing={outing} today={today} actions={actions}>
-        <Link className="button button-primary" data-tone="normal" href={resume} prefetch={false}>{t.resume}</Link>
+        <Link className="button button-primary" data-tone="valide" href={resume} prefetch={false}>{t.resume}</Link>
         {LINKS.map((step) => <Link key={step} className="button button-quiet" href={prepHref(step, outing.id)} prefetch={false}>{t.links[step]}</Link>)}
       </OutingActions>
       <LazyCarnetFollow outing={outing} />

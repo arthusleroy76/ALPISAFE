@@ -101,7 +101,7 @@ export default function ParkingsSection({ parkings, origin, point, outingDate, o
           <p className="hint">{t.asked(formatMoment(shown.askedAt / 1000, Intl.DateTimeFormat().resolvedOptions().timeZone))}</p>
         </>
       )}
-      {onUnmark && <button type="button" className="button button-quiet" onClick={onUnmark}>{t.unmark}</button>}
+      {onUnmark && <button type="button" className="button button-quiet" data-tone="danger" onClick={onUnmark}>{t.unmark}</button>}
       <ul className="limits" aria-label={t.limitsTitle}>
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>

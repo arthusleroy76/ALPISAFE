@@ -59,7 +59,7 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
       {reasons.length > 0 && (
         <>
           <p className="notice notice-warn">{reasons.join(" ")}</p>
-          <button type="button" className="button" onClick={() => update((now) => confirmStep(now, "lieu"))}>{t.keepTrack}</button>
+          <button type="button" className="button" data-tone="valide" onClick={() => update((now) => confirmStep(now, "lieu"))}>{t.keepTrack}</button>
         </>
       )}
       <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => window.confirm(t.dropConfirm) && update(withoutTrack)}>{t.dropTrack}</button>

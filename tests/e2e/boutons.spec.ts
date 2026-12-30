@@ -52,10 +52,10 @@ for (const mode of ["light", "dark"] as const) {
     await ouvrir(page);
     const { tons, inkMuted, surfaceAlt } = PALETTE[mode];
     const lire = (selecteur: string) => demo(page, mode).locator(selecteur).first().evaluate((el) => { const css = getComputedStyle(el); return [css.backgroundColor, css.color, css.borderTopColor]; });
-    for (const ton of ["danger", "valide", "normal"] as const) {
+    for (const ton of ["danger", "valide", "moyen"] as const) {
       const { fond, encre, texte } = tons[ton];
       expect(await lire(`.button-primary[data-tone="${ton}"]:enabled`), ton).toEqual([fond, encre, fond].map(rgb));
-      expect((await lire(`.button[data-tone="${ton}"]:not(.button-primary, .button-quiet):enabled`)).slice(1), ton).toEqual([texte, texte].map(rgb));
+      expect((await lire(`.button[data-tone="${ton}"]:not(.button-primary, .button-quiet):enabled`)).slice(1), ton).toEqual([texte, fond].map(rgb));
       expect((await lire(`.button-quiet[data-tone="${ton}"]:enabled`))[1], ton).toBe(rgb(texte));
     }
     // Désactivé : lisible à plat, sans opacité.
@@ -97,6 +97,85 @@ test("sous la souris, un contour calculé remplace la pilule, puis elle revient"
     await repos(bouton).toMatchObject({ etat: null, contour: "" });
     expect(await bouton.evaluate((el) => (el as HTMLElement).style.cssText), variante).toBe("");
   }
+});
+
+test("ni au survol ni à l'appui, aucune surbrillance : le fond reste celui du repos, sans lueur ni dégradé", async ({ page }) => {
+  await ouvrir(page);
+  for (const variante of [".button-primary:not([data-tone])", '.button-primary[data-tone="valide"]', '.button-primary[data-tone="danger"]', '.button-primary[data-tone="moyen"]', ".button-quiet:not([data-tone])", '.button-quiet[data-tone="danger"]']) {
+    const bouton = demo(page).locator(`${variante}:enabled`).first();
+    const { fond } = await forme(bouton);
+    /** Un seul calque, peint d'un bout à l'autre du fond de repos. */
+    const uni = () => bouton.evaluate((el, repos) => {
+      const image = getComputedStyle(el, "::after").borderImageSource;
+      return getComputedStyle(el, "::before").content === "none" && image.startsWith("linear-gradient") && image.split(repos).length === 3;
+    }, fond);
+    await survoler(page, bouton);
+    await repos(bouton).toMatchObject({ etat: "plein" });
+    expect(await uni(), variante).toBe(true);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    expect(await uni(), variante).toBe(true);
+    await page.mouse.up();
+    await page.mouse.move(1, 1);
+    await repos(bouton).toMatchObject({ etat: null });
+  }
+});
+
+/** Hauteur de la forme à l'abscisse `x`, rapportée à celle du bouton. */
+const taille = (bouton: Locator, x: number) => bouton.evaluate((el, part) => {
+  const trace = (el as HTMLElement).style.getPropertyValue("--forme");
+  const nombres = (trace.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+  const large = (el as HTMLElement).offsetWidth;
+  const points = nombres.flatMap((n, i) => (i % 2 ? [] : [[n, nombres[i + 1]]])).filter(([px]) => Math.abs(px - large * part) < 6);
+  const ys = points.map(([, y]) => y);
+  return ys.length ? (Math.max(...ys) - Math.min(...ys)) / (el as HTMLElement).offsetHeight : 1;
+}, x);
+
+test("à l'appui, le bouton se resserre sur le pointeur et là seulement, tant qu'on appuie ; il ne rapetisse pas", async ({ page }) => {
+  await ouvrir(page);
+  for (const variante of [".button-primary", ".button-quiet", ".button:not(.button-primary, .button-quiet)"]) {
+    const bouton = demo(page).locator(`${variante}:enabled`).first();
+    await survoler(page, bouton, .35, .5);
+    await expect.poll(() => taille(bouton, .35), variante).toBeGreaterThan(1.03);
+    await page.mouse.down();
+    await expect.poll(() => taille(bouton, .35), variante).toBeLessThan(.86);
+    await page.waitForTimeout(400);
+    expect(await taille(bouton, .35), "le pincement tient").toBeLessThan(.86);
+    expect(await taille(bouton, .8), "l'autre bout ne se resserre pas").toBeGreaterThan(.97);
+    expect(await bouton.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(1|none)$/);
+    const box = (await bouton.boundingBox())!;
+    await page.mouse.move(box.x + box.width * .65, box.y + box.height * .5);
+    await expect.poll(() => taille(bouton, .65), "le pincement suit le pointeur").toBeLessThan(.86);
+    await page.mouse.up();
+    await expect.poll(() => taille(bouton, .65), variante).toBeGreaterThan(1.03);
+    await page.mouse.move(1, 1);
+    await repos(bouton).toMatchObject({ etat: null, contour: "" });
+  }
+});
+
+test("un menu contextuel qui avale le relâchement ne laisse pas le bouton pincé", async ({ page }) => {
+  await ouvrir(page);
+  const bouton = demo(page).locator(".button-primary:enabled").first();
+  await survoler(page, bouton, .35, .5);
+  await repos(bouton).toMatchObject({ etat: "plein" });
+  await page.mouse.down();
+  await expect.poll(() => taille(bouton, .35)).toBeLessThan(.86);
+  await bouton.dispatchEvent("contextmenu");
+  await expect.poll(() => taille(bouton, .35)).toBeGreaterThan(1.03);
+  await page.mouse.up();
+});
+
+test("la pointe rejoint le pointeur juste sous le bouton ; appuyer là, hors du bouton, ne le resserre pas", async ({ page }) => {
+  await ouvrir(page);
+  const bouton = demo(page).locator(".button-primary:enabled").first();
+  const box = await survoler(page, bouton, .5, .5);
+  await repos(bouton).toMatchObject({ etat: "plein" });
+  await page.mouse.move(box.x + box.width * .5, box.y + box.height + 6, { steps: 3 });
+  await expect.poll(() => taille(bouton, .5)).toBeGreaterThan(1.12);
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  expect(await taille(bouton, .5)).toBeGreaterThan(1.12);
+  await page.mouse.up();
 });
 
 test("survoler un bouton près du bord ne crée aucun défilement", async ({ page }) => {
@@ -202,9 +281,9 @@ test("un bouton qui change de rôle sous la souris prend aussitôt ses nouvelles
   const bouton = page.locator("#role");
   await survoler(page, bouton);
   await repos(bouton).toMatchObject({ etat: "contour" });
-  await bouton.evaluate((el) => { el.classList.add("button-primary"); el.setAttribute("data-tone", "normal"); });
+  await bouton.evaluate((el) => { el.classList.add("button-primary"); el.setAttribute("data-tone", "moyen"); });
   await repos(bouton).toMatchObject({ etat: "plein" });
-  expect(await bouton.evaluate((el) => el.style.getPropertyValue("--liquide-fond"))).toBe(rgb(PALETTE.light.tons.normal.fond));
+  expect(await bouton.evaluate((el) => el.style.getPropertyValue("--liquide-fond"))).toBe(rgb(PALETTE.light.tons.moyen.fond));
 });
 
 for (const mode of [{ reducedMotion: "reduce" }, { forcedColors: "active" }, {}] as const) {
@@ -281,12 +360,12 @@ for (const [largeur, mot] of [[375, false], [1099, false], [1100, true]] as cons
   });
 }
 
-test("« Aller à » se déforme à la souris et s'écrase à l'appui, sauf avec « réduire les animations »", async ({ page }) => {
+test("« Aller à » se déforme à la souris et se resserre à l'appui, sauf avec « réduire les animations »", async ({ page }) => {
   await ouvrir(page, "/fr/meteo");
   await deformer(page);
   await repos(allerA(page)).toMatchObject({ etat: "contour", contour: expect.stringMatching(/^path\(/) });
   await page.mouse.down();
-  await expect.poll(() => echelle(allerA(page))).toBeCloseTo(.96, 2);
+  await expect.poll(() => taille(allerA(page), .7)).toBeLessThan(.86);
   await page.mouse.move(1, 700);
   await page.mouse.up();
   await repos(allerA(page)).toMatchObject({ etat: null, contour: "" });

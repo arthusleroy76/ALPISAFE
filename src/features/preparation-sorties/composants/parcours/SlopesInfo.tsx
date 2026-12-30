@@ -25,7 +25,7 @@ export function SlopesStatus({ layer, notice, loading }: Shown & { loading: bool
 export function SlopesBrief({ layer, notice, onReload }: Shown & { onReload: () => void }) {
   return (
     <>
-      {notice === "incomplete" && <button type="button" className="button" onClick={onReload}>{t.reload}</button>}
+      {notice === "incomplete" && <button type="button" className="button" data-tone="moyen" onClick={onReload}>{t.reload}</button>}
       {(notice === null || notice === "incomplete") && <SlopesKey computed={layer === "computedSlopes"} />}
     </>
   );

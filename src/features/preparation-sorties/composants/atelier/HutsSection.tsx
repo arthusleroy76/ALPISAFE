@@ -26,7 +26,7 @@ export function KeptHutList({ huts, onRemove, classes }: ListProps) {
             </a>
           )}
           {onRemove && (
-            <button type="button" className={classes.remove} onClick={() => onRemove(hut)}>
+            <button type="button" className={classes.remove} data-tone="danger" onClick={() => onRemove(hut)}>
               Retirer<span className="sr-only"> {hut.name}</span>
             </button>
           )}

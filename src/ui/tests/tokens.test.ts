@@ -188,12 +188,12 @@ describe("directions visuelles", () => {
     expect(vars["--as-font-display"]).toContain("Barlow Condensed");
   });
 
-  it.each(themes)("%s : les trois tons de bouton se lisent, à plat, en voile et sous le halo", (_name, p) => {
+  it.each(themes)("%s : les trois tons de bouton se lisent, à plat et en voile", (_name, p) => {
     for (const { nom, avant, fond, mini } of toneCouples(p)) expect(contrastRatio(avant, fond), nom).toBeGreaterThanOrEqual(mini);
   });
 
   it.each(themes)("%s : un ton de bouton n'est jamais une teinte de l'échelle d'avalanche ; le vert est vert, le rouge est rouge", (_name, p) => {
-    for (const ton of ["danger", "valide", "normal"] as const) {
+    for (const ton of ["danger", "valide", "moyen"] as const) {
       for (const color of Object.values(p.tons[ton])) expect(p.dangers).not.toContain(color);
       for (const key of ["fond", "texte"] as const) {
         const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.tons[ton][key].slice(i, i + 2), 16));
@@ -203,9 +203,19 @@ describe("directions visuelles", () => {
     }
   });
 
+  it.each(themes)("%s : le rouge et l'orange des boutons ne se confondent pas", (_name, p) => {
+    // Part de vert face au rouge : un orange en a nettement plus qu'un rouge, même éclairci.
+    const vert = (color: string) => parseInt(color.slice(3, 5), 16) / parseInt(color.slice(1, 3), 16);
+    for (const key of ["fond", "texte"] as const) expect(vert(p.tons.moyen[key]) - vert(p.tons.danger[key]), key).toBeGreaterThan(.08);
+    for (const key of ["fond", "texte"] as const) {
+      const bleu = (color: string) => parseInt(color.slice(5, 7), 16) / parseInt(color.slice(1, 3), 16);
+      expect(vert(p.tons.moyen[key]) - bleu(p.tons.moyen[key]), key).toBeGreaterThan(.25);
+    }
+  });
+
   it("expose les tons de bouton en variables", () => {
-    for (const ton of ["danger", "valide", "normal"]) {
-      for (const key of ["fond", "encre", "texte", "halo"]) expect(themeCss(ACTIVE_DIRECTION)).toContain(`--as-ton-${ton}-${key}:`);
+    for (const ton of ["danger", "valide", "moyen"]) {
+      for (const key of ["fond", "encre", "texte"]) expect(themeCss(ACTIVE_DIRECTION)).toContain(`--as-ton-${ton}-${key}:`);
     }
   });
 });
