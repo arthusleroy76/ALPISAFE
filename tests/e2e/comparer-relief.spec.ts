@@ -17,16 +17,39 @@ async function download(page: Page, button: string) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+/**
+ * Les tuiles de relief lues par la page, comme le fait la comparaison. La carte lit les siennes dans un worker :
+ * elle en demande au même zoom pendant le cadrage de la trace, plus ou moins tôt selon la vitesse de la machine.
+ * À appeler avant d'ouvrir la page.
+ */
+async function watchPageReliefReads(page: Page) {
+  await page.addInitScript(() => {
+    const reads: string[] = [];
+    const original = window.fetch;
+    window.fetch = (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes("tiles.mapterhorn.com")) reads.push(new URL(url).pathname);
+      return original(input, init);
+    };
+    Object.assign(window, { reliefReads: reads });
+  });
+  return () => page.evaluate(() => (window as unknown as { reliefReads: string[] }).reliefReads);
+}
+
 // Le relief des parcours vaut 1500 m partout : aucun dénivelé, et 500 m d'écart au départ de la trace fictive.
-test("comparer un tracé avec le relief, choisir ses altitudes et y revenir", async ({ page, network }) => {
+test("comparer un tracé avec le relief, choisir ses altitudes et y revenir", async ({ page }) => {
+  const reliefReads = await watchPageReliefReads(page);
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.getByTestId("stat-ascent")).toContainText("600 m");
-  expect(network.requests.filter((r) => r.url.includes("tiles.mapterhorn.com/12/"))).toEqual([]);
+  await openFold(page, "Raideur et altitudes");
+  expect(await reliefReads()).toEqual([]);
 
   await compare(page);
   const panel = comparison(page);
   await expect(panel).toContainText(/Dénivelé positif : 600\sm dans ton fichier, 0\sm relu sur le relief\. Écart :\s−\s600\sm\s\(−\s100\s%\)\./);
+  // Les deux tuiles sous la trace, une seule fois chacune : une lecture avant le clic s'y ajouterait.
+  expect((await reliefReads()).sort()).toEqual(["/12/2116/1472.webp", "/12/2116/1473.webp"]);
   await expect(panel).toContainText(/Dénivelé négatif : 250\sm dans ton fichier, 0\sm relu/);
   await expect(panel).toContainText(/Plus grand écart d’altitude : 500\sm, au kilomètre 0,0\./);
   await expect(panel).toContainText(/Plus long intervalle sans point : 1\s001?\sm|Plus long intervalle sans point : 1,0\skm/);
