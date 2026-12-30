@@ -26,39 +26,10 @@ export const NO_RANGE: Range = { min: null, max: null };
 export const NO_FILTERS: RouteFilters = { activity: "", scale: "", gradeFrom: "", gradeTo: "", diffUp: NO_RANGE, elevationMax: NO_RANGE, lengthKm: NO_RANGE, showMissing: {} };
 const CRITERIA: Criterion[] = ["activity", "grade", "diffUp", "elevationMax", "length"];
 
-const LETTERS = ["F", "PD", "AD", "D", "TD", "ED", "EX", "ABO"];
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
-/** Ordre du wiki OpenStreetMap pour `piste:difficulty`, du plus facile au plus difficile. */
-const PISTE = ["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"];
-const PISTE_SCALE = "piste:difficulty (OpenStreetMap)";
-/** Une valeur hors de la liste n'a pas de rang : elle ne passe aucune borne et compte comme non cotée. */
-const ranked = (scale: string, value: string) => scale !== PISTE_SCALE || PISTE.includes(value);
 const collator = new Intl.Collator("fr", { numeric: true });
-
-/** « PD+ » → base « PD », signe 1 ; « T3- » → base « T3 », signe −1. */
-function splitGrade(grade: string): { base: string; sign: number } {
-  const text = grade.trim().replace(/[−–—]/g, "-");
-  const last = text.slice(-1);
-  if (last !== "+" && last !== "-") return { base: text, sign: 0 };
-  return { base: text.slice(0, -1), sign: last === "+" ? 1 : -1 };
-}
-
-/** Ordre d'une même échelle : lettres (F à ABO), chiffres romains, sinon numérique et alphabétique. Le signe − précède, + suit. */
-export function compareGrades(scale: string, a: string, b: string): number {
-  if (scale === PISTE_SCALE) return PISTE.indexOf(a) - PISTE.indexOf(b);
-  const left = splitGrade(a);
-  const right = splitGrade(b);
-  for (const table of [LETTERS, ROMAN]) {
-    const i = table.indexOf(left.base.toUpperCase());
-    const j = table.indexOf(right.base.toUpperCase());
-    if (i >= 0 && j >= 0) return i - j || left.sign - right.sign;
-  }
-  return collator.compare(left.base, right.base) || left.sign - right.sign;
-}
 
 /** Comment lire les degrés : leur ordre, et les valeurs qui ont une place. */
 export type GradeOrder = { compare: (scale: string, a: string, b: string) => number; ranked: (scale: string, value: string) => boolean };
-const DEFAULT_ORDER: GradeOrder = { compare: compareGrades, ranked };
 
 export type FilterOptions = {
   activities: string[];
@@ -77,7 +48,7 @@ const spread = (values: Array<number | null>): { min: number; max: number } | nu
 };
 
 /** Ce que les résultats contiennent, et rien d'autre : les choix des filtres en viennent. */
-export function filterOptions(routes: RouteSummary[], order: GradeOrder = DEFAULT_ORDER): FilterOptions {
+export function filterOptions(routes: RouteSummary[], order: GradeOrder): FilterOptions {
   const scales = new Map<string, Set<string>>();
   for (const { grades } of routes) for (const g of grades) if (order.ranked(g.scale, g.value)) scales.set(g.scale, (scales.get(g.scale) ?? new Set()).add(g.value));
   return {
@@ -130,7 +101,7 @@ export type Filtered<T extends RouteSummary> = {
   missing: Partial<Record<Criterion, number>>;
 };
 
-export function applyFilters<T extends RouteSummary>(routes: T[], f: RouteFilters, order: GradeOrder = DEFAULT_ORDER): Filtered<T> {
+export function applyFilters<T extends RouteSummary>(routes: T[], f: RouteFilters, order: GradeOrder): Filtered<T> {
   const active = activeCriteria(f);
   const passes = (route: T, skip?: Criterion) =>
     active.every((c) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GRADE_FIELDS, type RouteSummary } from "@/features/itineraires/logique/c2c";
-import { applyFilters, compareGrades, filterOptions, NO_FILTERS, type RouteFilters } from "@/features/itineraires/logique/filters";
+import { applyFilters, filterOptions, NO_FILTERS, type RouteFilters } from "@/features/itineraires/logique/filters";
 import { GRADE_ORDER, SCALES } from "@/features/itineraires/logique/scale-order";
 
 const GLOBAL = "cotation globale";
@@ -14,7 +14,7 @@ const shown = (routes: RouteSummary[], over: Partial<RouteFilters>) => applyFilt
 const ids = (list: RouteSummary[]) => list.map((r) => r.id);
 const sorted = (scale: string, values: string[]) => [...values].sort((a, b) => GRADE_ORDER.compare(scale, a, b));
 
-describe("ordre des degrés dans Préparer", () => {
+describe("ordre des degrés", () => {
   it("range ED4 au-dessus de PD et de TD", () => {
     const routes = [route(1, GLOBAL, "PD"), route(2, GLOBAL, "ED4"), route(3, GLOBAL, "TD"), route(4, GLOBAL, "F")];
     expect(ids(shown(routes, { scale: GLOBAL, gradeTo: "PD" }).shown)).toEqual([1, 4]);
@@ -47,10 +47,5 @@ describe("ordre des degrés dans Préparer", () => {
   it("sépare les indications qui ne sont pas une difficulté", () => {
     const others = Object.keys(SCALES).filter((scale) => SCALES[scale].group === "other").sort();
     expect(others).toEqual(["engagement", "exposition, randonnée et VTT", "exposition, rocher", "exposition, ski", "risques objectifs", "équipement en place"]);
-  });
-  it("laisse l'ordre par défaut comme avant", () => {
-    expect(compareGrades(GLOBAL, "ED4", "F")).toBeLessThan(0);
-    const routes = [route(1, GLOBAL, "ED4"), route(2, GLOBAL, "TD")];
-    expect(ids(applyFilters(routes, { ...NO_FILTERS, scale: GLOBAL, gradeTo: "PD" }).shown)).toEqual([1]);
   });
 });
