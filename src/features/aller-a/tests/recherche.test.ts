@@ -48,6 +48,8 @@ describe("recherche « Aller à »", () => {
   it("comprend les mots du pratiquant", () => {
     expect(first("BERA")).toBe("/fr/meteo/avalanche");
     expect(hrefs("neige")).toContain("/fr/meteo");
+    expect(first("hauteur de neige")).toBe("/fr/meteo");
+    expect(first("enneigement")).toBe("/fr/meteo");
     expect(hrefs("gpx")).toContain("/fr/outils/gpx");
     expect(hrefs("profil")).toContain("/fr/outils/gpx");
     expect(hrefs("profil")).toContain("/fr/preparer");
