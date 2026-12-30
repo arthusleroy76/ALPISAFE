@@ -1,4 +1,4 @@
-/** Textes du suivi d’une sortie : à part de `fr-compte.ts`, pour que « Mes sorties » ne charge pas ceux du compte. */
+/** Textes du suivi d’une sortie : à part de `fr-compte.ts`, pour que « Mes préparations » ne charge pas ceux du compte. */
 export const frAlertes = {
   regionLabel: "Sorties suivies : ce qui a changé depuis ta dernière visite",
   bannerCount: (count: number) => (count === 1 ? "1 sortie suivie a changé" : `${count} sorties suivies ont changé`),

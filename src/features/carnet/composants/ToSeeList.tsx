@@ -16,7 +16,7 @@ export default function ToSeeList({ outing }: { outing: SavedOuting }) {
     <div className="carnet-todo">
       {steps.length > 0 && (
         <>
-          <h4 id="carnet-todo-title">{t.title}</h4>
+          <h3 id="carnet-todo-title">{t.title}</h3>
           <ul aria-labelledby="carnet-todo-title">
             {steps.map((step) => (
               <li key={step.id}>

@@ -102,14 +102,14 @@ const addNotes = (page: Page, id: string, observedOn: string) =>
 
 test("sans réseau, une préparation sans trace se relit à son adresse, avec la date de chaque donnée", async ({ page, context }) => {
   const id = await chooseMassif(page);
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
   await page.getByLabel("Ce que je surveille").fill("Le vent au col");
   await expect(saved(page)).toBeVisible();
   await addNotes(page, id, day(-3));
   await page.goto(`/fr/preparer/relire?sortie=${id}`);
-  await page.getByRole("checkbox", { name: "Repli : j’ai vérifié" }).check();
+  await page.getByRole("checkbox", { name: "Repli : je valide" }).check();
   await expect(saved(page)).toBeVisible();
   await waitForServiceWorker(page);
 
@@ -128,7 +128,7 @@ test("sans réseau, une préparation sans trace se relit à son adresse, avec la
     await expect(notes).toContainText("Neige dure sous le col fictif");
     await expect(notes).toContainText(/Observé il y a 3 jours \(.+\) · Source : carnet fictif/);
     await expect(sheet.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText("Aucun bulletin d’avalanche lu.");
-    await expect(filled).toContainText(/Vérifié par toi le .+ à \d+\sh\s\d\d\./);
+    await expect(filled).toContainText(/Validée par toi le .+ à \d+\sh\s\d\d\./);
     const copy = sheet.getByRole("region", { name: "Prévision gardée" });
     await expect(copy).toContainText(/Copie de la prévision lue le .+ à/);
     await expect(copy).toContainText("Heure du calcul");
@@ -189,7 +189,7 @@ test("sans réseau, l'extrait du bulletin se relit sur la feuille et s'imprime",
 
 test("sans réseau, le lieu changé depuis la lecture retire l'ancienne prévision", async ({ page, context }) => {
   await chooseMassif(page);
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
   await step(page, "Lieu et date").click();
@@ -229,7 +229,7 @@ test("sans réseau, un identifiant inconnu mène à la liste et le dit", async (
 test("réseau coupé au milieu du parcours : la barre ne finit pas sur une erreur", async ({ page, context }) => {
   const id = await chooseMassif(page);
   await waitForServiceWorker(page);
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(title(page)).toHaveText("Quelle météo surveiller ?");
   await context.setOffline(true);
   try {

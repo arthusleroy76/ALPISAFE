@@ -25,7 +25,7 @@ async function savedOuting(page: Page, date = "") {
     await page.getByRole("radio", { name: "Une date" }).check();
     await page.getByLabel("Jour de la sortie").fill(date);
   }
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel("Ce que je surveille").fill("Le vent au col");
   await expect(page.getByText(/Gardée sur cet appareil à/).filter({ visible: true })).toBeVisible();
   return new URL(page.url()).searchParams.get("sortie")!;

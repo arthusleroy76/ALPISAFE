@@ -134,7 +134,7 @@ test("au clavier, et retour sur la page sans message de panne périmé", async (
   await expect(button(page)).toHaveAttribute("aria-pressed", "true");
   await expect(notice(page)).toContainText("n’ont pas chargé");
 
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(page).toHaveURL(/\/preparer\/meteo/);
   network.down.delete("slopes");
   const before = igns(network).length;

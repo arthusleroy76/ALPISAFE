@@ -1,4 +1,4 @@
-/** L'état de chaque étape : ouverte, renseignée ou vérifiée par la personne sont trois choses différentes. Aucun pourcentage. */
+/** L'état de chaque étape : ouverte, renseignée ou validée par la personne sont trois choses différentes. Aucun pourcentage. */
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { daysKey } from "@/features/preparation-sorties/logique/sortie/details";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
@@ -17,7 +17,8 @@ export function momentText(at: number): string {
   const date = new Date(at);
   return `le ${dayMonth.format(date).replace(/^1 /, "1er ")} à ${date.getHours()}\u00a0h\u00a0${two(date.getMinutes())}`;
 }
-export const checkedText = (at: number) => `Vérifié par toi ${momentText(at)}.`;
+/** La coche dit « tu l’as validée », rien sur la montagne. */
+export const checkedText = (at: number) => `Validée par toi ${momentText(at)}.`;
 
 /** « le samedi 2 janvier » ou « du … au … » ; vide sans date ni période. */
 export function whenText(when: string): string {
@@ -118,7 +119,7 @@ function stateOf(outing: SavedOuting, step: PrepStepId): StepState {
     const at = prep.checked[step];
     if (at === undefined || prep.checkedFor[step] !== checkMark(outing, step)) return as("renseignee");
     const date = new Date(at);
-    return { state: "verifiee", word: `Vérifié par toi le ${two(date.getDate())}/${two(date.getMonth() + 1)}`, detail: checkedText(at), reasons };
+    return { state: "verifiee", word: `Validée le ${two(date.getDate())}/${two(date.getMonth() + 1)}`, detail: checkedText(at), reasons };
   }
   if (full) return as("ouverte");
   // « Relire » ne se remplit pas : rien n'annonce une fin.

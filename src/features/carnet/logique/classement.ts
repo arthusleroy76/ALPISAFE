@@ -1,6 +1,7 @@
 /** Range les sorties du carnet d'après leur état et leurs dates. Une date passée ne rend jamais une sortie faite. */
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { isDay } from "@/features/preparation-sorties/logique/parcours/prep";
+import { modifiedAt } from "@/features/preparation-sorties/logique/sortie/record";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 
 const DAY_MS = 86_400_000;
@@ -39,6 +40,9 @@ export function arrange(outings: SavedOuting[], today: string): Carnet {
   carnet.next = carnet.upcoming.shift() ?? null;
   return carnet;
 }
+
+/** La liste de « Mes préparations » : la dernière modification en tête. */
+export const byModified = (outings: SavedOuting[]) => [...outings].sort((a, b) => modifiedAt(b).localeCompare(modifiedAt(a)));
 
 export type Countdown = { kind: "aujourdhui" | "demain" | "encours" } | { kind: "dans"; days: number };
 

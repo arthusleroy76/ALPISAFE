@@ -28,7 +28,7 @@ test("la météo lue tient à 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/fr/preparer");
   await page.getByRole("button", { name: "Écrins", exact: true }).click();
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByRole("heading", { name: /Soir/ })).toBeVisible();
   await page.getByText("Heure par heure", { exact: true }).first().click();
@@ -124,7 +124,7 @@ test("à 375 px, la source, la limite et une première valeur tiennent dans l'é
   await page.getByRole("radio", { name: "Une date" }).check();
   const tomorrow = new Date(Date.now() + 86_400_000);
   await page.getByLabel("Jour de la sortie").fill(`${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`);
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
   await expect(page.getByRole("figure")).toBeVisible();

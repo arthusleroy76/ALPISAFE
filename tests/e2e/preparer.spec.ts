@@ -11,7 +11,7 @@ const day = (offset: number) => {
 const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la préparation" });
 const step = (page: Page, name: string) => bar(page).getByRole("link", { name: new RegExp(`^${name}`) });
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const next = (page: Page) => page.getByRole("button", { name: "Enregistrer et continuer" });
+const next = (page: Page) => page.getByRole("button", { name: /^(Valider et continuer|Continuer)$/ });
 const saved = (page: Page) => page.getByText(/Gardée sur cet appareil à/).filter({ visible: true });
 
 async function chooseMassif(page: Page, name = "Vanoise") {
@@ -150,7 +150,7 @@ test("rien trouvé : la page dit que la recherche couvre les Alpes, les Pyréné
   await expect(page.getByText("La recherche couvre les Alpes, les Pyrénées et la Corse. Ailleurs, touche la carte ou importe un GPX.")).toBeVisible();
 });
 
-test("sans lieu, « Enregistrer et continuer » renvoie à la recherche ; les autres pages restent ouvertes", async ({ page }) => {
+test("sans lieu, « Continuer » renvoie à la recherche ; les autres pages restent ouvertes", async ({ page }) => {
   await page.goto("/fr/preparer");
   await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
   await next(page).click();
@@ -194,10 +194,10 @@ test("une sortie enregistrée avant le parcours s'ouvre toujours, se coche et se
   await page.goto("/fr/preparer/relire?sortie=ancienne");
   await expect(page.getByLabel("Nom de la sortie")).toHaveValue("Boucle fictive");
   await expect(page.getByRole("region", { name: "Renseigné" })).toContainText("Redescendre par le même chemin");
-  const check = page.getByRole("checkbox", { name: "Repli : j’ai vérifié" });
+  const check = page.getByRole("checkbox", { name: "Repli : je valide" });
   await check.check();
-  await expect(page.getByText(/^Vérifié par toi le .+ à/)).toBeVisible();
-  await expect(step(page, "Repli")).toContainText("Vérifié par toi");
+  await expect(page.getByText(/^Validée par toi le .+ à/)).toBeVisible();
+  await expect(step(page, "Repli")).toContainText("Validée le");
   await page.getByRole("button", { name: "Supprimer cette préparation" }).click();
   await page.getByRole("button", { name: "Oui, supprimer" }).click();
   await expect(page).toHaveURL(/\/fr\/preparer$/);
@@ -309,7 +309,7 @@ for (const width of [1200, 1280]) {
     // Le mot le plus long, posé sur les six étapes.
     const overflow = await bar(page).locator(".prep-trail a").evaluateAll((links) => links.map((link) => {
       const word = link.querySelector(".prep-word") ?? link.appendChild(Object.assign(document.createElement("span"), { className: "prep-word" }));
-      word.textContent = "Vérifié par toi le 23/12";
+      word.textContent = "Validée le 23/12";
       return word.getBoundingClientRect().width - link.getBoundingClientRect().width;
     }));
     expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
@@ -816,7 +816,7 @@ test("fiche : le bulletin lu et les retours se retrouvent sur Relire après rech
   await expect(page.getByRole("region", { name: "Renseigné" })).not.toContainText("Plaques sous le col fictif");
   await expect(page.getByRole("region", { name: "Pas évalué" })).toContainText("Lis le bulletin d’avalanche en entier.");
   // Lire un bulletin ne coche rien.
-  await expect(page.getByRole("checkbox", { name: "Conditions : j’ai vérifié" })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Conditions : je valide" })).not.toBeChecked();
 
   await expect(page.getByText("Tes notes personnelles sont imprimées aussi.")).toBeVisible();
   await expect(page.getByText(/^Fiche imprimée le/)).toBeHidden();
@@ -1098,7 +1098,7 @@ test("sortie faite : Relire se lit au passé ; en préparation, rien ne change",
   await expect(bar(page)).not.toContainText(/À compléter|À revoir/);
   await expect(page.getByRole("link", { name: /^Reprendre/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Donner le programme" })).toHaveCount(0);
-  const mine = page.getByRole("link", { name: "Voir mes sorties" });
+  const mine = page.getByRole("link", { name: "Voir mes préparations" });
   await expect(mine).toHaveCount(1);
   await expect(mine).toHaveClass("button button-primary");
   await expect(mine).toHaveAttribute("href", "/fr/sorties");

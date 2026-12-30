@@ -153,7 +153,7 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
 
   if (prep.place) note("lieu", "lieu", "Lieu", `${[prep.place.name, prep.place.where].filter(Boolean).join(", ")} · Source : ${SOURCES[prep.place.source]}`);
   if (when) note("lieu", "date", "Date", dateTitle(when));
-  // Le jour fait se corrige dans « Mes sorties » : aucun lien vers l'étape Lieu.
+  // Le jour fait se corrige dans « Mes préparations » : aucun lien vers l'étape Lieu.
   else if (done && outing.done) review.filled.push(line("lieu", "date", "Date", dateTitle(outing.done.on)));
   if (prep.weather.note.trim()) note("meteo", "surveiller", "Ce que je surveille", prep.weather.note);
   for (const item of [...terrainTimeline(prep.terrain), ...prep.terrain.filter((entry) => entry.kind === "perso")]) {

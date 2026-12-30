@@ -11,7 +11,7 @@ const downloaded = async (page: Page, click: () => Promise<void>) => {
 };
 const unfolded = (path: string) => readFileSync(path, "utf8").replace(/\r\n /g, "");
 
-test("donner une préparation puis la reprendre : ni prénom ni note, rangée dans « Un jour »", async ({ page }) => {
+test("donner une préparation puis la reprendre : ni prénom ni note, rangée sans date", async ({ page }) => {
   const full = outing({ id: "a", title: "Sortie fictive", date: day(5) });
   await seed(page, [{ ...full, details: { ...full.details, participants: ["Prénom fictif"] }, prep: { ...full.prep, access: "Car jusqu’au pont" } }]);
   await more(page, "Sortie fictive").click();
@@ -21,7 +21,7 @@ test("donner une préparation puis la reprendre : ni prénom ni note, rangée da
   await clearOutings(page);
   await page.reload();
   await page.getByLabel("Reprendre une copie").setInputFiles({ name: file.name, mimeType: "application/json", buffer: readFileSync(file.path) });
-  await expect(page.getByRole("region", { name: "Un jour" })).toContainText("Sortie fictive");
+  await expect(page.locator(".carnet-row")).toContainText("Sortie fictive");
   await expect(page.getByRole("main").getByText("AlpiSafe ne l’a pas vérifiée")).toBeVisible();
   const [kept] = await stored(page);
   expect(kept).toMatchObject({ details: { date: "", participants: [] }, prep: { access: "Car jusqu’au pont" } });
