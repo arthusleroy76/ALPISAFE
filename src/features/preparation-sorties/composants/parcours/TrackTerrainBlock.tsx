@@ -224,7 +224,7 @@ export default function TrackTerrainBlock({ braAvailable }: { braAvailable: bool
       ) : (
         <>
           <p>{t.noTrack}</p>
-          <p><Link href={prepHref("lieu", outing.id)}>{t.addTrack}</Link></p>
+          <p><Link className="link-action" href={prepHref("lieu", outing.id)}>{t.addTrack}</Link></p>
         </>
       )}
     </section>

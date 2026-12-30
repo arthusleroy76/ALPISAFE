@@ -20,7 +20,7 @@ export default function ToSeeList({ outing }: { outing: SavedOuting }) {
           <ul aria-labelledby="carnet-todo-title">
             {steps.map((step) => (
               <li key={step.id}>
-                <Link href={prepHref(step.id, outing.id)} prefetch={false}>
+                <Link className="link-action link-row" href={prepHref(step.id, outing.id)} prefetch={false}>
                   <strong>{step.label}</strong> <span>{[step.word, step.detail].filter(Boolean).join(" · ")}</span>
                 </Link>
               </li>

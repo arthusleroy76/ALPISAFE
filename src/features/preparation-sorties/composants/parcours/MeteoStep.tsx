@@ -118,7 +118,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
             {readButton(read ? t.reread : t.read, true)}
             {range.status !== "in" && changeDate}
           </div>
-          <p className="hint">{fr.weather.sent}</p>
+          <p className="hint">{fr.weather.sentShort}</p>
           {trace.sent && readable && <p className="hint">{trace.sent}</p>}
         </div>
       ) : (
