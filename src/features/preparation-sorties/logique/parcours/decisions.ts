@@ -50,6 +50,14 @@ function withAll<T extends Held>(outing: T, decisions: Decisions): T {
   return { ...outing, prep };
 }
 
+/** La même trace sous une autre empreinte (autres altitudes, mêmes points) : ses décisions la suivent. */
+export function moveDecisions<T extends Held>(outing: T, from: string, to: string): T {
+  const entries = Object.entries(decisionsOf(outing));
+  if (!entries.some(([, decision]) => decision.track === from)) return outing;
+  return withAll(outing, Object.fromEntries(entries.map(([id, decision]) =>
+    decision.track === from ? [decisionId(to, decision.index), { ...decision, track: to }] : [id, decision])));
+}
+
 /** `spot` à `null` : la décision existe déjà. Rend la même sortie quand rien ne peut être écrit. */
 export function withDecision<T extends Held>(outing: T, id: string, spot: Spot | null, patch: Partial<Decision>): T {
   const all = decisionsOf(outing);

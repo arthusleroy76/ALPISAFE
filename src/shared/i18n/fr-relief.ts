@@ -24,7 +24,7 @@ export const frRelief = {
   notRoute: "Deux chiffres proches ne disent pas que la trace suit le bon itinéraire.",
   absent: "Ton fichier n’a pas d’altitude : rien à comparer.",
   zeros: "Ton fichier ne donne que des altitudes à zéro : aucun écart n’est calculé.",
-  partial: (missing: number, points: number) => `Les deux dénivelés portent sur les ${whole.format(points - missing)} points sur ${whole.format(points)} qui ont une altitude dans ton fichier. Les chiffres en haut de l’onglet peuvent différer.`,
+  partial: (missing: number, points: number) => `Les deux dénivelés portent sur les ${whole.format(points - missing)} points sur ${whole.format(points)} qui ont une altitude dans ton fichier. Les dénivelés affichés pour ta trace peuvent différer.`,
   offline: "Tu es hors ligne ou le relief ne répond pas : rien n’est comparé, et les altitudes ne changent pas.",
   unread: (missing: number, points: number) => `Relief non lu pour ${whole.format(missing)} points sur ${whole.format(points)} : rien n’est comparé, et les altitudes ne changent pas.`,
   tooWide: "Tracé trop étendu pour lire le relief en une fois : rien n’est comparé.",
@@ -34,7 +34,7 @@ export const frRelief = {
   choice: "Altitudes utilisées par la sortie",
   fromFile: "Celles du fichier",
   fromRelief: "Celles du relief",
-  used: (relief: boolean) => `Le profil, la raideur du chemin, l’horaire, la météo et l’export GPX utilisent les altitudes ${relief ? "du relief" : "du fichier"}. Les repères venus du fichier gardent leur altitude d’origine dans le GPX exporté, et ton fichier reste intact dans la sortie. Le choix part avec la sortie quand tu l’enregistres.`,
+  used: (relief: boolean) => `Le profil, la raideur du chemin, l’horaire, la météo et l’export GPX utilisent les altitudes ${relief ? "du relief" : "du fichier"}. Les repères venus du fichier gardent leur altitude d’origine dans le GPX exporté, et ton fichier reste intact dans la sortie. Le choix est enregistré avec la sortie. Après un changement, relis ce que tu avais lu avec les autres altitudes.`,
   accountTooBig: "Cette sortie approche ou dépasse la taille qu’accepte le compte (2 Mo) : elle se gardera sur cet appareil, mais le compte peut la refuser.",
   tooHeavy: "Avec les altitudes du relief, le tracé dépasse la taille permise (10 Mo) : les altitudes ne changent pas.",
 };
