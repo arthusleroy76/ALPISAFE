@@ -26,6 +26,8 @@ export default function TrackCompare({ gpx }: { gpx: ParsedGpx }) {
   const comparable = providers.terrain.enabled && (gpx.altitudes === "relief" || !fromRelief(gpx, stats));
   const code = reliefBlock.use(comparable && open);
   if (!comparable || !outing) return null;
+  // Lu dans le fichier d'origine : le nom du bouton ne change pas avec le choix.
+  const noFileAltitude = gpx.segments.every((segment) => segment.points.every((point) => (point.fileEle === undefined ? point.ele : point.fileEle) === null));
   const apply = (next: string) => {
     update((now) => (now.id === outing.id ? withAltitudes(now, text, next) : now));
     // Un geste explicite : enregistré tout de suite, sans attendre le délai de saisie.
@@ -34,10 +36,10 @@ export default function TrackCompare({ gpx }: { gpx: ParsedGpx }) {
   return (
     <div className="stack prep-figures">
       <div>
-        <button type="button" className="button button-quiet button-petit" data-tone="moyen" aria-expanded={open} onClick={() => setComparing(open ? "" : trace)}>{frExplorateur.compareRelief}</button>
+        <button type="button" className="button button-quiet button-petit" data-tone="moyen" aria-expanded={open} onClick={() => setComparing(open ? "" : trace)}>{noFileAltitude ? frExplorateur.readRelief : frExplorateur.compareRelief}</button>
       </div>
       {open && code.status}
-      {open && code.module && <code.module.ReliefCompare gpx={gpx} stats={stats} text={text} variantText={outing.variant?.text} onApply={apply} />}
+      {open && code.module && <code.module.ReliefCompare inPrep gpx={gpx} stats={stats} text={text} variantText={outing.variant?.text} onApply={apply} />}
     </div>
   );
 }

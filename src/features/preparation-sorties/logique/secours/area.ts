@@ -11,15 +11,6 @@ const areaPlace = ({ prep, main }: SavedOuting) => `${placeKey(prep?.place ?? nu
 /** À augmenter quand le calcul des zones change : elles sont alors calculées de nouveau. */
 export const areaKey = (outing: SavedOuting) => `2|${areaPlace(outing)}`;
 
-/** Les zones ne dépendent que des positions : elles suivent la trace quand seules ses altitudes changent. */
-export function moveArea(before: SavedOuting, after: SavedOuting): SavedOuting {
-  const rescue = after.prep?.rescue;
-  const current = rescue?.area?.key === areaKey(before);
-  // Une clé d'un ancien calcul garde sa forme : les zones seront calculées de nouveau.
-  if (!rescue?.area || (!current && rescue.area.key !== areaPlace(before))) return after;
-  return { ...after, prep: { ...after.prep!, rescue: { ...rescue, area: { ...rescue.area, key: current ? areaKey(after) : areaPlace(after) } } } };
-}
-
 /** Les zones gardées pour ce lieu et cette trace. Celles d'un ancien calcul valent tant qu'aucun nouveau n'a réussi. */
 export function zonesKept(outing: SavedOuting): string[] {
   const area = outing.prep?.rescue?.area;

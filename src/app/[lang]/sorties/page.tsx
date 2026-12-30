@@ -15,7 +15,8 @@ export default function SortiesPage() {
   return (
     <>
       <Carnet />
-      <SiteFooter />
+      {/* Sans préchargement : le pied de page ferait télécharger tout « Préparer » au carnet. */}
+      <SiteFooter prefetch={false} />
     </>
   );
 }

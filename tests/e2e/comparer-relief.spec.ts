@@ -55,8 +55,10 @@ test("comparer un tracé avec le relief, choisir ses altitudes et y revenir", as
   await expect(panel).toContainText(/Plus long intervalle sans point : 1\s001?\sm|Plus long intervalle sans point : 1,0\skm/);
   await expect(panel).toContainText("Aucune règle publiée ne dit à partir de quel écart un tracé est faux.");
   await expect(panel).toContainText("Deux chiffres proches ne disent pas que la trace suit le bon itinéraire.");
+  await expect(panel).toContainText("Le choix part avec la sortie quand tu l’enregistres.");
+  await expect(panel).not.toContainText("l’étape Repli");
 
-  await choice(page, "Celles du relief").check();
+  await choice(page, "Altitudes du relief").check();
   await expect(page.getByTestId("stat-ascent")).toContainText("+ 0 m");
   await expect(page.getByTestId("stat-high")).toContainText("1 500 m");
   await expect(page.getByTestId("stat-high")).toBeVisible();
@@ -64,7 +66,7 @@ test("comparer un tracé avec le relief, choisir ses altitudes et y revenir", as
   // La comparaison reste ouverte et compare toujours le fichier d'origine.
   await expect(panel).toContainText(/Dénivelé positif : 600\sm dans ton fichier/);
 
-  await choice(page, "Celles du fichier").check();
+  await choice(page, "Altitudes du fichier").check();
   await expect(page.getByTestId("stat-ascent")).toContainText("600 m");
   await expect(page.getByText("altitudes du fichier", { exact: true })).toBeVisible();
 });
@@ -73,7 +75,7 @@ test("le choix part avec la sortie enregistrée et dans l'export GPX", async ({ 
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await compare(page);
-  await choice(page, "Celles du relief").check();
+  await choice(page, "Altitudes du relief").check();
   await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
@@ -90,7 +92,7 @@ test("le choix part avec la sortie enregistrée et dans l'export GPX", async ({ 
   await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(page.getByTestId("stat-ascent")).toContainText("+ 0 m");
   await compare(page);
-  await choice(page, "Celles du fichier").check();
+  await choice(page, "Altitudes du fichier").check();
   await expect(page.getByTestId("stat-ascent")).toContainText("600 m");
 });
 
@@ -114,11 +116,11 @@ test("un fichier sans altitude le dit, sans écart inventé", async ({ page }) =
   await openMap(page);
   await importTrack(page, "sans-altitude-fictif.gpx");
   await compare(page);
-  await expect(comparison(page)).toContainText("Ton fichier n’a pas d’altitude : rien à comparer.");
+  await expect(comparison(page)).toContainText("Ta trace n’a pas d’altitude : rien à comparer.");
   await expect(comparison(page)).not.toContainText("Écart :");
-  await choice(page, "Celles du relief").check();
+  await choice(page, "Altitudes du relief").check();
   await expect(page.getByTestId("stat-high")).toContainText("1 500 m");
-  await choice(page, "Celles du fichier").check();
+  await choice(page, "Altitudes du fichier").check();
   await expect(page.getByTestId("stat-high")).toContainText("Inconnu");
 });
 
@@ -126,13 +128,13 @@ test("sur un fichier sans altitude, le clavier reste sur le choix", async ({ pag
   await openMap(page);
   await importTrack(page, "sans-altitude-fictif.gpx");
   await compare(page);
-  await choice(page, "Celles du relief").focus();
+  await choice(page, "Altitudes du relief").focus();
   await page.keyboard.press("Space");
   await expect(page.getByTestId("stat-high")).toContainText("1 500 m");
-  await expect(choice(page, "Celles du relief")).toBeFocused();
+  await expect(choice(page, "Altitudes du relief")).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByTestId("stat-high")).toContainText("Inconnu");
-  await expect(choice(page, "Celles du fichier")).toBeFocused();
+  await expect(choice(page, "Altitudes du fichier")).toBeFocused();
 });
 
 test("une trace en plusieurs segments dit que les coupures ne sont pas comptées", async ({ page }) => {

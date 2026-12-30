@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { recall } from "@/features/carnet/logique/rappel";
-import { confirmStep, newDraft, withContent, withTrack } from "@/features/preparation-sorties/logique/parcours/draft";
+import { checkStep, newDraft, withContent, withTrack } from "@/features/preparation-sorties/logique/parcours/draft";
 import { withAltitudes } from "@/features/preparation-sorties/logique/parcours/altitudes";
 import { decisionId, readDecisions, withDecision } from "@/features/preparation-sorties/logique/parcours/decisions";
 import { trackStamp, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { prepStates } from "@/features/preparation-sorties/logique/parcours/states";
 import { areaKey, zonesKept } from "@/features/preparation-sorties/logique/secours/area";
+import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
 import { parseGpx } from "@/shared/gpx/parse";
 import { withReliefBlock } from "@/shared/gpx/relief-block";
 
@@ -56,7 +57,8 @@ describe("changer les altitudes de la trace", () => {
   });
 
   it("demande de relire le repli, et ne le demande plus au retour aux altitudes du fichier", () => {
-    const before = confirmStep(prepared(), "repli");
+    const before = checkStep(prepared(), "repli", Date.parse("2026-12-30T09:00:00Z"));
+    expect(before.prep?.checked.repli).toBeDefined();
     const after = withAltitudes(before, file, relief);
     const state = prepStates(after).repli;
     expect(state.state).toBe("a-revoir");
@@ -89,5 +91,95 @@ describe("changer les altitudes de la trace", () => {
     expect(withAltitudes(none, file, relief)).toBe(none);
     const same = prepared();
     expect(withAltitudes(same, file, file)).toBe(same);
+  });
+});
+
+const watches = (outing: { prep: { decisions?: unknown } | null }) =>
+  Object.entries(readDecisions(outing.prep?.decisions)).map(([key, decision]) => `${key === decisionId(fileStamp, 1) ? "fichier" : key === decisionId(reliefStamp, 1) ? "relief" : key} ${decision.watch}`).sort();
+
+const joined = () => withTrack(newDraft(place, new Date("2026-12-30T08:00:00Z"), "s1"), main, place);
+const onRelief = { ...main, text: relief };
+
+describe("deux décisions au même point, une sous chaque empreinte", () => {
+  /** L'ancienne carte ne reporte rien : la première décision reste sans point, une autre est saisie au même endroit. */
+  const both = () => {
+    const first = withDecision(joined(), decisionId(fileStamp, 1), spot(fileStamp), { watch: "ancienne" });
+    return withDecision({ ...first, main: onRelief }, decisionId(reliefStamp, 1), spot(reliefStamp), { watch: "affichée" });
+  };
+
+  it("échange les empreintes : la décision affichée le reste, l'autre reste sans point", () => {
+    const back = withAltitudes(both(), relief, file);
+    expect(watches(back)).toEqual(["fichier affichée", "relief ancienne"]);
+    const decisions = readDecisions(back.prep?.decisions);
+    expect(decisions[decisionId(fileStamp, 1)].track).toBe(fileStamp);
+    expect(decisions[decisionId(reliefStamp, 1)].track).toBe(reliefStamp);
+  });
+
+  it("de même dans l'autre ordre de saisie", () => {
+    const first = withDecision({ ...joined(), main: onRelief }, decisionId(reliefStamp, 1), spot(reliefStamp), { watch: "ancienne" });
+    const second = withDecision({ ...first, main }, decisionId(fileStamp, 1), spot(fileStamp), { watch: "affichée" });
+    expect(watches(withAltitudes(second, file, relief))).toEqual(["fichier ancienne", "relief affichée"]);
+  });
+
+  it("sans collision, une décision déjà rangée sous la nouvelle empreinte y reste", () => {
+    const first = withDecision(joined(), decisionId(reliefStamp, 1), spot(reliefStamp), { watch: "déjà là" });
+    const after = withAltitudes(withDecision(first, decisionId(fileStamp, 2), { ...spot(fileStamp), index: 2 }, { watch: "autre point" }), file, relief);
+    expect(watches(after)).toEqual(["relief déjà là", `${decisionId(reliefStamp, 2)} autre point`].sort());
+  });
+
+  it("échange aussi les heures du compte rendu", () => {
+    const times = { [decisionId(fileStamp, 1)]: { clock: "09:00" }, [decisionId(reliefStamp, 1)]: { clock: "08:00" } };
+    const after = withAltitudes({ ...joined(), done: { on: "2027-01-16", note: "", report: { times } } as never }, file, relief);
+    expect(after.done!.report!.times).toEqual({ [decisionId(reliefStamp, 1)]: { clock: "09:00" }, [decisionId(fileStamp, 1)]: { clock: "08:00" } });
+  });
+});
+
+describe("fusion de deux fenêtres quand l'une change d'altitudes", () => {
+  const at = "2026-12-30T10:00:00Z";
+  const added = (outing: ReturnType<typeof joined>) => ({
+    ...outing, checkpoints: [{ id: "p1", index: 1, name: "Col fictif", origin: "ajout" as const }],
+    dayStarts: ["07:00"], variant: { fileName: "v.gpx", text: file, demo: false },
+  });
+  const kept = (merged: ReturnType<typeof joined>) => {
+    expect(merged.main?.text).toBe(relief);
+    expect(merged.checkpoints).toHaveLength(1);
+    expect(merged.dayStarts).toEqual(["07:00"]);
+    expect(merged.variant).not.toBeNull();
+  };
+
+  it("garde les points, départs et variante ajoutés par l'autre, dans les deux ordres", () => {
+    const start = joined();
+    const switched = withAltitudes(start, file, relief);
+    kept(mergeOutings(start, switched, added(start), at));
+    kept(mergeOutings(start, added(start), switched, at));
+  });
+
+  it("range les décisions des deux côtés sous l'empreinte gardée, dans les deux ordres", () => {
+    const start = withDecision(joined(), decisionId(fileStamp, 1), spot(fileStamp), { watch: "v1" });
+    const switched = withAltitudes(start, file, relief);
+    const edited = withDecision(start, decisionId(fileStamp, 1), null, { watch: "v2" });
+    expect(watches(mergeOutings(start, switched, edited, at))).toEqual(["relief v2"]);
+    expect(watches(mergeOutings(start, edited, switched, at))).toEqual(["relief v2"]);
+  });
+
+  it("garde une décision saisie ailleurs au moment du retour au fichier", () => {
+    const start = withAltitudes(joined(), file, relief);
+    const back = withAltitudes(start, relief, file);
+    const typed = withDecision(start, decisionId(reliefStamp, 1), spot(reliefStamp), { watch: "saisie ailleurs" });
+    for (const merged of [mergeOutings(start, back, typed, at), mergeOutings(start, typed, back, at)]) {
+      expect(merged.main?.text).toBe(file);
+      expect(watches(merged)).toEqual(["fichier saisie ailleurs"]);
+    }
+  });
+
+  it("une autre trace emporte toujours ses points, comme avant", () => {
+    const start = joined();
+    const otherText = file.replace("45.12", "45.13");
+    const replaced = withTrack(start, { ...main, text: otherText }, place);
+    for (const merged of [mergeOutings(start, replaced, added(start), at), mergeOutings(start, added(start), replaced, at)]) {
+      expect(merged.main?.text).toBe(otherText);
+      expect(merged.checkpoints).toEqual([]);
+      expect(merged.variant).toBeNull();
+    }
   });
 });

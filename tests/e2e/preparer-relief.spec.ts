@@ -6,6 +6,8 @@ import { expect, test } from "./support";
 const slider = (page: Page) => page.getByRole("slider", { name: "Position sur le profil altimétrique" });
 const stat = (page: Page, name: "ascent" | "high") => page.getByTestId(`stat-${name}`);
 const button = (page: Page) => page.getByRole("button", { name: "Comparer avec le relief" });
+/** Sans altitude, il n’y a rien à comparer : le bouton le dit. */
+const readButton = (page: Page) => page.getByRole("button", { name: "Lire les altitudes du relief" });
 const comparison = (page: Page) => page.getByRole("region", { name: "Comparaison avec le relief" });
 const choice = (page: Page, name: string) => comparison(page).getByRole("group", { name: "Altitudes utilisées par la sortie" }).getByRole("radio", { name });
 const saved = (page: Page) => expect(page.getByText(/Gardée sur cet appareil à/).filter({ visible: true })).toBeVisible();
@@ -65,7 +67,7 @@ test("une trace avec altitudes : comparer, prendre le relief, le garder, revenir
   expect(await reads()).toBeGreaterThan(0);
   await axe(page);
 
-  await choice(page, "Celles du relief").check();
+  await choice(page, "Altitudes du relief").check();
   await expect(stat(page, "ascent")).toContainText("+ 0 m");
   await expect(stat(page, "high")).toContainText("1 500 m");
   await expect(page.getByText("du relief", { exact: true }).first()).toBeVisible();
@@ -77,7 +79,7 @@ test("une trace avec altitudes : comparer, prendre le relief, le garder, revenir
   await expect(page.getByText("du relief", { exact: true }).first()).toBeVisible();
 
   await button(page).click();
-  await choice(page, "Celles du fichier").check();
+  await choice(page, "Altitudes du fichier").check();
   await expect(stat(page, "ascent")).toContainText("600 m");
   await expect(page.getByText("du fichier", { exact: true }).first()).toBeVisible();
 });
@@ -86,10 +88,14 @@ test("une trace sans altitude obtient un profil et un horaire", async ({ page })
   await join(page, "sans-altitude-fictif.gpx");
   await expect(stat(page, "high")).toHaveText("Inconnu");
   await expect(slider(page)).toHaveCount(0);
-  await expect(button(page)).toBeVisible();
-  await button(page).click();
-  await expect(comparison(page)).toContainText("Ton fichier n’a pas d’altitude : rien à comparer.");
-  await choice(page, "Celles du relief").check();
+  await expect(button(page)).toHaveCount(0);
+  await readButton(page).click();
+  await expect(comparison(page)).toContainText("Ta trace n’a pas d’altitude : rien à comparer.");
+  await expect(comparison(page)).toContainText("Ta trace n’a pas d’altitude : avec « Altitudes du fichier », il n’y a ni profil, ni dénivelé, ni horaire estimé.");
+  await expect(comparison(page)).not.toContainText("Le profil, la raideur du chemin");
+  await expect(comparison(page)).toContainText("Le relief n’est lu qu’aux points de ta trace : s’ils sont espacés, bosses, creux et lacets manquent, et le dénivelé comme la durée estimée peuvent être trop faibles.");
+  await choice(page, "Altitudes du relief").check();
+  await expect(comparison(page)).toContainText("Le choix s’enregistre avec la sortie. Après un changement, relis l’étape Repli : tes heures limites sont gardées, l’horaire estimé change.");
   await expect(stat(page, "high")).toContainText("1 500 m");
   await expect(slider(page)).toBeVisible();
   await saved(page);
@@ -102,16 +108,38 @@ test("une trace sans altitude obtient un profil et un horaire", async ({ page })
 
 test("au clavier, le choix garde le focus et la comparaison reste ouverte", async ({ page }) => {
   await join(page, "sans-altitude-fictif.gpx");
-  await button(page).focus();
+  await readButton(page).focus();
   await page.keyboard.press("Enter");
-  await choice(page, "Celles du relief").focus();
+  await choice(page, "Altitudes du relief").focus();
   await page.keyboard.press("Space");
   await expect(stat(page, "high")).toContainText("1 500 m");
-  await expect(choice(page, "Celles du relief")).toBeFocused();
+  await expect(choice(page, "Altitudes du relief")).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(stat(page, "high")).toContainText("Inconnu");
-  await expect(choice(page, "Celles du fichier")).toBeFocused();
-  await expect(button(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(choice(page, "Altitudes du fichier")).toBeFocused();
+  // Le nom du bouton ne change pas avec le choix.
+  await expect(readButton(page)).toHaveAttribute("aria-expanded", "true");
+});
+
+/** Plus de 200 Ko : la trace est relue hors du fil principal, et le choix ne doit pas revenir en attendant. */
+const heavy = () => Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>${
+  Array.from({ length: 20_000 }, (_, i) => `<trkpt lat="${(45 + i * 0.000002).toFixed(6)}" lon="6.000000"><ele>${1000 + (i % 100)}</ele></trkpt>`).join("")
+}</trkseg></trk></gpx>`);
+
+test("une grosse trace garde le choix pendant qu’elle est relue", async ({ page }) => {
+  const buffer = heavy();
+  expect(buffer.length).toBeGreaterThan(200 * 1024);
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles({ name: "lourde-fictive.gpx", mimeType: "application/gpx+xml", buffer });
+  await button(page).click();
+  for (const name of ["Altitudes du relief", "Altitudes du fichier"]) {
+    await expect(choice(page, name)).toBeEnabled();
+    await choice(page, name).click();
+    // Sans attendre : le choix vaut dès le clic.
+    expect(await choice(page, name).isChecked()).toBe(true);
+    await expect(page.getByText(name === "Altitudes du relief" ? "du relief" : "du fichier", { exact: true }).first()).toBeVisible();
+  }
 });
 
 test("un point de décision reste, et le repli demande à être relu", async ({ page }) => {
@@ -129,7 +157,7 @@ test("un point de décision reste, et le repli demande à être relu", async ({ 
 
   await go(page, "Lieu et date");
   await open(page);
-  await choice(page, "Celles du relief").check();
+  await choice(page, "Altitudes du relief").check();
   await expect(stat(page, "ascent")).toContainText("+ 0 m");
   await go(page, "Repli");
   await expect(point.getByLabel("Ce que je regarde ici")).toHaveValue("Le vent au col");
@@ -139,7 +167,7 @@ test("un point de décision reste, et le repli demande à être relu", async ({ 
 
   await go(page, "Lieu et date");
   await open(page);
-  await choice(page, "Celles du fichier").check();
+  await choice(page, "Altitudes du fichier").check();
   await expect(stat(page, "ascent")).toContainText("600 m");
   await go(page, "Repli");
   await expect(point.getByLabel("Ce que je regarde ici")).toHaveValue("Le vent au col");
@@ -164,9 +192,9 @@ test.describe("sur téléphone", () => {
   test("sans altitude, le bouton est sous la carte, à la portée du doigt", async ({ page }) => {
     await join(page, "sans-altitude-fictif.gpx");
     const map = (await page.locator(".prep-map").boundingBox())!;
-    expect((await button(page).boundingBox())!.y).toBeGreaterThanOrEqual(map.y + map.height);
-    await button(page).tap();
-    await choice(page, "Celles du relief").tap();
+    expect((await readButton(page).boundingBox())!.y).toBeGreaterThanOrEqual(map.y + map.height);
+    await readButton(page).tap();
+    await choice(page, "Altitudes du relief").tap();
     await expect(slider(page)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
