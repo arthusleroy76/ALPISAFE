@@ -11,6 +11,7 @@ import { removePerson } from "@/features/preparation-sorties/logique/sortie/part
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { chooseHut, settleHut, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night } from "@/features/preparation-sorties/logique/parcours/prep";
+import { pistesBounds, type LngLat } from "@/features/domaines-skiables/logique/areas";
 import { searchArea } from "@/features/refuges/logique/catalogue/around";
 import { searchFrom } from "@/features/parkings/logique/search-point";
 import type { HutArea } from "@/features/refuges/logique/refuges";
@@ -18,6 +19,7 @@ import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
+import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
 import { AccessFolds, type Access } from "./AccessFolds";
 import { Gate, NeedPlace } from "./Gate";
@@ -45,6 +47,7 @@ const HutsBody = dynamic(() => loadHuts().catch(() => ({ default: MissingBlock }
   loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
 });
 const t = fr.prepare.organisation;
+const NO_PISTES: LngLat[][] = [];
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
 
 function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
@@ -184,8 +187,9 @@ function Body() {
   const { outing, update } = useParcours();
   const place = outing?.prep?.place;
   const { track, failed } = useTrackRead(outing?.main?.text ?? null);
-  /** `from` et `text` : le lieu, le point et la trace pour lesquels le repère a été posé ; il ne les suit pas. */
-  const [marked, setMarked] = useState<(MapMark & { from: string; text: string | null }) | null>(null);
+  /** `from` et `text` : le lieu, le point et la trace pour lesquels le repère ou les pistes ont été posés ; ils ne les suivent pas. */
+  const [marked, setMarked] = useState<(MapMark & { ski?: boolean; from: string; text: string | null }) | null>(null);
+  const [drawn, setDrawn] = useState<{ pistes: LngLat[][]; frame: [LngLat, LngLat] | null; from: string; text: string | null } | null>(null);
   if (!outing || !place) return <NeedPlace />;
   // Une trace illisible ne bloque pas la recherche : elle repart du lieu, et le bloc le dit.
   const attached = !!outing.main && !failed;
@@ -193,11 +197,28 @@ function Body() {
   const from = searchFrom(place, !!outing.main, segments, failed);
   const searched = `${placeKey(place)}|${from.kind === "waiting" ? "" : `${from.point.lat},${from.point.lng}`}`;
   const text = outing.main?.text ?? null;
-  if (marked && from.kind !== "waiting" && (marked.from !== searched || marked.text !== text)) setMarked(null);
+  const stale = (kept: { from: string; text: string | null }) => from.kind !== "waiting" && (kept.from !== searched || kept.text !== text);
+  if (marked && stale(marked)) setMarked(null);
+  if (drawn && stale(drawn)) setDrawn(null);
   const mark = marked?.from === searched && marked.text === text ? marked : null;
+  const layer = drawn?.from === searched && drawn.text === text ? drawn : null;
+  /** La carte finit sur le dernier geste : un repère demandé annule le cadrage des pistes. */
+  const show = (next: MapMark & { ski?: boolean }) => {
+    setMarked({ ...next, from: searched, text });
+    setDrawn((kept) => kept && { ...kept, frame: null });
+  };
   const access: Access = {
     from, place, text, track, unreadable: failed, placeHref: `${prepHref("lieu", outing.id)}#changer`, outingDate: outing.details.date,
-    onMark: (next) => setMarked({ ...next, from: searched, text }),
+    onMark: show, searchKey: `${searched}|${text ?? ""}`,
+    ski: {
+      onShow: (area) => show({ ...area.center, name: area.name ?? frSkiStep.unnamed, zoom: 13, ski: true }),
+      onShowPistes: () => setDrawn((kept) => kept && { ...kept, frame: pistesBounds(kept.pistes) }),
+      onAnswer: (pistes) => {
+        // Next relance ce rapport au retour sur l'étape : la même réponse garde son cadrage.
+        setDrawn((kept) => (kept?.pistes === pistes ? kept : pistes && { pistes, frame: null, from: searched, text }));
+        if (!pistes) setMarked((kept) => (kept?.ski ? null : kept));
+      },
+    },
   };
   return (
     <>
@@ -205,7 +226,7 @@ function Body() {
       {stepContent(outing, "organisation") === null && !outing.checklist.length && !outing.pack.length && !outing.huts.length && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
         <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} access={access} />
-        <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} />
+        <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} pistes={layer?.pistes ?? NO_PISTES} frame={layer?.frame} />
       </div>
       {providers.catalogue.enabled && (
         <CorridorHuts

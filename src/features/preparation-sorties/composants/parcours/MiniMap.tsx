@@ -9,6 +9,8 @@ import type { PrepStepId } from "@/features/preparation-sorties/logique/parcours
 import { fr } from "@/shared/i18n/fr";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { useParcours } from "./PrepContext";
+import type { LngLat } from "@/features/domaines-skiables/logique/areas";
+import type { Bounds } from "@/shared/trace/stats";
 import { usePrepMap, type MapMark } from "./usePrepMap";
 
 const t = fr.prepare.map;
@@ -33,36 +35,38 @@ function parseChoice(raw: string | null): Choice {
   }
 }
 
+type Layer = { pistes?: LngLat[][]; frame?: Bounds | null };
+
 /**
  * La carte hors de la page Lieu : ouverte d'office, redimensionnable, masquable. Une fois montée elle le reste :
  * masquer ne perd ni le cadrage ni la caméra. Masquée à l'arrivée sur la page, elle ne charge rien.
  */
-export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mark?: MapMark | null; onUnmark?: () => void }) {
+export function MiniMap({ step, ...shown }: { step: PrepStepId; mark?: MapMark | null; onUnmark?: () => void } & Layer) {
   const { outing } = useParcours();
   if (!outing?.prep?.place) return null;
-  return <Mini key={step} outing={outing} mark={mark} onUnmark={onUnmark} />;
+  return <Mini key={step} outing={outing} {...shown} />;
 }
 
-function Mini({ outing, mark, onUnmark }: { outing: SavedOuting; mark: MapMark | null; onUnmark?: () => void }) {
+function Mini({ outing, mark = null, onUnmark, pistes, frame = null }: { outing: SavedOuting; mark?: MapMark | null; onUnmark?: () => void } & Layer) {
   const [choice, setChoice] = useStoredValue("alpisafe:prep-carte", parseChoice);
   const [large, setLarge] = useState(false);
   const size: MapShown = large ? "large" : choice.open ? "normal" : "hidden";
-  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief } = usePrepMap(outing, 0, mark);
+  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief } = usePrepMap(outing, 0, mark, pistes, frame);
   const [mounted, setMounted] = useState(choice.open);
   if (choice.open && !mounted) setMounted(true);
   const drag = useRef<{ y: number; height: number } | null>(null);
   const section = useRef<HTMLDivElement>(null);
-  const revealed = useRef<MapMark | null>(null);
-  /** Demander à voir un repère ouvre la carte masquée et l'amène à l'écran. */
+  const revealed = useRef<{ mark: MapMark | null; frame: Bounds | null }>({ mark: null, frame: null });
+  /** Demander à voir un repère ou les pistes ouvre la carte masquée et l'amène à l'écran. */
   const reveal = useEffectEvent(() => {
     if (!choice.open) setChoice({ ...choice, open: true });
     requestAnimationFrame(() => section.current?.scrollIntoView({ block: "nearest" }));
   });
   // Next garde la page d'une visite à l'autre et relance ses effets : on n'y amène l'écran qu'au geste.
   useEffect(() => {
-    if (mark && revealed.current !== mark) reveal();
-    revealed.current = mark;
-  }, [mark]);
+    if ((mark && revealed.current.mark !== mark) || (frame && revealed.current.frame !== frame)) reveal();
+    revealed.current = { mark, frame };
+  }, [mark, frame]);
   const resize = (height: number) => setChoice({ ...choice, height: clamp(height) });
   const onSize = (next: MapShown) => {
     setLarge(next === "large");
@@ -97,7 +101,7 @@ function Mini({ outing, mark, onUnmark }: { outing: SavedOuting; mark: MapMark |
       >
         {mounted && (
           <>
-            <div className="prep-map" style={{ height: choice.height }}>
+            <div className="prep-map" style={{ height: choice.height }} data-pistes={pistes?.length}>
               {status === "no-webgl" ? (
                 <p className="prep-map-fallback">{t.noWebgl}</p>
               ) : (

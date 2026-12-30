@@ -12,6 +12,7 @@ import { useParcours } from "./PrepContext";
 import { SavedLine } from "./SavedLine";
 import { Drop } from "./Drop";
 import { Sign, TrailLine, trailPoint } from "./Trail";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import { useMedia, WIDE_BAR } from "@/shared/hooks/useMedia";
 
 const t = fr.prepare;
@@ -103,6 +104,8 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
 export function PrepBar() {
   const step = stepOf(usePathname());
   const { outing, id } = useParcours();
+  // Le navigateur peut reprendre cette barre après la lecture de l'adresse : le serveur, lui, n'écrit jamais les boutons.
+  const hydrated = useHydrated();
   const states = outing ? prepStates(outing) : BLANK;
   const index = PREP_STEPS.findIndex((item) => item.id === step);
   const sheet = useRef<HTMLDialogElement>(null);
@@ -168,7 +171,7 @@ export function PrepBar() {
           </ol></>}
         </dialog>
       </nav>
-      <Actions step={step} states={states} />
+      {hydrated && <Actions step={step} states={states} />}
     </>
   );
 }

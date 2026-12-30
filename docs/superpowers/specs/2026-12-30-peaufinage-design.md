@@ -48,6 +48,8 @@ Base de travail : `main` et les PR 200 (BERA), 204 (suivre une sortie) et 205 (c
 
 ## 6. Sac
 
+**Reporté le 30/12/2026 à la demande de la personne.** Rien de cette section n’est en ligne : le catalogue relevé et l’écran commencé sont sur une branche à part.
+
 - Il n'existait aucun catalogue de marques ni de modèles : le sac ne connaissait que des noms libres. Le catalogue est donc créé, à partir des objets des listes de matériel.
 - Un poids n'y entre qu'avec l'adresse de la page qui le donne, la date de lecture, la variante et ce qu'il couvre (une unité, une paire, un ensemble). Sinon : « Poids à renseigner ».
 - Un poids repris du catalogue est un poids annoncé : il se compte à part du pesé et de l'estimé. Un poids manquant n'est jamais zéro, et le total se dit incomplet.

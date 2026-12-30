@@ -21,7 +21,7 @@ Choix de la personne le 26/12/2026 : la palette « Ciridae » vue sur styles.ref
 - **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre est `#ff9850`.
 - **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde sa propre échelle `--as-grade-*`, en gris : une difficulté n'est pas un danger.
 - **Nappe** : la bande floue des pages de texte est retirée (23/12). L'accueil garde ses teintes (`NAPPE_ACCUEIL`) pour l'ombre des textes.
-- **Accueil** : palette `HOME_DARK` de `tokens.ts`, copie de « Glacier » de nuit ; `src/ui/tests/tokens.test.ts` en vérifie les valeurs. La bande claire (`.clair`) est retirée. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
+- **Accueil** : palette `HOME_DARK` de `directions.ts`, copie de « Glacier » de nuit ; `src/ui/tests/tokens.test.ts` en vérifie les valeurs. La bande claire (`.clair`) est retirée. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
 
 ## Grammaire « Glacier » (lots 1 à 5, 8-9/12/2026), toujours en vigueur hors couleurs
 Conception : `refonte/2026-12-08-refonte-glacier-design.md`. Remplace « Brun et sauge » partout sauf la scène 3D de l'accueil. Les décisions plus anciennes sont gardées plus bas, pour mémoire.

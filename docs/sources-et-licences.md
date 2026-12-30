@@ -569,6 +569,10 @@ Non branchés : les espaces protégés du Vorarlberg (`vogis:schutzgebiete_natur
 - Non repris : paysages protégés, zones périphériques de protection, enclaves naturelles, sites Natura 2000, plan PEIN, Pays basque, Andorre.
 - Non branchés au même lot : espaces protégés du Tyrol et de Salzbourg (confirmations que seule la personne peut demander, `demandes-en-attente.md`, ligne 2.10 et lettres à rédiger), parcs de Vénétie (licence de la couche non lue).
 
+## Dameuses et câbles : affiche bpa (lien seul, 30/12/2026)
+
+- 30/12/2026 : lien sous les limites des domaines skiables vers https://www.bfu.ch/media/aoudotfv/info_skitouren_skipisten_a4_fr_rz_web.pdf (bpa, Club alpin suisse, Remontées mécaniques suisses et SKUS ; répond en PDF ce jour). Lien seul, rien de repris ; adresse absente de la CSP, le navigateur ne l’ouvre qu’au clic.
+
 ## Parkings OpenStreetMap par Overpass (branchés le 22/12/2026)
 - Pages lues le 22/12/2026 (skill `verifier-une-source`) : `https://www.openstreetmap.org/copyright` (ODbL, créditer OpenStreetMap et ses contributeurs, dire la licence) ; `https://dev.overpass-api.de/overpass-doc/en/preface/commons.html` (repère d'environ 10 000 requêtes et 1 Go par jour ; une application grand public adossée aux instances publiques est rangée parmi les usages problématiques) ; `https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dparking` (sens de `access`, `fee`, `capacity` ; la page ne dit rien de `maxheight` ni `ele`, recopiés tels quels).
 - Mode retenu : **reprendre** (ODbL), avec attribution, date de l'objet et lien vers lui. Coût nul, aucune clé, aucun ajout à la CSP.

@@ -16,8 +16,8 @@ test("rien ne part sans un geste ; la recherche dit ce qu'elle envoie et ce que 
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await expect(list.getByRole("listitem").first()).toContainText("Domaine fictif du Col");
   await expect(list.getByRole("listitem").nth(1)).toContainText("Domaine sans nom");
-  await expect(ski).toContainText("1 piste de ski alpin");
-  for (const words of [/ni l’ouverture/i, /ni l’enneigement/i]) await expect(ski).toContainText(words);
+  await expect(ski).toContainText("1 tronçon de piste de ski alpin");
+  for (const words of [/ouverte, enneigée ou damée/i, /à ski de randonnée/i]) await expect(ski).toContainText(words);
   expect(asked).toHaveLength(1);
   const text = (await ski.innerText()).toLowerCase();
   for (const word of ["sûr", "ouvert aujourd", "rouge"]) expect(text).not.toContain(word);

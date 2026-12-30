@@ -22,19 +22,20 @@ const RELIABILITIES: Reliability[] = ["confirme", "declare", "a-actualiser", "si
 
 const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-const written = new WeakMap<Point, string[]>();
-/** Gardés par lieu : la recherche relit les milliers de noms du catalogue à chaque lettre tapée. */
-function plainNames(point: Point): string[] {
-  const kept = written.get(point) ?? [point.name ?? "", ...point.aliases].map(plain);
-  written.set(point, kept);
-  return kept;
+/** Noms prêts à comparer, calculés une fois par lieu et non à chaque lettre tapée. */
+const writtenNames = new WeakMap<Point, string[]>();
+
+function namesOf(point: Point): string[] {
+  let names = writtenNames.get(point);
+  if (!names) writtenNames.set(point, names = [point.name ?? "", ...point.aliases].map(plain));
+  return names;
 }
 
 /** Chaque mot cherché doit se trouver dans un même nom ; « refuge », « de »… ne comptent que seuls. */
 function matcher(query: string): (point: Point) => boolean {
   const words = (distinctive(query) || plain(query)).split(" ").filter(Boolean);
   if (!words.length) return () => true;
-  return (point) => plainNames(point).some((name) => words.every((word) => name.includes(word)));
+  return (point) => namesOf(point).some((name) => words.every((word) => name.includes(word)));
 }
 
 function matchesState(point: Point, { states, reliability }: Filters, today: string): boolean {

@@ -12,7 +12,22 @@ import { haversineM } from "@/shared/trace/stats";
 
 /** `modified` : jour de la dernière modification de l'élément dans OSM (AAAA-MM-JJ), `null` si Overpass ne le donne pas. */
 export type SkiArea = { id: number; type: "way" | "relation" | "node"; name: string | null; center: { lat: number; lng: number }; distanceKm: number; modified: string | null };
-export type SkiAnswer = { areas: SkiArea[]; pistes: LngLat[][] };
+/** `…Capped` : le plafond de la requête est atteint, il peut en manquer. */
+export type SkiAnswer = { areas: SkiArea[]; pistes: LngLat[][]; areasCapped: boolean; pistesCapped: boolean };
+
+export const MAX_AREAS = 40;
+export const MAX_PISTES = 800;
+
+/** À une dizaine de mètres, comme pour les parkings : le point exact ne part pas. */
+export const skiPoint = ({ lat, lng }: { lat: number; lng: number }) => ({ lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) });
+
+export function pistesBounds(pistes: LngLat[][]): [LngLat, LngLat] | null {
+  const points = pistes.flat();
+  if (!points.length) return null;
+  const lngs = points.map(([lng]) => lng);
+  const lats = points.map(([, lat]) => lat);
+  return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
+}
 
 const round = (degrees: number) => Number(degrees.toFixed(5));
 const overpassBox = ([west, south, east, north]: Bbox) => [south, west, north, east].map(round).join(",");
@@ -28,7 +43,7 @@ const day = (element: Record<string, unknown>) => {
  * Overpass ne rend qu'un mode de géométrie par sortie : « center bb » perd le centre (relevé le 11/12/2026).
  */
 export const skiQuery = (area: Bbox) =>
-  `[out:json][timeout:25];nwr["landuse"="winter_sports"](${overpassBox(area)});out tags center meta 40;way["piste:type"="downhill"](${overpassBox(area)});out geom 800;`;
+  `[out:json][timeout:25];nwr["landuse"="winter_sports"](${overpassBox(area)});out tags center meta ${MAX_AREAS};way["piste:type"="downhill"](${overpassBox(area)});out geom ${MAX_PISTES};`;
 
 /** `null` : réponse illisible, à ne pas confondre avec une zone sans domaine. */
 export function parseSkiAnswer(json: unknown, center: { lat: number; lng: number }): SkiAnswer | null {
@@ -36,9 +51,13 @@ export function parseSkiAnswer(json: unknown, center: { lat: number; lng: number
   if (!Array.isArray(elements)) return null;
   const areas: SkiArea[] = [];
   const pistes: LngLat[][] = [];
+  let areasReceived = 0;
+  let pistesReceived = 0;
   for (const item of elements) {
     const element = object(item);
     const tags = object(element.tags);
+    if (text(tags.landuse) === "winter_sports") areasReceived += 1;
+    else if (text(tags["piste:type"]) === "downhill") pistesReceived += 1;
     const id = number(element.id);
     const type = element.type;
     if (id === null || (type !== "way" && type !== "relation" && type !== "node")) continue;
@@ -58,5 +77,5 @@ export function parseSkiAnswer(json: unknown, center: { lat: number; lng: number
     }
   }
   areas.sort((a, b) => a.distanceKm - b.distanceKm);
-  return { areas, pistes };
+  return { areas, pistes, areasCapped: areasReceived >= MAX_AREAS, pistesCapped: pistesReceived >= MAX_PISTES };
 }
