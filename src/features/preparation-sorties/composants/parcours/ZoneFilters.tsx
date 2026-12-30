@@ -108,7 +108,7 @@ export function ZoneFilters({ routes, filters, result, open, onToggle, onChange 
         })}
         {result.active.length > 0 && (
           <div className="hut-actions">
-            <button type="button" className="button button-quiet" onClick={reset}>{f.reset}</button>
+            <button type="button" className="button button-quiet" data-tone="moyen" onClick={reset}>{f.reset}</button>
           </div>
         )}
       </div>
