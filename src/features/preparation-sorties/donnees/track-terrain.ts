@@ -11,9 +11,11 @@ import { fetchAinevaBulletin, fetchAranBulletin, fetchBulletin, fetchEuregioBull
 import type { BulletinAnswer } from "@/features/meteo-avalanches/avalanches/donnees/avalanche-server";
 import { fetchBra } from "@/features/meteo-avalanches/avalanches/donnees/bra";
 import type { AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
+import { ainevaSourceName, ARAN_SOURCE_NAME } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { braAsBulletin } from "@/features/meteo-avalanches/avalanches/logique/bra-bulletin";
-import { bulletinAt, bulletinState, inside, type Bulletin } from "@/features/meteo-avalanches/avalanches/logique/common";
-import { crossTrack, terrainAt, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/crossing";
+import { bulletinState, inside, type Bulletin } from "@/features/meteo-avalanches/avalanches/logique/common";
+import { bulletinFor, crossTrack, terrainAt, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/crossing";
+import { frenchMassifAt } from "@/features/meteo-avalanches/avalanches/donnees/italy-aran-crossing";
 import { massifAt, type MassifContour } from "@/features/meteo-avalanches/avalanches/logique/massif-at";
 import { zonedTime } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { localZones, traceZones, type Branched, type MassifRead } from "@/features/preparation-sorties/donnees/bulletin-zones";
@@ -114,9 +116,9 @@ async function ignShapes(url: string, points: LatLon[], fetcher: TerrainDeps["fe
 /** Les points de la trace qu'aucun bulletin valable, avec une orientation à croiser et un relief lu, ne couvre. */
 function uncomparedPoints(points: TrackPoint[], sources: BulletinSource[], sampleAt: SampleAt, at: number): boolean[] {
   return points.map((point) => {
-    for (const { bulletins } of sources) {
-      const bulletin = bulletinAt(bulletins, { lat: point.lat, lng: point.lon });
-      if (!bulletin || bulletinState(bulletin, at) !== "valable") continue;
+    for (const source of sources) {
+      const bulletin = bulletinFor(source, point, at);
+      if (!bulletin) continue;
       return !bulletin.problems.some((problem) => problem.aspects.length > 0) || terrainAt(sampleAt, point) === null;
     }
     return true;
@@ -153,10 +155,17 @@ async function crossDay(
     aineva.some(([, answer]) => answer?.status === "failed") && AINEVA,
     aran?.status === "failed" && ARAN,
   ].filter((name) => typeof name === "string");
+  // AINEVA et le Val d'Aran après la France, et jamais sur un point d'un massif français.
+  const south: Array<[string, BulletinAnswer | null]> = [
+    ...aineva.map(([region, answer]): [string, BulletinAnswer | null] => [ainevaSourceName(region), answer]),
+    [ARAN_SOURCE_NAME, aran],
+  ];
+  const skip = south.some(([, answer]) => answer?.status === "ok") ? await frenchMassifAt() : undefined;
   const sources: BulletinSource[] = [
     { name: SLF, bulletins: slf?.status === "ok" ? slf.bulletins : [] },
     { name: EUREGIO, bulletins: euregio?.status === "ok" ? euregio.bulletins : [] },
     { name: FRANCE, bulletins: massifs.filter((item): item is Bulletin => item !== null && "id" in item) },
+    ...south.flatMap(([name, answer]) => (answer?.status === "ok" ? [{ name, bulletins: answer.bulletins, skip }] : [])),
   ];
   // Midi à Paris le jour de la sortie : les bulletins valent d'une fin d'après-midi à la suivante.
   const at = zonedTime(day, "12:00", 0, "Europe/Paris")! * 1000;

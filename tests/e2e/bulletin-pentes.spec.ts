@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { tilePosition } from "../../src/features/carte/relief/dem";
-import { expect, importTrack, info, openMap, test } from "./support";
+import { expect, explorer, importTrack, info, openMap, test } from "./support";
 
 const SLOPE = Math.tan((40 * Math.PI) / 180);
 
@@ -157,7 +157,33 @@ test("trace en Lombardie : AINEVA est croisé ; sans réponse, il est nommé à 
   network.down.delete("italie-aran");
   await crossing(page).getByRole("button", { name: "Réessayer" }).click();
   await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
+  await expect(crossing(page)).toContainText("Sans bulletin en cours sur ta trace : SLF (Suisse), Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie, AINEVA (ARPA Lombardia, CC BY 4.0).");
   await expect(crossing(page)).not.toContainText("Sans réponse");
   expect(network.requests.filter((r) => r.url.endsWith("/api/avalanche/it?region=IT-25"))).toHaveLength(2);
   expect(network.requests.some((r) => r.url.includes("/api/avalanche/aran"))).toBe(false);
+});
+
+test("trace changée pendant le croisement : les portions de l'ancienne ne sont pas dessinées", async ({ page }) => {
+  await prepare(page, { elevation: "au-dessus de 2000 m", elevationRange: { lower: 2000, upper: null, treeline: false }, aspects: ["O", "NO"] });
+  await run(page).click();
+  await expect(explorer(page)).toHaveAttribute("data-bulletin-match", /\d/);
+  await crossing(page).getByRole("button", { name: "Retirer de la carte" }).click();
+  await expect(explorer(page)).not.toHaveAttribute("data-bulletin-match");
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  // Les bulletins du SLF et de l'Euregio sont gardés : celui de Météo-France est redemandé à chaque croisement.
+  await page.route("**/api/avalanche/fr**", async (route) => {
+    await held;
+    await route.fulfill({ json: { status: "none" } });
+  });
+  await crossing(page).getByRole("combobox").selectOption({ label: "Belledonne" });
+  const sent = page.waitForRequest("**/api/avalanche/fr**");
+  await run(page).click();
+  await sent;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "autre.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(LOMBARDY) });
+  await expect(crossing(page)).not.toContainText("Croisement en cours");
+  release();
+  await page.waitForTimeout(3000);
+  await expect(explorer(page)).not.toHaveAttribute("data-bulletin-match");
 });

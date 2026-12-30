@@ -65,6 +65,7 @@ export const frAvalanche = {
     silent: (sources: string) => `Sans réponse : ${sources}.`,
     read: (sources: string) => `Lu : ${sources || "aucune source"}.`,
     incomplete: "Le croisement est incomplet : un bulletin resté sans réponse n’est pas croisé, il peut concerner ta trace. Lis-le sur le site du service.",
+    idle: (sources: string) => `Sans bulletin en cours sur ta trace : ${sources}. Rien n’en est croisé, ce qui ne dit rien du danger.`,
     nothingShown: "Rien n’est mis en évidence. Cela ne dit rien du danger.",
     retry: "Réessayer",
     frenchNone: "Météo-France n’a pas de bulletin pour ce massif en ce moment (hors saison, de novembre à fin mai) : il n’est pas croisé.",

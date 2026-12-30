@@ -20,7 +20,7 @@ describe("loadItalyAranSources", () => {
     const { asked, ask } = asking();
     const found = await loadItalyAranSources(LOMBARDY, ask, both);
     expect(asked).toEqual(["IT-25"]);
-    expect(found.sources).toEqual([{ name: "AINEVA (ARPA Lombardia, CC BY 4.0)", bulletins: [] }]);
+    expect(found.sources).toMatchObject([{ name: "AINEVA (ARPA Lombardia, CC BY 4.0)", bulletins: [] }]);
     expect(found.read).toEqual(["AINEVA (ARPA Lombardia, CC BY 4.0)"]);
     expect(found.silent).toEqual([]);
   });
@@ -35,6 +35,15 @@ describe("loadItalyAranSources", () => {
   it("nomme à part une source sans réponse", async () => {
     const found = await loadItalyAranSources(LOMBARDY, asking(null).ask, both);
     expect(found).toEqual({ sources: [], read: [], silent: ["AINEVA (ARPA Lombardia, CC BY 4.0)"] });
+  });
+
+  it("un point dans un massif français reste français, même dans un contour d'AINEVA ou du Val d’Aran", async () => {
+    // Deux points de crête pris dans les deux jeux de contours réels.
+    for (const [ridge, away] of [[{ lat: 44.2, lon: 7.176 }, LOMBARDY], [{ lat: 42.69, lon: 0.666 }, ARAN]] as const) {
+      const [source] = (await loadItalyAranSources(away, asking().ask, both)).sources;
+      expect(source.skip!(ridge)).toBe(true);
+      expect(source.skip!(away.segments[0].points[0])).toBe(false);
+    }
   });
 
   it("ne demande rien hors de leurs zones ou pour une source coupée", async () => {

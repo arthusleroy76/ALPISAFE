@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { More } from "@/ui/composants/More";
 import type { BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/crossing";
 import { MASSIFS } from "@/features/meteo-avalanches/avalanches/logique/bra";
@@ -32,9 +32,18 @@ export function BulletinCrossing({ track, avalanche, euregio, italyAran, onPorti
   const massifHintId = useId();
 
   // Sans ce panneau (autre onglet, autre trace), la surbrillance ne reste pas affichée sur un résultat qu'on ne lit plus.
-  useEffect(() => () => onPortions([]), [onPortions]);
+  // La trace lue par ce panneau ; `null` une fois démonté : un croisement qui finit après ne dessine rien.
+  const live = useRef<typeof track.gpx | null>(null);
+  useEffect(() => {
+    live.current = track.gpx;
+    return () => {
+      live.current = null;
+      onPortions([]);
+    };
+  }, [track.gpx, onPortions]);
 
   const run = async () => {
+    const gpx = track.gpx;
     setStep("working");
     // `undefined` : source coupée sur ce serveur, pas demandée. `null` : demandée, sans réponse.
     const [ch, eu, france, south] = await Promise.all([
@@ -47,9 +56,14 @@ export function BulletinCrossing({ track, avalanche, euregio, italyAran, onPorti
     setFrench(france);
     const states = [ch, eu, france?.status === "failed" ? null : france?.status === "ok" ? france : undefined];
     setAnswered({ read: [...SOURCES.filter((_, i) => states[i]), ...south.read], silent: [...SOURCES.filter((_, i) => states[i] === null), ...south.silent] });
-    const sources: BulletinSource[] = [{ name: SOURCES[0], bulletins: ch?.bulletins ?? [] }, { name: SOURCES[1], bulletins: eu?.bulletins ?? [] }, ...south.sources, ...(france?.status === "ok" ? [france.source] : [])];
+    // Une source sans réponse n'entre pas ici : elle ne serait pas « sans bulletin ».
+    const sources: BulletinSource[] = [
+      ...(ch ? [{ name: SOURCES[0], bulletins: ch.bulletins }] : []), ...(eu ? [{ name: SOURCES[1], bulletins: eu.bulletins }] : []),
+      ...south.sources, ...(france?.status === "ok" ? [france.source] : []),
+    ];
     const { crossTrackWithBulletins } = await import("@/features/meteo-avalanches/avalanches/donnees/bulletin-crossing");
-    const answer = await crossTrackWithBulletins(track.gpx, track.stats.distanceM, sources, providers.terrain);
+    const answer = await crossTrackWithBulletins(gpx, track.stats.distanceM, sources, providers.terrain);
+    if (live.current !== gpx) return;
     setDone(answer);
     onPortions(answer.result.status === "ok" ? answer.result.portions.map((portion) => portion.points) : []);
     setStep("idle");
@@ -89,6 +103,7 @@ export function BulletinCrossing({ track, avalanche, euregio, italyAran, onPorti
           </div>
         </div>
       )}
+      {done && done.idle.length > 0 && <p role="status" className="notice notice-warn">{t.idle(done.idle.join(", "))}</p>}
       {result?.status === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
       {result?.status === "no-bulletin" && <p role="status" className="notice notice-warn">{answered.silent.length > 0 ? t.nothingShown : t.noBulletin}</p>}
       {result?.status === "no-aspect" && <p role="status" className="notice notice-warn">{t.noAspect}</p>}
