@@ -5,8 +5,7 @@ import { formatHour, formatMoment, formatWhole, type Day, type Point } from "@/f
 import type { LevelsForecast } from "@/features/meteo-avalanches/meteo/logique/levels";
 import { modelSnowDepth } from "@/features/meteo-avalanches/meteo/logique/snow";
 import { snowTexts } from "@/shared/i18n/fr-neige";
-import { providers } from "@/shared/providers";
-import { SnowMeasures } from "./SnowMeasures";
+import { hasSnowStations, SnowMeasures } from "./SnowMeasures";
 
 function Model({ forecast, askedAt, day, timezone, label }: { forecast: LevelsForecast; askedAt: number; day: Day; timezone: string; label: (level: LevelsForecast["levels"][number]["level"]) => string }) {
   const texts = snowTexts.model;
@@ -52,7 +51,7 @@ export function SnowDepth({ forecast, askedAt, point, day, timezone, label }: {
       <div className="stack">
         <p className="hint">{texts.intro}</p>
         <Model forecast={forecast} askedAt={askedAt} day={day} timezone={timezone} label={label} />
-        {(providers.snowStations.enabled || providers.nivoFr.enabled || providers.meteoSwiss.enabled || providers.tyrolStations.enabled || providers.geosphere.enabled || providers.bolzano.enabled || providers.piemonte.enabled || providers.trentino.enabled) && <SnowMeasures point={point} timezone={timezone} />}
+        {hasSnowStations && <SnowMeasures point={point} timezone={timezone} />}
       </div>
     </details>
   );

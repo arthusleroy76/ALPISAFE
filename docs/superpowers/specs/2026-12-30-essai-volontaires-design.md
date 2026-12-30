@@ -62,7 +62,7 @@ Chaque mission : un titre, le but, « À noter », un lien de départ, un lien �
 
 ## Buts contrôlés dans le code, le 30/12/2026
 - **Aucun départ sur `/fr/carte/outils`** : c'est l'ancienne carte, sortie du menu le 29/12 (`2026-12-29-sortir-de-l-ancienne-carte-design.md`). Un volontaire croirait essayer une vieille version ; l'essai porte sur le site actuel.
-- **Mission 2** : `/fr/meteo` compare les modèles et dit source, date et altitude. Il ne donne aucune hauteur de neige, mesurée ou modélisée : le but ne la demande plus, « À noter » recueille la donnée attendue.
+- **Mission 2** : `/fr/meteo` compare les modèles et dit source, date et altitude. Il ne donne aucune hauteur de neige, mesurée ou modélisée : le but ne la demande plus, « À noter » recueille la donnée attendue. Depuis la branche `meteo/neige-dans-la-page` (30/12), la page donne les deux, dans « Hauteur de neige au sol ».
 - **Mission 3** : depuis `/fr/preparer`, la recherche autour du lieu liste les itinéraires, la cotation camptocamp s'affiche après le choix, le sac est sous « Matériel » à l'étape Organisation. La liste ne montre ni cotation ni filtre, et un chemin OpenStreetMap choisi n'affiche pas de cotation : le but ne l'explique pas au testeur, l'essai doit le montrer.
 - **Mission 4** : ni canyon ni trail ne sont des activités proposées. L'expert montagne a retiré canyon (ni activité ni cotation) ; le trail se prépare sans activité, et « À noter » recueille ce qui manque. L'horaire estimé demande une trace (itinéraire ou GPX). Les règles d'accès sont des liens sortants de l'étape Conditions.
 - **Missions 1 et 5** : atteignables depuis leur départ.
