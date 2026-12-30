@@ -24,18 +24,28 @@ const gap = (page: Page, trail: ".prep-trail" | ".prep-mini") => page.locator(tr
 }, trail);
 
 test("la goutte suit les pointillés, s'étire en route et se pose sur l'étape, dans les deux sens", async ({ page }) => {
+  // Relevé au départ du trajet : sur une machine lente, il est fini avant qu'on le regarde.
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      if (this.closest(".prep-trail") && this.matches(".prep-glide")) {
+        const frames = (animation.effect as KeyframeEffect).getKeyframes();
+        (window as unknown as { moves: unknown[] }).moves.push({ keys: Object.keys(frames[24]), middle: String(frames[24].transform), duration: Number(animation.effect!.getTiming().duration) });
+      }
+      return animation;
+    };
+    Object.assign(window, { moves: [] });
+  });
   await chooseMassif(page);
   const drop = page.locator(".prep-trail .prep-glide");
-  expect(await drop.evaluate((node) => node.getAnimations().length)).toBe(0);
+  const moves = () => page.evaluate(() => (window as unknown as { moves: { keys: string[]; middle: string; duration: number }[] }).moves);
+  expect(await moves()).toEqual([]);
   for (const name of ["Relire", "Météo"]) {
     await step(page, name).click();
     await expect(step(page, name)).toHaveAttribute("aria-current", "step");
     // À mi-course, elle n'est pas ronde et ne bouge que par `transform`.
-    const moving = await drop.evaluate((node) => {
-      const [animation] = node.getAnimations();
-      const frames = (animation.effect as KeyframeEffect).getKeyframes();
-      return { keys: Object.keys(frames[24]), middle: String(frames[24].transform), duration: Number(animation.effect!.getTiming().duration) };
-    });
+    const moving = (await moves()).at(-1)!;
     expect(moving.keys.filter((key) => !["offset", "computedOffset", "easing", "composite"].includes(key))).toEqual(["transform"]);
     expect(moving.middle).toContain("scale(1.45, 0.78)");
     expect(moving.duration).toBeGreaterThanOrEqual(600);
@@ -99,21 +109,14 @@ test("visitée n'est pas verte ; « Valider et continuer » pose la coche et le 
 });
 
 test("rechargée juste après le choix du lieu, une préparation neuve est toujours là", async ({ page }) => {
-  await page.goto("/fr/preparer");
-  // Moins que le délai qui regroupe les saisies : la naissance du brouillon ne l'attend pas.
-  await page.evaluate(() => {
-    const replace = history.replaceState.bind(history);
-    history.replaceState = (...args) => {
-      replace(...args);
-      if (!location.search.includes("sortie=") || sessionStorage.reloaded) return;
-      sessionStorage.reloaded = "1";
-      setTimeout(() => location.reload(), 450);
-    };
+  // Le délai qui regroupe les saisies ne finit jamais : un brouillon qui l'attendrait ne serait pas écrit.
+  await page.addInitScript(() => {
+    const later = window.setTimeout;
+    window.setTimeout = ((run: TimerHandler, delay?: number, ...args: unknown[]) => (delay === 500 ? 0 : later(run, delay, ...args))) as typeof window.setTimeout;
   });
-  const reloaded = page.waitForEvent("load");
-  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
-  await reloaded;
+  await chooseMassif(page);
   await expect.poll(async () => (await stored(page)).length).toBe(1);
+  await page.reload();
   await step(page, "Relire").click();
   await expect(button(page, "Enregistrer ma préparation")).toBeVisible();
 });

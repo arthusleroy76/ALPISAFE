@@ -145,6 +145,15 @@ test("une écriture que le navigateur refuse est annoncée", async ({ page }) =>
   await openSheet(page);
   await sheet(page).getByRole("button", { name: "Ajouter aux favoris" }).click();
   await expect(sheet(page).getByRole("alert")).toContainText("ne l’a pas enregistré");
+
+  // Un avis refusé reste dans le formulaire : rien de tapé n'est perdu.
+  await visits(page).getByRole("button", { name: "Ajouter un avis" }).click();
+  await visits(page).getByRole("radio", { name: "4", exact: true }).check();
+  await visits(page).getByLabel("Date de visite").fill("2026-01-05");
+  await visits(page).getByLabel("Ton retour (facultatif)").fill("Trace faite");
+  await visits(page).getByRole("button", { name: "Enregistrer l’avis" }).click();
+  await expect(visits(page).getByRole("alert")).toBeVisible();
+  await expect(visits(page).getByLabel("Ton retour (facultatif)")).toHaveValue("Trace faite");
 });
 
 test("Nuit en refuge ? Oui déplie la fiche utile du favori, gardée après rechargement ; Non replie sans effacer", async ({ page }) => {

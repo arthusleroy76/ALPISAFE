@@ -1,5 +1,6 @@
 /** Deux dates d'une préparation : son dernier changement de contenu, et son enregistrement par la personne. */
 import { openInPrep } from "@/features/preparation-sorties/logique/parcours/draft";
+import { rescueField } from "@/features/preparation-sorties/logique/secours/contact";
 import { sameContent } from "./merge";
 import type { SavedOuting } from "./saved";
 
@@ -7,8 +8,11 @@ export const modifiedAt = (outing: SavedOuting) => outing.editedAt ?? outing.sav
 
 /** Ce que la personne a préparé, sans ce que l'ouverture et le passage d'une étape à l'autre écrivent. */
 function work(outing: SavedOuting): SavedOuting {
-  const { prep, ...rest } = openInPrep(outing);
-  return { ...rest, recordedAt: undefined, prep: prep && { ...prep, step: "lieu", visited: [], later: [] } };
+  const opened = { ...openInPrep(outing), recordedAt: undefined };
+  if (!opened.prep) return opened;
+  const { rescue, ...steps } = opened.prep;
+  // Les zones de secours se lisent du lieu et de la trace : ouvrir « Relire » les écrit sans rien saisir.
+  return { ...opened, prep: { ...steps, ...rescueField(rescue && { ...rescue, area: undefined }), step: "lieu", visited: [], later: [] } };
 }
 
 /** La version à écrire. `stored` : celle de l'appareil, `null` s'il n'en a pas ; `mine` : celle que l'écran envoie. */

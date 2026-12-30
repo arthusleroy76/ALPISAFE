@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkStep, newDraft, visit, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import type { PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { canValidate, prepStates } from "@/features/preparation-sorties/logique/parcours/states";
+import { withRescue } from "@/features/preparation-sorties/logique/secours/contact";
 import { sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
 import { modifiedAt, recording, stampEdit } from "@/features/preparation-sorties/logique/sortie/record";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
@@ -17,6 +18,13 @@ describe("dernière modification", () => {
   it("ne bouge pas quand on ouvre ou change d'étape sans rien saisir", () => {
     const opened = at(visit(stored, "conditions"), LATER);
     expect(stampEdit(stored, opened, opened).editedAt).toBe(stored.editedAt);
+  });
+
+  it("ne bouge pas quand ouvrir « Relire » situe les zones de secours", () => {
+    const opened = at(withRescue(stored, { area: { key: "vanoise", zones: ["FR"] } }), LATER);
+    expect(stampEdit(stored, opened, opened).editedAt).toBe(stored.editedAt);
+    const named = at(withRescue(opened, { worryAt: "19:00" }), LATER);
+    expect(stampEdit(opened, named, named).editedAt).toBe(LATER);
   });
 
   it("suit un contenu changé", () => {

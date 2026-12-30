@@ -109,7 +109,7 @@
 .visit-label { font-size: .82rem; font-weight: 600; }
 .visit-form, .visit-shared { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; justify-items: start; }
 .visit-form > .field, .visit-shared > ul { justify-self: stretch; }
-.visit-form .segmented span { min-width: 44px; min-height: 44px; }
-.visit-form textarea { border-color: transparent; border-radius: .75rem; background: var(--as-surface-alt); }
+.visit-form .segmented label > span { min-width: 44px; min-height: 44px; padding: 0 .5rem; gap: .25rem; }
+.catalogue-panel .visit-form .field :is(input, select, textarea) { border-color: var(--as-ink-muted); border-radius: .75rem; background: var(--as-surface); }
 .visit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .visit-actions p { flex-basis: 100%; }

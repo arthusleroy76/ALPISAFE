@@ -42,7 +42,7 @@ function useRecord() {
 
 function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
   const router = useRouter();
-  const { outing, id, status, update, flush, weather } = useParcours();
+  const { outing, id, status, failed, update, flush, weather } = useParcours();
   const wide = useMedia(WIDE_BAR);
   const [asked, setAsked] = useState<PrepStepId | null>(null);
   const { phase, record } = useRecord();
@@ -72,8 +72,8 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
   const done = step === "relire" && outing?.status === "faite";
   const resume = outing && step === "relire" && !done ? nextToDo(states) : null;
   const toRecord = outing && step === "relire" && !done ? recording(outing) : null;
-  // Pendant l'écriture, rien ne dit encore « enregistrée ».
-  const recorded = toRecord === "a-jour" && phase !== "writing";
+  // Pendant l'écriture, ou quand la dernière a échoué, rien ne dit « enregistrée ».
+  const recorded = toRecord === "a-jour" && phase !== "writing" && !failed;
   // Une seule action principale par page : sur Lieu et Météo, elle attend que la page ait fait son travail.
   const quiet = (step === "lieu" && !outing) || (step === "meteo" && !outing?.prep?.weather.read && weather.step !== "asking");
 
@@ -85,7 +85,7 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
         {next && <button type="button" className="button button-quiet" data-tone="moyen" onClick={later}>{t.nav.later}</button>}
         {toRecord && !recorded && (
           <button type="button" className="button button-primary" data-tone="valide" aria-disabled={phase === "writing"} onClick={() => phase !== "writing" && void record()}>
-            {toRecord === "modifiee" ? t.record.update : t.record.save}
+            {toRecord === "modifiee" || (toRecord === "a-jour" && failed) ? t.record.update : t.record.save}
           </button>
         )}
         {resume && <Link className="button button-quiet" data-tone="valide" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}

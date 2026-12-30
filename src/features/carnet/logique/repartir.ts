@@ -3,7 +3,7 @@ import { EMPTY_PREP, type Prep } from "@/features/preparation-sorties/logique/pa
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 
 function blankPrep({ place, access, night, triggers }: Prep): Prep {
-  return { ...EMPTY_PREP, place, access, triggers, night: { ...EMPTY_PREP.night, planned: night.planned, hut: night.hut } };
+  return { ...EMPTY_PREP, place, access, triggers, night: { ...EMPTY_PREP.night, planned: night.planned, hut: night.hut, ...(night.hutId && { hutId: night.hutId }) } };
 }
 
 export function startAgain(outing: SavedOuting, id: string, now: Date): SavedOuting {

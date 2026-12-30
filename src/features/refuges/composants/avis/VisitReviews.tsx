@@ -3,7 +3,7 @@
 import { lazy, Suspense, useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import {
-  ACCESS_MAX, average, COMMENT_MAX, draftErrors, EMPTY_DRAFT, FIRST_DAY, ofHut, parseReviews, RATINGS, removeReview, REVIEWS_KEY, saveReview, SEEN_STATES,
+  ACCESS_MAX, average, COMMENT_MAX, draftErrors, EMPTY_DRAFT, FIRST_DAY, ofHut, parseReviews, RATINGS, removeReview, reviewsFull, REVIEWS_KEY, saveReview, SEEN_STATES,
   type Review, type ReviewDraft, type SeenState,
 } from "@/features/refuges/logique/avis";
 import { providers } from "@/shared/providers";
@@ -93,7 +93,8 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
   const settle = (next: Review[], message: string) => {
     flushSync(() => {
       const written = keep(next);
-      setEditing(null);
+      // Écriture refusée : le formulaire reste ouvert, avec ce qui a été tapé.
+      if (written) setEditing(null);
       setConfirming(null);
       setSaid(written ? message : "");
     });
@@ -119,7 +120,10 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
     <VisitForm
       initial={review ?? EMPTY_DRAFT} today={today}
       onCancel={() => back(review ? `[data-edit="${review.id}"]` : "[data-add]")}
-      onSave={(draft) => settle(saveReview(all, { ...draft, rating: draft.rating!, id: review?.id ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 8), hut: review?.hut ?? hut }), t.saved)}
+      onSave={(draft) => {
+        if (!review && reviewsFull(all)) return setSaid(t.full);
+        settle(saveReview(all, { ...draft, rating: draft.rating!, id: review?.id ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 8), hut: review?.hut ?? hut }), t.saved);
+      }}
     />
   );
 

@@ -51,6 +51,29 @@ Base de travail : `main` et les PR 200 (BERA), 204 (suivre une sortie) et 205 (c
 - Il n'existait aucun catalogue de marques ni de modèles : le sac ne connaissait que des noms libres. Le catalogue est donc créé, à partir des objets des listes de matériel.
 - Un poids n'y entre qu'avec l'adresse de la page qui le donne, la date de lecture, la variante et ce qu'il couvre (une unité, une paire, un ensemble). Sinon : « Poids à renseigner ».
 - Un poids repris du catalogue est un poids annoncé : il se compte à part du pesé et de l'estimé. Un poids manquant n'est jamais zéro, et le total se dit incomplet.
+- Le sac affiche un total, demandé par la personne : « Total : 4,2 kg », puis la part pesée, annoncée et estimée. L'ancienne règle « jamais l'estimé additionné au pesé » devient : jamais additionné sans le dire. Dès qu'une ligne n'a pas de poids : « Total incomplet : 2 objets sans poids », et la ligne dit « Poids à renseigner ».
+- Une variante est ce que le fabricant sépare par un poids : taille, longueur, système de fixation, contenance, dame ou homme. Une page qui donne un seul poids pour plusieurs tailles le dit (« taille M ») ; les autres tailles restent « Poids à renseigner ».
+- Le poids d'une paire compte une fois par paire, pas par pied : la quantité est en paires. Même règle pour un ensemble.
+- Choisir une référence remplit l'objet, le poids et ce qu'il couvre ; tout reste modifiable. Un poids corrigé par la personne n'est plus annoncé : il devient pesé ou estimé, à elle de le dire.
+- Le catalogue se charge à la demande, quand la personne l'ouvre : il ne pèse sur aucune page. Il reste sur l'appareil, aucune requête ne part chez un fabricant.
+
+Forme d'une référence, `src/features/preparation-sorties/donnees/materiel/` :
+
+```ts
+type Reference = {
+  id: string;                    // "petzl-sum-tec"
+  item: ItemId;                  // "piolet", "crampons", "casque"…
+  brand: string; model: string;
+  ref?: string;                  // référence du fabricant, si la page la donne
+  covers: "unite" | "paire" | "ensemble";
+  coversNote?: string;           // "avec sac et arceaux"
+  variants: { id: string; label: string; grams: number | null; note?: string }[];
+  source: { url: string; maker: boolean; readOn: string };
+  status: "verifie" | "a-confirmer" | "manquant";
+};
+```
+
+`verifie` : le poids de cette variante est écrit sur la page du fabricant. `a-confirmer` : la page est celle d'un vendeur, ou ne dit pas quelle variante elle pèse. `manquant` : aucun poids trouvé.
 
 ## Lots
 
