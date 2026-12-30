@@ -96,6 +96,7 @@ test("trace à Chamonix : dans le rectangle suisse, mais pas en Suisse, donc pas
 
 test("« Préparer » dit à qui part le rectangle avant la recherche", async ({ page }) => {
   await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Où va ta recherche : plus d’infos" }).click();
   await expect(page.getByText("près de la Suisse, France comprise, aussi à geo.admin.ch")).toBeVisible();
 });
 
@@ -139,7 +140,7 @@ test("zone chargée : copies masquées et coupes dites, dans l'Explorer et dans 
 
   await page.goto("/fr/preparer");
   await expect(page.getByText(/^Qui reçoit ta recherche : .*geo\.admin\.ch/)).toBeVisible();
-  await page.getByRole("button", { name: "Ce qui part : plus d’infos" }).click();
+  await page.getByRole("button", { name: "Où va ta recherche : plus d’infos" }).click();
   await expect(page.getByText("Autour d’un point : un rectangle part à")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Alpes valaisannes" }).click();
