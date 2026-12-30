@@ -1,7 +1,5 @@
 import type { GpxErrorCode } from "@/shared/gpx/parse";
 import type { FallbackReason } from "@/features/carte/logique/basemap";
-import type { HutArea } from "@/features/refuges/logique/refuges";
-import type { QueryProblem, SearchArea, SearchSource } from "@/shared/recherche-lieux/places";
 import type { CompareValueId } from "@/features/meteo-avalanches/meteo/logique/compare";
 
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
@@ -521,32 +519,11 @@ export const fr = {
   },
   refuges: {
     title: "Refuges et cabanes",
-    lead: "Refuges, gîtes, cabanes et abris de refuges.info, surtout dans les Alpes françaises.",
-    sent: "refuges.info est un service collaboratif. Quand tu lances la recherche, un rectangle autour de la zone part chez refuges.info, jamais ta trace ; ouvrir une fiche lui envoie son numéro.",
-    around: "Autour du centre de la carte",
-    along: "Le long de ma trace",
-    asking: "Demande à refuges.info…",
-    failed: "refuges.info n’a pas répondu, ou sa réponse est illisible. Réessaie, ou cherche sur",
-    site: "refuges.info",
-    list: "Hébergements trouvés",
-    found: (count: number, area: HutArea) => {
-      const where =
-        area.kind === "track"
-          ? `à ${area.radiusM / 1000} km ou moins de ta trace`
-          : `à ${area.radiusM / 1000} km ou moins du centre ${[area.center.lat, area.center.lng].map((v) => v.toFixed(4).replace(".", ",")).join(", ")}`;
-      return count
-        ? `${count} ${count > 1 ? "hébergements" : "hébergement"} ${where}, à vol d’oiseau.`
-        : `Aucun hébergement renvoyé par refuges.info ${where}. Ça ne prouve pas qu’il n’y en a pas, surtout hors de France.`;
-    },
-    truncated: "La zone est trop grande : refuges.info a arrêté sa liste, des hébergements peuvent manquer. Cherche autour d’un point plus précis.",
-    distance: (value: string, kind: HutArea["kind"]) => `à ${value} ${kind === "track" ? "de la trace" : "du centre"}`,
     noAltitude: "altitude inconnue",
     places: (count: number | null) => (count === null ? "Places : non renseignées" : count === 0 ? "0 place indiquée, à vérifier" : `${count} ${count > 1 ? "places indiquées" : "place indiquée"}`),
     state: (value: string) => `État indiqué : ${value}`,
     noState: "État inconnu : ni ouvert ni fermé",
-    access: "Vérifie l’ouverture auprès du refuge. Un refuge ouvert ne rend pas son accès praticable.",
     credit: "Contenu : © Les contributeurs de Refuges.info, licence",
-    onMap: "Montrer les hébergements trouvés sur la carte",
     keep: "Noter dans ma sortie",
     kept: "Noté dans ma sortie",
     keepFull: "Ta sortie compte déjà 20 refuges notés : retires-en un avant d’en ajouter.",
@@ -556,27 +533,7 @@ export const fr = {
     keptDay: (date: string) => `copié le ${date}`,
     keptCheck: "Ouverture, réservation et état se vérifient auprès du refuge : un refuge noté ici n’est pas un refuge ouvert.",
     sheetCredit: "Faits copiés de refuges.info, © Les contributeurs de Refuges.info, licence CC BY-SA 2.0. Aucun lien dans ce fichier : cherche chaque refuge par son nom sur refuges.info.",
-    back: "Revenir à la liste",
-    show: "Voir sur la carte",
-    sheetAsking: "Demande de la fiche…",
-    sheetFailed: "La fiche n’a pas pu être lue. Reviens à la liste et réessaie, ou ouvre-la sur refuges.info.",
-    modified: (date: string) => `Fiche modifiée le ${date}. Ce n’est pas la date d’une vérification sur place.`,
-    noDate: "Date de modification inconnue.",
-    missing: "La période d’ouverture, les tarifs et la réservation n’ont pas de champ dans ces données : cherche-les dans le texte, ou demande au refuge.",
-    openingNotLoaded: "La période d’ouverture déclarée n’a pas pu être chargée. Recharge la page pour réessayer, ou demande au refuge.",
-    missingWithOsm: "Les tarifs n’ont pas de champ dans les données de refuges.info, ni la période d’ouverture ni la réservation : ces deux dernières sont cherchées à part dans OpenStreetMap, sous « Ouverture déclarée ». Pour le reste, lis le texte ou demande au refuge.",
-    sentOpening: "Ouvrir une fiche envoie aussi la position du refuge à Overpass (le service qui lit OpenStreetMap), pour y chercher la période d’ouverture déclarée.",
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
-    commentsTitle: "Commentaires de refuges.info",
-    commentsCredit: "Écrit par un visiteur, non vérifié. La date est celle du commentaire, pas forcément celle de la visite. refuges.info, CC BY-SA 2.0.",
-    commentWritten: (date: string | null, days: number) => (date === null ? "date illisible" : `écrit le ${date} (${days === 0 ? "aujourd’hui" : `il y a ${days} jour${days > 1 ? "s" : ""}`})`),
-    commentsAsking: "Demande des commentaires…",
-    commentsFailed: "Les commentaires n’ont pas pu être lus.",
-    commentsNone: "Aucun commentaire.",
-    commentsTruncated: "D’autres commentaires existent : lis-les sur refuges.info.",
-    commentsBy: (author: string | null) => (author ? `Par ${author}` : "Auteur non indiqué"),
-    commentsMore: "Lire ce long commentaire",
-    commentsLink: "Voir le message sur refuges.info",
   },
   routes: {
     title: "Itinéraires en ligne",
@@ -723,53 +680,6 @@ export const fr = {
       unread: "AlpiSafe ne lit pas les retours : regarde la date du dernier sur la source.",
       c2c: "Sorties récentes de cet itinéraire sur camptocamp",
       skitour: "Page des sorties de Skitour : cherche ensuite le sommet dans son moteur de recherche",
-    },
-  },
-  search: {
-    sources: { ign: "France (IGN)", osm: "Alpes, Pyrénées, Corse (OSM)" } satisfies Record<SearchSource, string>,
-    /** Ce qui est couvert et ce qui part, dit avant l'envoi. */
-    lead: {
-      ign: "Alpes, Pyrénées et Corse, en France.",
-      osm: "Alpes, Pyrénées et Corse, Andorre comprise, données OpenStreetMap plus ou moins complètes.",
-    } satisfies Record<SearchSource, string>,
-    /** `viaC2c` : camptocamp est aussi cherché, par le serveur d'AlpiSafe (recherche d'itinéraires par nom). */
-    sent: {
-      ign: (viaC2c: boolean) =>
-        `Quand tu lances la recherche, le texte tapé est envoyé à l’IGN${viaC2c ? ", et à camptocamp par le serveur d’AlpiSafe pour ses itinéraires" : ""}. Rien ne part pendant que tu tapes.`,
-      osm: (viaC2c: boolean) =>
-        `Quand tu lances la recherche, le texte tapé est envoyé à Photon, un service public de komoot${viaC2c ? ", et à camptocamp par le serveur d’AlpiSafe pour ses itinéraires" : ""}. Rien ne part pendant que tu tapes.`,
-    } satisfies Record<SearchSource, (viaC2c: boolean) => string>,
-    credit: {
-      ign: "Résultats : © IGN, Géoplateforme.",
-      osm: "Résultats : © contributeurs OpenStreetMap (ODbL), recherche Photon par komoot.",
-    } satisfies Record<SearchSource, string>,
-    searching: "Recherche en cours…",
-    found: (count: number) => `${count} ${count > 1 ? "lieux trouvés" : "lieu trouvé"}. Vérifie la commune avant de te fier au résultat.`,
-    nothing: {
-      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes, Pyrénées, Corse (OSM) » ou un nom plus court.`,
-      osm: (query: string) => `Rien trouvé pour « ${query} » dans OpenStreetMap. Essaie un autre nom, par exemple dans la langue du pays.`,
-    } satisfies Record<SearchSource, (query: string) => string>,
-    refused: {
-      "too-short": "Tape au moins trois caractères.",
-      "too-long": "Raccourcis ta recherche : 200 caractères au plus.",
-      "bad-start": "Commence par une lettre ou un chiffre.",
-    } satisfies Record<QueryProblem, string>,
-    busy: "Le service reçoit trop de demandes : patiente quelques secondes, puis relance la recherche.",
-    failed: "La recherche n’a pas répondu. Vérifie ta connexion et relance-la. La carte et les massifs restent disponibles.",
-    partial: {
-      alpes: "La recherche côté Alpes n’a pas répondu : des lieux peuvent manquer. Relance la recherche.",
-      pyrenees: "La recherche côté Pyrénées n’a pas répondu : des lieux peuvent manquer. Relance la recherche.",
-      corse: "La recherche côté Corse n’a pas répondu : des lieux peuvent manquer. Relance la recherche.",
-    } satisfies Record<SearchArea, string>,
-    marked: (name: string) => `Repère posé : ${name}. Un lieu trouvé n’est ni un itinéraire ni un accès vérifié.`,
-    /** Itinéraires camptocamp dont le nom correspond : un second groupe de résultats, indépendant des lieux. */
-    routes: {
-      list: "Itinéraires camptocamp trouvés",
-      found: (count: number) => `${count} ${count > 1 ? "itinéraires camptocamp trouvés" : "itinéraire camptocamp trouvé"} pour ce nom.`,
-      nothing: (query: string) => `Rien trouvé chez camptocamp pour « ${query} ».`,
-      busy: "camptocamp reçoit trop de demandes à la fois : ses itinéraires manquent à la liste. Patiente une minute, puis relance.",
-      failed: "camptocamp n’a pas répondu, ou sa réponse est illisible : les lieux restent disponibles.",
-      credit: "Itinéraires : © contributeurs de camptocamp.org (CC BY-SA).",
     },
   },
   gpxErrors: {

@@ -13,11 +13,12 @@ import { localDay } from "@/features/preparation-sorties/logique/parcours/weathe
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { fr } from "@/shared/i18n/fr";
+import { hutListTexts } from "@/shared/i18n/fr-refuges-liste";
 import type { Spot } from "./RefugePoints";
 import type { OpenComments, OpenHut, Refuges } from "./useRefuges";
 
 /** Sans ce repli, un morceau de code introuvable ferait tomber toute la page. */
-const OpeningMissing = () => <p role="alert" className="notice">{fr.refuges.openingNotLoaded}</p>;
+const OpeningMissing = () => <p role="alert" className="notice">{hutListTexts.openingNotLoaded}</p>;
 /** Sans `loading`, `dynamic` ne pose pas de frontière : tout le panneau disparaîtrait le temps du chargement. */
 const loading = () => null;
 const TerrainPoints = dynamic(() => import("./RefugePoints").then((module) => module.TerrainPoints).catch(() => OpeningMissing), { loading });
@@ -47,19 +48,19 @@ function CommentCard({ comment, link }: { comment: HutComment; link: string | nu
     <li className="hut-comment">
       <span className="hut-comment-avatar" aria-hidden="true">{initial(comment.author)}</span>
       <div className="hut-comment-body">
-        <p className="hut-comment-author">{fr.refuges.commentsBy(comment.author)}</p>
+        <p className="hut-comment-author">{hutListTexts.commentsBy(comment.author)}</p>
         <p className="hint">
-          {fr.refuges.commentWritten(sourceDay(comment.day), comment.day ? commentAge(comment.day, localDay(new Date())) : 0)} · <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>
+          {hutListTexts.commentWritten(sourceDay(comment.day), comment.day ? commentAge(comment.day, localDay(new Date())) : 0)} · <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>
         </p>
         {long ? (
           <details className="more hut-comment-text">
-            <summary>{fr.refuges.commentsMore}</summary>
+            <summary>{hutListTexts.commentsMore}</summary>
             <p className="hut-text">{comment.text}</p>
           </details>
         ) : (
           <p className="hut-text">{comment.text}</p>
         )}
-        {link && <a className="button button-quiet hut-comment-link" href={link} target="_blank" rel="noopener">{fr.refuges.commentsLink}</a>}
+        {link && <a className="button button-quiet hut-comment-link" href={link} target="_blank" rel="noopener">{hutListTexts.commentsLink}</a>}
       </div>
     </li>
   );
@@ -68,21 +69,21 @@ function CommentCard({ comment, link }: { comment: HutComment; link: string | nu
 function Comments({ comments, link }: { comments: OpenComments; link: string | null }) {
   return (
     <section className="hut-comments-block stack">
-      <h4>{fr.refuges.commentsTitle}</h4>
-      <p className="hint">{fr.refuges.commentsCredit}</p>
-      {comments.step === "asking" && <p role="status" className="hint">{fr.refuges.commentsAsking}</p>}
-      {comments.step === "failed" && <p role="alert" className="notice">{fr.refuges.commentsFailed}</p>}
+      <h4>{hutListTexts.commentsTitle}</h4>
+      <p className="hint">{hutListTexts.commentsCredit}</p>
+      {comments.step === "asking" && <p role="status" className="hint">{hutListTexts.commentsAsking}</p>}
+      {comments.step === "failed" && <p role="alert" className="notice">{hutListTexts.commentsFailed}</p>}
       {comments.step === "found" && (
         comments.answer.comments.length > 0 ? (
           <>
-            <ul className="hut-comments" aria-label={fr.refuges.commentsTitle}>
+            <ul className="hut-comments" aria-label={hutListTexts.commentsTitle}>
               {comments.answer.comments.map((comment) => (
                 <CommentCard key={comment.id} comment={comment} link={link ? `${link}#C${comment.id}` : null} />
               ))}
             </ul>
-            {comments.answer.truncated && <p className="hint">{fr.refuges.commentsTruncated}</p>}
+            {comments.answer.truncated && <p className="hint">{hutListTexts.commentsTruncated}</p>}
           </>
-        ) : <p className="hint">{fr.refuges.commentsNone}</p>
+        ) : <p className="hint">{hutListTexts.commentsNone}</p>
       )}
     </section>
   );
@@ -96,7 +97,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
   const modified = open.step === "found" ? sourceDay(open.answer.hut.modified) : null;
   return (
     <article className="hut stack" aria-labelledby="hut-title">
-      <button type="button" className="button button-quiet" onClick={onBack}>{fr.refuges.back}</button>
+      <button type="button" className="button button-quiet" onClick={onBack}>{hutListTexts.back}</button>
       <h3 id="hut-title" ref={title} tabIndex={-1}>{hut.name}</h3>
       <p>{facts(hut)}<br />{fr.refuges.places(hut.places)}<br /><State hut={hut} /></p>
       {kept && (kept.some((k) => k.id === hut.id)
@@ -104,11 +105,11 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
         : kept.length >= HUTS_MAX
           ? <p role="alert" className="notice">{fr.refuges.keepFull}</p>
           : <button type="button" className="button button-primary" data-tone="valide" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
-      <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
+      <button type="button" className="button" onClick={() => onShow(hut)}>{hutListTexts.show}</button>
       {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
       {providers.catalogue.enabled && !closedForBooking(hut.state) && <RefugeBooking key={hut.id} hut={hut} />}
-      {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
-      {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
+      {open.step === "asking" && <p role="status" className="hint">{hutListTexts.sheetAsking}</p>}
+      {open.step === "failed" && <p role="alert" className="notice">{hutListTexts.sheetFailed}</p>}
       {open.step === "found" && (
         <>
           {open.answer.hut.texts.map((block) => (
@@ -124,8 +125,8 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
               ))}
             </dl>
           )}
-          <p className="hint">{modified ? fr.refuges.modified(modified) : fr.refuges.noDate}</p>
-          <p className="hint">{open.opening ? fr.refuges.missingWithOsm : fr.refuges.missing}</p>
+          <p className="hint">{modified ? hutListTexts.modified(modified) : hutListTexts.noDate}</p>
+          <p className="hint">{open.opening ? hutListTexts.missingWithOsm : hutListTexts.missing}</p>
         </>
       )}
       <Comments comments={open.comments} link={hut.link} />
@@ -155,35 +156,35 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
   };
   return (
     <>
-      <p className="hint">{fr.refuges.lead} <More>{refuges.opens ? `${fr.refuges.sent} ${fr.refuges.sentOpening}` : fr.refuges.sent}</More></p>
+      <p className="hint">{hutListTexts.lead} <More>{refuges.opens ? `${hutListTexts.sent} ${hutListTexts.sentOpening}` : hutListTexts.sent}</More></p>
       <div className="hut-actions">
-        <button type="button" className="button" disabled={search.step === "asking"} onClick={() => find(areaAroundCenter(center))}>{fr.refuges.around}</button>
-        {segments.length > 0 && <button type="button" className="button" disabled={search.step === "asking"} onClick={along}>{fr.refuges.along}</button>}
+        <button type="button" className="button" disabled={search.step === "asking"} onClick={() => find(areaAroundCenter(center))}>{hutListTexts.around}</button>
+        {segments.length > 0 && <button type="button" className="button" disabled={search.step === "asking"} onClick={along}>{hutListTexts.along}</button>}
       </div>
-      {search.step === "failed" && <p role="alert" className="notice">{fr.refuges.failed} <a href={HOME} target="_blank" rel="noopener">{fr.refuges.site}</a>.</p>}
+      {search.step === "failed" && <p role="alert" className="notice">{hutListTexts.failed} <a href={HOME} target="_blank" rel="noopener">{hutListTexts.site}</a>.</p>}
       <p role="status" className="hint">
-        {search.step === "asking" && fr.refuges.asking}
-        {search.step === "found" && !open && fr.refuges.found(search.answer.huts.length, search.area)}
+        {search.step === "asking" && hutListTexts.asking}
+        {search.step === "found" && !open && hutListTexts.found(search.answer.huts.length, search.area)}
       </p>
       {search.step === "found" && search.answer.huts.length > 0 && (
         <div className="checks">
           <label>
             <input type="checkbox" checked={refuges.mapped} onChange={(event) => refuges.setMapped(event.target.checked)} />
-            {fr.refuges.onMap}
+            {hutListTexts.onMap}
           </label>
         </div>
       )}
       {search.step === "found" && (
         <>
-          {search.answer.truncated && <p className="notice">{fr.refuges.truncated}</p>}
+          {search.answer.truncated && <p className="notice">{hutListTexts.truncated}</p>}
           {open && <Sheet open={open} onBack={refuges.close} onShow={onShow} kept={kept} onKeep={onKeep} />}
           {!open && search.answer.huts.length > 0 && (
-            <ul className="places" aria-label={fr.refuges.list}>
+            <ul className="places" aria-label={hutListTexts.list}>
               {search.answer.huts.map((hut) => (
                 <li key={hut.id}>
                   <button type="button" onClick={() => void refuges.show(hut)}>
                     <strong>{hut.name}</strong>
-                    <span>{facts(hut)} · {fr.refuges.distance(formatDistance(hut.distanceM), search.area.kind)}</span>
+                    <span>{facts(hut)} · {hutListTexts.distance(formatDistance(hut.distanceM), search.area.kind)}</span>
                     <span>{fr.refuges.places(hut.places)}</span>
                     <State hut={hut} />
                   </button>
@@ -192,7 +193,7 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
             </ul>
           )}
           {!open && <TerrainPoints refuges={refuges} onShow={onShow} />}
-          <p className="hint">{fr.refuges.access}</p>
+          <p className="hint">{hutListTexts.access}</p>
           <p className="hint">
             {fr.refuges.credit} <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>.
           </p>

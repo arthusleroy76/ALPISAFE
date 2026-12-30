@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, toneCouples } from "@/ui/styles/contrast";
-import * as tokens from "@/ui/styles/tokens";
-import { ACTIVE_DIRECTION, NAPPE, NAPPE_ACCUEIL, directions, nightCss, nightPalette, styleVars, themeCss } from "@/ui/styles/tokens";
+import * as tokens from "@/ui/styles/directions";
+import { directions, nightCss, nightPalette, styleVars, themeCss } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION, NAPPE, NAPPE_ACCUEIL } from "@/ui/styles/tokens";
 
 const themes = directions.flatMap((d) => (["light", "dark"] as const).map((mode) => [`${d.id} ${mode}`, d[mode]] as const));
 

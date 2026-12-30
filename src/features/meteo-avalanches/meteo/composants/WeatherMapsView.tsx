@@ -17,7 +17,7 @@ import { meteoCartesTexts as t } from "@/shared/i18n/fr-meteo-cartes";
 import { providers } from "@/shared/providers";
 import { Icon } from "@/ui/composants/Icon";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import { useMeteo } from "./MeteoShell";
 import { useWeatherLayers } from "./useWeatherLayers";
 import { WeatherTimeBar } from "./WeatherTimeBar";
@@ -80,7 +80,7 @@ export function WeatherMapsView() {
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], providers: threeD ? providers : MAP_PROVIDERS, basemap: "topo-alpes" as const, terrain: threeD,
+      palette: releve[theme], providers: threeD ? providers : MAP_PROVIDERS, basemap: "topo-alpes" as const, terrain: threeD,
       layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE, weatherLayer: animated.layer,
     }),
     [theme, animated.layer, threeD],

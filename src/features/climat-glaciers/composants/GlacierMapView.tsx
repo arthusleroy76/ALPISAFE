@@ -11,7 +11,7 @@ import { providers } from "@/shared/providers";
 import type { Bounds } from "@/shared/trace/stats";
 import { Icon } from "@/ui/composants/Icon";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import type { GlacierMapTexts } from "./GlacierMap";
 
 export type GlacierMapViewProps = { texts: GlacierMapTexts; target: Bounds | null };
@@ -96,7 +96,7 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
   const outline2023 = drawn && shown[2023] && file2023 === "ready";
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme],
+      palette: releve[theme],
       providers: terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers,
       basemap: "topo-alpes" as const,
       terrain: threeD,

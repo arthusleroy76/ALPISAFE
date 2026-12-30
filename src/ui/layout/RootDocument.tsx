@@ -7,7 +7,8 @@ import { panelSizeScript } from "@/features/carte/logique/panel-size";
 import { siteConfig } from "@/shared/seo/site";
 import { BoutonsLiquides } from "@/ui/composants/BoutonsLiquides";
 import { themeScript } from "@/ui/styles/theme-script";
-import { ACTIVE_DIRECTION, getDirection, nightCss, themeCss } from "@/ui/styles/tokens";
+import { getDirection, nightCss, themeCss } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "@/ui/styles/tokens";
 import "@/ui/styles/globals.css";
 
 export const rootMetadata: Metadata = {

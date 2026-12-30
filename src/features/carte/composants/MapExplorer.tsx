@@ -10,7 +10,7 @@ import { Icon } from "@/ui/composants/Icon";
 import { stateOfSaved, useOuting } from "@/features/preparation-sorties/composants/atelier/useOuting";
 import { Segmented } from "@/ui/composants/Segmented";
 import { ALPS_VIEW, CARTE_VIEW } from "@/features/massifs/massifs";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import { readGpxOffThread } from "@/shared/gpx/off-thread";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/shared/gpx/parse";
 import type { ParsedGpx } from "@/shared/gpx/types";
@@ -366,7 +366,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     { id: "ignRelief" as const, source: "ign-relief", text: ignTexts.relief, notice: layerNotice({ on: reliefOn, center: mapView, zoom: mapView.zoom, minZoom: RELIEF_MIN_ZOOM, failed: !!overlayFailed.ignRelief }) },
     { id: "swissRoutes" as const, source: "swiss-ski", text: swissTexts.routes, notice: layerNotice({ on: swissRoutesOn, center: mapView, zoom: mapView.zoom, minZoom: SWISS_ROUTES_MIN_ZOOM, failed: !!overlayFailed.swissRoutes, covers: isInSwitzerland }) },
   ];
-  const palette = getDirection(ACTIVE_DIRECTION)[theme];
+  const palette = releve[theme];
   const segments = track?.gpx.segments ?? NO_SEGMENTS;
   // Sur la carte : les repères du fichier, puis les points ajoutés par la personne.
   const waypoints = useMemo(() => {

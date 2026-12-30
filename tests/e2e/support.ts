@@ -8,7 +8,8 @@ import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logi
 import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
 import { buildCols } from "../../src/features/routes-et-cols/logique/cols-build";
 import { parseNavarre } from "../../src/features/routes-et-cols/logique/navarre";
-import { ACTIVE_DIRECTION, getDirection } from "../../src/ui/styles/tokens";
+import { getDirection } from "../../src/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "../../src/ui/styles/tokens";
 
 const { light, dark } = getDirection(ACTIVE_DIRECTION);
 /** Palette du site, hors accueil : les parcours la lisent ici pour suivre un changement de couleurs. */

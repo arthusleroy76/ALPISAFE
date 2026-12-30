@@ -10,7 +10,7 @@ import { OFFICIAL_SOURCES } from "@/features/refuges/logique/catalogue/officiel"
 import { HUTS_MAX } from "@/features/preparation-sorties/logique/sortie/huts";
 import { HUT_COMMENTS_MAX } from "@/features/refuges/logique/comments";
 import { CENTER_RADIUS_M, LIST_LIMIT, TRACK_MARGIN_M } from "@/features/refuges/logique/refuges";
-import { fr } from "@/shared/i18n/fr";
+import { hutListTexts } from "@/shared/i18n/fr-refuges-liste";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { frOuverture } from "@/shared/i18n/fr-refuges-ouverture";
@@ -67,8 +67,8 @@ function refugesInfo(): Contenu {
     recherche: `${panelHref("explorer")}&section=refuges`,
     fait,
     limitesTitle: s.limitesTitle,
-    limites: [fr.refuges.lead, s.limitesEmpty, opens ? fr.refuges.missingWithOsm : fr.refuges.missing, s.limitesTexts, fr.refuges.access],
-    confidentialite: [fr.refuges.sent, ...(opens ? [fr.refuges.sentOpening] : []), frExplorateur.privacy(providers.accounts.enabled).join(" ")],
+    limites: [hutListTexts.lead, s.limitesEmpty, opens ? hutListTexts.missingWithOsm : hutListTexts.missing, s.limitesTexts, hutListTexts.access],
+    confidentialite: [hutListTexts.sent, ...(opens ? [hutListTexts.sentOpening] : []), frExplorateur.privacy(providers.accounts.enabled).join(" ")],
     sources: (
       <>
         <li>

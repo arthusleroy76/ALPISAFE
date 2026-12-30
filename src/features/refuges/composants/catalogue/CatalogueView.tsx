@@ -16,7 +16,7 @@ import { useMedia, WIDE_BAR } from "@/shared/hooks/useMedia";
 import { providers } from "@/shared/providers";
 import { Icon } from "@/ui/composants/Icon";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import { FavoriteButton, FavoriteList } from "@/features/refuges/composants/avis/Favorites";
 import { VisitReviews } from "@/features/refuges/composants/avis/VisitReviews";
 import type { DeclaredBlockProps } from "./DeclaredBlock";
@@ -234,7 +234,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
 
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], basemap: "topo-alpes" as const, terrain: threeD,
+      palette: releve[theme], basemap: "topo-alpes" as const, terrain: threeD,
       providers: { ...providers, terrain: { ...providers.terrain, attribution: providers.terrain.attribution.replace(/^Relief : /, frame.reliefCredit) } },
       layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE, structures: true,
       names: { language: locale, tag: LOCALE_TAGS[locale], spots: frame.mapSpots },

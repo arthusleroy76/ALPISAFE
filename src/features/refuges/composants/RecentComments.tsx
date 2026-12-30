@@ -6,7 +6,7 @@ import { commentAge, RECENT_QUIET_DAYS, RECENT_RADIUS_M, RECENT_SHOWN_MAX } from
 import { areaAlongTrack } from "@/features/refuges/logique/refuges";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
-import { fr } from "@/shared/i18n/fr";
+import { hutListTexts } from "@/shared/i18n/fr-refuges-liste";
 import { commentTexts as t } from "@/shared/i18n/fr-refuges-commentaires";
 import type { TrackSegment } from "@/shared/gpx/types";
 
@@ -20,7 +20,7 @@ function Found({ answer }: { answer: Extract<Answer, { status: "ok" }> }) {
   const age = (day: string) => commentAge(day, today);
   const partial = answer.cut || answer.pointsRead < answer.pointsNear;
   const read = partial ? answer.pointsRead : null;
-  const written = (day: string | null) => (day ? fr.refuges.commentWritten(date(day), age(day)) : `(${fr.refuges.commentWritten(null, 0)})`);
+  const written = (day: string | null) => (day ? hutListTexts.commentWritten(date(day), age(day)) : `(${hutListTexts.commentWritten(null, 0)})`);
   return (
     <>
       {!answer.comments.length && read !== 0 && <p>{t.none(read)}</p>}

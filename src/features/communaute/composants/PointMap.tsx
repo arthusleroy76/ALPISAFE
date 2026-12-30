@@ -15,7 +15,7 @@ import { useStoredValue } from "@/shared/stockage/browser-store";
 import { parsePreferences } from "@/shared/stockage/preferences";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import { Icon } from "@/ui/composants/Icon";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 
 const t = observationTexts.where;
 const NONE: never[] = [];
@@ -37,7 +37,7 @@ export default function PointMap({ point, onPick }: { point: Spot | null; onPick
   const threeD = relief.mode === "3d";
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme],
+      palette: releve[theme],
       providers: terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers,
       basemap: basemap.active, terrain: threeD, layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE,
     }),

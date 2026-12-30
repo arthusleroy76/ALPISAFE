@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
 import { CARTE_VIEW } from "@/features/massifs/massifs";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { resolveBasemap } from "@/features/carte/logique/basemap";
 import type { MapHome } from "@/features/carte/logique/camera";
@@ -104,7 +104,7 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const waypoints = track?.waypoints ?? NONE;
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme],
+      palette: releve[theme],
       // Relief en panne : la carte repasse à plat, mais le fournisseur reste, pour que les pentes le disent et le redemandent.
       providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE,
     }),

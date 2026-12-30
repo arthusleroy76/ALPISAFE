@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { getDirection } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "@/ui/styles/tokens";
 
 /**
  * Manifeste d'installation (PWA). Icônes tirées du logo provisoire du dépôt (`src/app/icon.svg`, rastérisé

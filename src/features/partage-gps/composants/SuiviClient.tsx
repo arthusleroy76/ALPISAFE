@@ -8,7 +8,7 @@ import { MapFrame } from "@/features/carte/composants/MapFrame";
 import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { useNow } from "@/shared/hooks/useNow";
 import { ALPS_VIEW } from "@/features/massifs/massifs";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import { copyableCoordinates, formatCoordinate, formatInstant } from "@/features/partage-gps/logique/coordinates";
 import { latestSharedPoint, sharedAgeMs, sharedSegments, sharedViewNowMs, sharedViewState, shareTokenFromHash, SHARE_LIMITS, type SharedView } from "@/features/partage-gps/logique/share";
 import { formatElapsed } from "@/shared/trace/format";
@@ -78,7 +78,7 @@ export function SuiviClient() {
 
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap: "topo-alpes" as const, terrain: threeD, layers: DEFAULT_LAYERS,
+      palette: releve[theme], providers, basemap: "topo-alpes" as const, terrain: threeD, layers: DEFAULT_LAYERS,
       segments: [], waypoints: [], variant: [], preview: [], live: { segments, position: last ? { lat: last.lat, lon: last.lon } : null },
     }),
     [theme, segments, last, threeD],
