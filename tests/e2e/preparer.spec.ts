@@ -700,6 +700,50 @@ test("zone : les sentiers proches ne chassent pas camptocamp, et la coupe de la 
   await expect(zone).toContainText(/12 affichés sur \d+ reçus\. Déplace la carte pour chercher ailleurs\./);
 });
 
+test("zone : chaque ligne dit la cotation de la source, le filtre suit une échelle et se réinitialise", async ({ page }) => {
+  await chooseMassif(page);
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  const rows = zone.getByRole("listitem");
+  await expect(rows).toHaveCount(12);
+  await expect(rows.filter({ hasText: "OpenStreetMap" }).first()).toContainText("sans cotation dans la source");
+  await expect(rows.filter({ hasText: /(Randonnée|Cotation globale|Ski, globale \(Labande\)) : \S+/ }).first()).toBeVisible();
+  const toggle = zone.getByRole("button", { name: /Filtrer les résultats/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toContainText("Aucun filtre");
+  await toggle.click();
+  await expect(zone.locator('optgroup[label="Autres indications (pas une difficulté)"] option[value="engagement"]')).toHaveCount(1);
+  await zone.getByLabel("Cotation à filtrer").selectOption("cotation globale");
+  await expect(zone).toContainText("puis ED4 à ED7.");
+  await zone.getByLabel("Cotation jusqu’à").selectOption("PD");
+  await expect(zone).toContainText("Rester sous un degré ne dit pas qu’un itinéraire est à ta portée.");
+  await expect(zone.getByRole("status").filter({ hasText: /^4 itinéraires passent tes filtres sur \d+ reçus ; 4 affichés\.$/ })).toBeVisible();
+  await expect(rows).toHaveCount(4);
+  const missing = zone.getByRole("checkbox", { name: /^Montrer aussi les itinéraires sans degré connu sur cette échelle : \d+$/ });
+  await expect(missing).not.toBeChecked();
+  await expect(zone).toContainText("Sans cotation, la difficulté est inconnue : ça ne veut pas dire facile.");
+  await missing.check();
+  await expect(rows).toHaveCount(12);
+  await zone.getByRole("button", { name: "Réinitialiser les filtres" }).click();
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toContainText("Aucun filtre");
+  await expect(zone).toContainText(/12 affichés sur \d+ reçus\. Déplace la carte pour chercher ailleurs\./);
+});
+
+test("zone : le code du filtre n'est demandé qu'après la recherche", async ({ page }) => {
+  const scripts: Array<Promise<string>> = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "script") scripts.push(response.text().catch(() => ""));
+  });
+  const loaded = async () => (await Promise.all(scripts)).some((code) => code.includes("Autres indications (pas une difficult"));
+  await chooseMassif(page);
+  await page.waitForLoadState("networkidle");
+  expect(await loaded()).toBe(false);
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  await expect(page.getByRole("button", { name: /Filtrer les résultats/ })).toBeVisible();
+  expect(await loaded()).toBe(true);
+});
+
 /** Une sortie posée dans le navigateur : les états que les données des parcours ne donnent pas à heure fixe. */
 async function seed(page: Page, prep: Record<string, unknown>, main: Record<string, unknown> | null = null) {
   await page.goto("/fr/preparer");

@@ -13,7 +13,7 @@ const toNumber = (text: string): number | null => {
   return value !== null && Number.isFinite(value) && value >= 0 ? value : null;
 };
 
-function Bounds({ minLabel, maxLabel, value, seen, onChange, step = 50 }: {
+export function Bounds({ minLabel, maxLabel, value, seen, onChange, step = 50 }: {
   minLabel: string; maxLabel: string; value: Range; seen: { min: number; max: number } | null; onChange: (range: Range) => void; step?: number;
 }) {
   if (!seen) return null;

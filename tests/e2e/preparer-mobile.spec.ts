@@ -259,3 +259,20 @@ test("320 px : un refuge noté au nom long tient sans débordement", async ({ pa
   await expect(page.getByRole("region", { name: "Refuges et abris notés" })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
+
+for (const width of [360, 375]) {
+  test(`${width} px : le filtre ouvert des itinéraires de la zone tient à l'écran, cibles d'au moins 44 px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/fr/preparer");
+    await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+    await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+    const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+    await zone.getByRole("button", { name: /Filtrer les résultats/ }).click();
+    await zone.getByLabel("Cotation à filtrer").selectOption("cotation globale");
+    await zone.getByLabel("Cotation jusqu’à").selectOption("PD");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    for (const target of [zone.getByRole("button", { name: /Filtrer les résultats/ }), zone.getByLabel("Activité de l’itinéraire"), zone.getByLabel("Cotation à filtrer"), zone.getByLabel("Dénivelé positif minimum (m)"), zone.locator(".route-filters .check-line").first(), zone.getByRole("button", { name: "Réinitialiser les filtres" })]) {
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+}

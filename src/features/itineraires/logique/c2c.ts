@@ -76,7 +76,7 @@ const LIMIT = 50;
 const SITE = "https://www.camptocamp.org";
 
 /** Champ camptocamp, puis nom de l'échelle tel qu'il est affiché. */
-const GRADE_FIELDS: Array<[field: string, scale: string]> = [
+export const GRADE_FIELDS: Array<[field: string, scale: string]> = [
   ["global_rating", "cotation globale"],
   ["rock_free_rating", "libre"],
   ["engagement_rating", "engagement"],
