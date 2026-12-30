@@ -8,37 +8,44 @@ import type { GlacierMapViewProps } from "./GlacierMapView";
 
 export type GlacierMapTexts = (typeof frPages)["glaciersSuissesPage"]["map"];
 
-/** La section carte de la page : rien de MapLibre ni des contours ne part avant qu'on la demande. */
+/**
+ * La section carte de la page : elle se charge d'office, après le texte. Seuls le fond, le relief et les contours
+ * servis par le site sont demandés.
+ */
 export function GlacierMap({ texts: t }: { texts: GlacierMapTexts }) {
   const hydrated = useHydrated();
   const [View, setView] = useState<ComponentType<GlacierMapViewProps> | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+  const [state, setState] = useState<"loading" | "failed">("loading");
+  /** Après un échec, le bouton « Réessayer » reste jusqu'à l'arrivée de la carte. */
+  const [retried, setRetried] = useState(false);
   const [glacier, setGlacier] = useState<FramedGlacier | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
   // Un `import` à la main, et non `next/dynamic` : hors ligne, l'échec s'écrit ici au lieu de faire tomber la page.
-  const load = useCallback(() => {
-    setState("loading");
+  const load = useCallback((asked: boolean) => {
     import("./GlacierMapView").then(
       (module) => {
         // Le bouton disparaît : le clavier reste dans la section, sauf s'il est déjà parti ailleurs.
         const active = document.activeElement;
-        if (active === document.body || root.current?.contains(active)) root.current?.focus({ preventScroll: true });
+        if (asked && (active === document.body || root.current?.contains(active))) root.current?.focus({ preventScroll: true });
         setView(() => module.GlacierMapView);
       },
       (error: unknown) => {
         console.warn("Carte des glaciers indisponible", error);
         setState("failed");
+        setRetried(true);
       },
     );
   }, []);
+
+  useEffect(() => load(false), [load]);
 
   useEffect(() => {
     const frame = (event: Event) => {
       // Un objet neuf à chaque demande : redemander le même glacier après avoir déplacé la carte la recadre.
       const { detail } = event as CustomEvent<FramedGlacier>;
       setGlacier({ ...detail, bounds: [detail.bounds[0], detail.bounds[1]] });
-      load();
+      load(true);
       root.current?.scrollIntoView({ block: "nearest" });
       root.current?.focus({ preventScroll: true });
     };
@@ -67,12 +74,16 @@ export function GlacierMap({ texts: t }: { texts: GlacierMapTexts }) {
         <>
           <p>{t.intro}</p>
           {state === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
-          <p>
-            {/* `aria-disabled` pendant le chargement : un bouton `disabled` perdrait le clavier. */}
-            <button type="button" className="button button-primary" data-tone={state === "failed" ? "moyen" : undefined} disabled={!hydrated} aria-disabled={state === "loading" || undefined} onClick={state === "loading" ? undefined : load}>
-              {state === "loading" ? t.loading : state === "failed" ? t.retry : t.show}
-            </button>
-          </p>
+          {retried ? (
+            <p>
+              <button type="button" className="button button-primary" data-tone={state === "failed" ? "moyen" : undefined} aria-disabled={state === "loading" || undefined} onClick={state === "loading" ? undefined : () => {
+                setState("loading");
+                load(true);
+              }}>{state === "loading" ? t.loading : t.retry}</button>
+            </p>
+          ) : (
+            hydrated && <p role="status">{t.loading}</p>
+          )}
           <noscript><p>{t.noScript}</p></noscript>
         </>
       )}

@@ -1,3 +1,4 @@
+import { mapFrameTexts } from "@/shared/i18n/fr-carte-cadre";
 /**
  * Mots français de Refuges & Abris. Rien que des données : la page n'envoie au navigateur que sa langue.
  * `{…}` est rempli par `texts.ts`. Les noms des lieux et les textes des sources ne sont jamais traduits.
@@ -196,6 +197,8 @@ export const fr = {
     restInFrench: "Le reste d’AlpiSafe",
     theme: { auto: "Thème automatique", light: "Thème clair", dark: "Thème sombre" },
     changeTheme: "Changer de thème",
+    mapBar: mapFrameTexts,
+    mapGestures: { windows: "Ctrl + molette pour zoomer la carte.", mac: "⌘ + molette pour zoomer la carte.", mobile: "Deux doigts pour déplacer la carte." },
     mapTitle: "Carte des Alpes. Flèches pour se déplacer, plus et moins pour zoomer.",
     mapSources: "Afficher les sources",
     marker: "Repère : {name}",

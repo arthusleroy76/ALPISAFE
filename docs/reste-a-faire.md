@@ -296,4 +296,10 @@ Reste : validation du rendu par la personne ; décision sur l'accueil ; essai su
 
 ## Peaufinage, lot A : accueil, point du menu, boutons (30/12/2026)
 
-Fait : accueil sur un écran, point au-dessus de l'entrée courante, boutons sans contour, soulignement réservé aux phrases et aux sources. Reste : validation du rendu par la personne ; essai sur Safari, Firefox et de vrais appareils ; le pied de page dit encore « Mes sorties » ; les textes des autres écrans relèvent du lot E.
+Fait : accueil sur un écran, point au-dessus de l'entrée courante, boutons sans contour, soulignement réservé aux phrases et aux sources. Reste : validation du rendu par la personne ; essai sur Safari, Firefox et de vrais appareils ; les textes des autres écrans relèvent du lot E.
+
+## Cadre des cartes et « Options de carte » (30/12/2026)
+
+Fait, branche `carte/options-et-cadre` : toutes les cartes sont affichées d’office, s’agrandissent, se masquent et se réaffichent sans perdre cadrage ni tracé ; menu « Options de carte » (2D/3D, caméra, remise à zéro) sur chacune ; la petite carte du parcours s’ouvre à toutes les étapes ; la carte des glaciers suisses ne demande plus de clic (ses contours, environ 2,6 Mo avant compression, partent avec la page).
+
+Reste : essai sur un vrai téléphone (gestes à deux doigts, carte agrandie, 3D) et sur Safari et Firefox ; poids de la carte des glaciers à regarder avec la personne ; traductions des commandes de carte du catalogue à relire par une personne qui parle la langue avant d’ouvrir ces langues.

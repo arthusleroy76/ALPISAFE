@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
+import { MapFrame } from "@/features/carte/composants/MapFrame";
+import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { watchDay } from "@/features/refuges/composants/watch-day";
 import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
@@ -100,7 +102,6 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   /** La vue dont la liste prend la zone et le centre. */
   const [listView, setListView] = useState<MapView>();
-  const [zoom, setZoom] = useState(INITIAL.zoom);
   const [position, setPosition] = useState<Position | null>(null);
   const [locating, setLocating] = useState<"" | "asking" | "refused" | "failed">("");
   const [mapDown, setMapDown] = useState(false);
@@ -108,6 +109,9 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   const today = useSyncExternalStore(subscribeDay, localDay, () => "");
 
   const api = useRef<MapApi | null>(null);
+  const relief = useMapMode(api);
+  const threeD = relief.mode === "3d";
+  const [camera, setCamera] = useState<MapView>({ lng: INITIAL.center[0], lat: INITIAL.center[1], zoom: INITIAL.zoom });
   const list = useRef<HTMLDivElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const sheetHeading = useRef<HTMLHeadingElement>(null);
@@ -122,6 +126,12 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
       },
       get zoom() {
         return lastView.current.zoom;
+      },
+      get bearing() {
+        return lastView.current.bearing;
+      },
+      get pitch() {
+        return lastView.current.pitch;
       },
     }),
     [],
@@ -157,7 +167,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   }, []);
   const onView = (next: MapView) => {
     lastView.current = next;
-    setZoom(next.zoom);
+    setCamera(next);
     // Fiche ouverte, la carte va sur son point : la liste garde la zone d'où l'on vient.
     if (!shownInAddress()) setListView(next);
   };
@@ -222,33 +232,40 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
 
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], basemap: "topo-alpes" as const, terrain: false,
-      providers: { ...providers, terrain: { ...providers.terrain, attribution: providers.terrain.attribution.replace(/^Relief : /, frame.reliefCredit) } },
+      palette: getDirection(ACTIVE_DIRECTION)[theme], basemap: "topo-alpes" as const, terrain: threeD,
+      providers: { ...providers, terrain: { ...providers.terrain, enabled: providers.terrain.enabled && !relief.terrainDown, attribution: providers.terrain.attribution.replace(/^Relief : /, frame.reliefCredit) } },
       layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE, structures: true,
       names: { language: locale, tag: LOCALE_TAGS[locale], spots: frame.mapSpots },
     }),
-    [theme, locale, frame],
+    [theme, locale, frame, threeD, relief.terrainDown],
   );
   const marked = useMemo(() => (point ? { lng: point.lng, lat: point.lat, name: point.name ?? refugeLabels.unnamed(point.category) } : null), [point, refugeLabels]);
   const me = useMemo(() => (position ? { ...position, name: t.you } : null), [position, t]);
-  const mapWords = useMemo(() => ({ title: frame.mapTitle, sources: frame.mapSources, marker: (name: string) => frame.marker.replace("{name}", () => name) }), [frame]);
+  const mapWords = useMemo(() => ({ title: frame.mapTitle, sources: frame.mapSources, marker: (name: string) => frame.marker.replace("{name}", () => name), gestures: frame.mapGestures }), [frame]);
 
   return (
-    <div className="catalogue" data-status={status} data-zoom={zoom.toFixed(2)}>
+    <div className="catalogue" data-status={status} data-zoom={camera.zoom.toFixed(2)}>
       <div className="catalogue-intro">
         {intro}
         {languages.length > 0 && <LanguageNav label={frame.languages} locales={languages} current={locale} fiche={shown} />}
       </div>
+      <MapFrame
+        className="catalogue-cadre" words={frame.mapBar}
+        options={{
+          api, ready: status === "ready", view: camera, mode: relief.mode, onMode: relief.choose, refused: relief.refused,
+          home: () => (point ? { center: [point.lng, point.lat], zoom: SHEET_ZOOM } : INITIAL),
+        }}
+      >
       <div className="catalogue-map">
         <div className="map-area">
           {status === "no-webgl" ? (
             <p className="map-fallback">{t.noWebgl}</p>
           ) : (
             <MapCanvas
-              styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={me} weatherPoint={null}
+              styleInput={styleInput} initialView={initialView} rotation={threeD} cursor={null} place={marked} parking={me} weatherPoint={null}
               huts={NONE} onHut={noop} structures={features} onStructure={open}
-              onApi={onApi} onStatus={setStatus} onView={onView} onTile={noop} onDataError={() => setMapDown(true)} onOverlayError={noop}
-              onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide} words={mapWords}
+              onApi={onApi} onStatus={setStatus} onView={onView} onTile={relief.onTile} onDataError={() => setMapDown(true)} onOverlayError={noop}
+              onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide} words={mapWords} cooperativeGestures={!wide}
             />
           )}
           {status === "ready" && (
@@ -259,6 +276,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
           )}
         </div>
       </div>
+      </MapFrame>
 
       <div className="catalogue-panel">
         {mapDown && <p role="status" className="notice notice-warn">{t.mapDown}</p>}

@@ -23,6 +23,9 @@ import { layerNotice, RELIEF_MIN_ZOOM, SWISS_ROUTES_MIN_ZOOM, TRACES_MIN_ZOOM } 
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/features/carte/logique/slopes";
 import { ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
+import { MapSettings } from "@/features/carte/composants/MapOptions";
+import type { MapHome } from "@/features/carte/logique/camera";
+import { mapFrameTexts } from "@/shared/i18n/fr-carte-cadre";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/features/carte/logique/view-mode";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { checkpointsFromFile } from "@/features/preparation-sorties/logique/sortie/checkpoints";
@@ -247,7 +250,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const choiceBefore = useRef<MapSize | null>(null);
   const sheetBefore = useRef<SheetSize>("full");
   const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, () => true);
-  const size = shownSize({ choice: mapChoice, tab, step: outing.step, hasTrack: !!track });
+  const size = shownSize({ choice: mapChoice, tab });
   const reading = isReadingTab(tab);
   const frameLocked = useRef(false);
   // Carte couverte en entier (panneau plein écran) : son cadrage ne bouge pas.
@@ -919,7 +922,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
-  const menuOpened = compact && menuOpen;
+  const menuOpened = menuOpen;
   useEffect(() => {
     if (!menuOpened) return;
     const outside = (event: PointerEvent) => {
@@ -950,7 +953,15 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       options={[{ value: "2d", label: "2D" }, { value: "3d", label: "3D", disabled: terrainStatus === "unavailable", title: terrainStatus === "unavailable" ? "Relief indisponible" : "Relief réel, non exagéré" }]}
     />
   );
-  const mapMenu = compact && (
+  const trackHome = (): MapHome => {
+    const bounds = track && trackBounds(track.gpx.segments);
+    return bounds ? { bounds } : CARTE_VIEW;
+  };
+  const mapSettings = {
+    api, ready: mapStatus === "ready", view: mapView, mode: view.mode, onMode: chooseMode, home: trackHome,
+    refused: terrainStatus === "ok" ? null : providers.terrain.enabled ? ("down" as const) : ("off" as const),
+  };
+  const mapMenu = (
     <div
       ref={menu} className="map-menu-wrap"
       onKeyDown={(event) => {
@@ -960,13 +971,18 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         menu.current?.querySelector<HTMLElement>(".map-menu-button")?.focus();
       }}
     >
-      <button type="button" className="button button-petit map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={frExplorateur.mapMenu.label} onClick={() => setMenuOpen(!menuOpened)}>{frExplorateur.mapMenu.short}</button>
+      <button type="button" className="button button-petit map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={mapFrameTexts.options} onClick={() => setMenuOpen(!menuOpened)}><Icon name="layers" /><span>{mapFrameTexts.optionsShort}</span></button>
       {menuOpened && (
-        <div id="map-menu" className="map-menu" role="group" aria-label={frExplorateur.mapMenu.popup}>
-          {basemapSwitch}
-          {modeSwitch}
-          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{frExplorateur.basemaps[basemap.active]}</strong></p>
-          <p className="map-menu-center">{centerText}</p>
+        <div id="map-menu" className="map-menu map-options" role="group" aria-label={mapFrameTexts.options}>
+          {compact && (
+            <>
+              {basemapSwitch}
+              {modeSwitch}
+              <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{frExplorateur.basemaps[basemap.active]}</strong></p>
+            </>
+          )}
+          <MapSettings {...mapSettings} modeSwitch={false} />
+          {compact && <p className="map-menu-center">{centerText}</p>}
         </div>
       )}
     </div>
@@ -1128,7 +1144,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />
         )}
         <div className="overlay overlay-top">
-          {compact ? mapMenu : (<>{basemapSwitch}{modeSwitch}</>)}
+          {compact ? mapMenu : (<>{basemapSwitch}<div className="overlay-top-end">{modeSwitch}{mapMenu}</div></>)}
         </div>
         {zoneShown && (
           <div className="overlay overlay-zone">
@@ -1206,8 +1222,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           </div>
         )}
         <div className="overlay overlay-map-controls" role="group" aria-label={frExplorateur.mapSize.controls}>
-          <button type="button" className="button button-petit map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? frExplorateur.mapSize.backTo[tab] : frExplorateur.mapSize.enlarge}</button>
-          {reading && size === "side" && <button type="button" className="button button-petit map-control" data-map-control="hide" onClick={hideMap}>{frExplorateur.mapSize.hide}</button>}
+          <button type="button" className="button button-petit map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? mapFrameTexts.reduce : mapFrameTexts.enlarge}</button>
+          {size === "side" && <button type="button" className="button button-petit map-control" data-map-control="hide" onClick={hideMap}>{frExplorateur.mapSize.hide}</button>}
           {tab !== "explorer" && size !== "large" && <button type="button" className="button button-petit map-control" onClick={() => openTab("explorer")}><Icon name="layers" /><span>{frExplorateur.explore.open}</span></button>}
         </div>
         {compact

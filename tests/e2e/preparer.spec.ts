@@ -460,8 +460,8 @@ test("petite carte : masquée, elle le reste après rechargement ; la poignée s
   await expect(handle).toHaveAttribute("aria-valuenow", "240");
   await handle.press("ArrowDown");
   await expect(handle).toHaveAttribute("aria-valuenow", "280");
-  await map.getByRole("button", { name: "Masquer" }).click();
-  await expect(map.locator(".prep-map")).toHaveCount(0);
+  await map.getByRole("button", { name: "Masquer la carte" }).click();
+  await expect(map.locator(".prep-map")).toBeHidden();
   await page.reload();
   await expect(map.getByRole("button", { name: "Afficher la carte" })).toBeVisible();
   await expect(map.locator(".prep-map")).toHaveCount(0);

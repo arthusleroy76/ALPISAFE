@@ -71,16 +71,22 @@ Remplace le trait sous l'entrée survolée ou courante. Un point de 7 px (`--as-
 
 ## Carte : configurateur de sortie (`/fr/carte`, 22/12/2026, provisoire)
 Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la personne** : à lui montrer avant de le figer. Conception : `refonte/2026-12-22-configurateur-carte-design.md`.
-- Ordinateur : panneau de travail à gauche (`--work-w`, 40 % entre 360 et 600 px) et carte à droite, alignés sous l'en-tête, séparés d'un trait à l'encre. Plus de fenêtre flottante ni de voile. « Agrandir la carte » efface le panneau, « Revenir à … » le rend sans changer le cadrage.
+- Ordinateur : panneau de travail à gauche (`--work-w`, 40 % entre 360 et 600 px) et carte à droite, alignés sous l'en-tête, séparés d'un trait à l'encre. Plus de fenêtre flottante ni de voile. « Agrandir la carte » efface le panneau, « Réduire la carte » le rend sans changer le cadrage.
 - Rail du parcours à la place des quatre onglets : Sortie, Conditions, Organisation, Récapitulatif. Chaque case écrit son état sous son nom (« À choisir », « Prévision demandée à 14 h 05 », « 3 points à renseigner », « Préparation enregistrée »), jamais un score ni « prêt ». Case ouverte en noir plein, comme le reste de Glacier. Noms en casse normale (plus de petites capitales).
 - Une action principale par vue, en noir plein (« Chercher », « Ouvrir cet itinéraire », « Voir les conditions », « Voir la fiche source ») ; les autres en pilule à trait ou soulignées.
-- Contrôles de carte : « Fond de carte » (fond, 2D/3D, rappel du fond) en menu, zoom à droite, « Agrandir la carte » et « Lieux et couches » en bas à gauche, « Rechercher dans cette zone » en noir plein en haut à droite, seulement après un changement de cadrage.
+- Contrôles de carte : « Options de carte » (2D/3D, caméra, remise à zéro, et sur petite carte le fond) en menu, zoom à droite, « Agrandir la carte », « Masquer la carte » et « Lieux et couches » en bas à gauche, « Rechercher dans cette zone » en noir plein en haut à droite, seulement après un changement de cadrage.
 - Le cadrage vise la partie visible (`visiblePadding` dans `src/features/carte/logique/frame.ts`). Les sources de la carte restent visibles.
+
+## Cadre commun des cartes (30/12/2026)
+Conception : `superpowers/specs/2026-12-30-peaufinage-design.md`, section 3. Code : `src/features/carte/composants/MapFrame.tsx`, `MapOptions.tsx`, styles `src/features/carte/options-carte.css`.
+- Toute carte du site est affichée d’office. Sa barre dit les mêmes mots partout : « Options de carte », « Agrandir la carte » / « Réduire la carte », « Masquer la carte » / « Afficher la carte ». Posée au-dessus d’une carte dans une page, sur la carte quand la carte est la page ; l’explorateur garde ses places (menu en haut, taille en bas à gauche, poignée de la feuille sur téléphone).
+- Masquer ne démonte pas la carte : cadrage, caméra, tracé et repères sont intacts au retour. Agrandie, elle occupe l’écran, le reste de la page est inerte, Échap la réduit, les sources restent visibles.
+- Menu « Options de carte » : 2D (défaut) ou 3D, zoom, orientation et inclinaison écrites, « Remettre le cadrage à zéro » (vue de départ de cette carte, nord en haut). Le choix 2D/3D est gardé sur l’appareil. Relief en panne : « 3D » désactivé, raison écrite.
 
 ## Parcours « Préparer une sortie » (`/fr/preparer`, 23/12/2026, provisoire)
 
 - Conditions : bulletin à gauche, retours sur une ligne de temps à droite, sans couleur de jugement. Organisation : une ligne verticale (veille, accès, départ, groupe), matériel replié en cases carrées. Repli : deux pages en regard, « Si… » et « Alors… », heure limite entre les deux.
-- Petite carte (hors Lieu et Relire) : ouverte sur ordinateur pour Conditions et Organisation, derrière « Afficher la carte » ailleurs ; hauteur à la poignée (pointeur, flèches), choix gardé sur l’appareil, rien de chargé quand elle est masquée.
+- Petite carte (hors Lieu et Relire) : ouverte d’office à toutes les étapes et à toutes les largeurs (30/12/2026) ; un masquage reste gardé sur l’appareil et une carte masquée à l’arrivée ne charge rien ; hauteur à la poignée (pointeur, flèches). Sur téléphone, un doigt fait défiler la page, deux doigts déplacent la carte.
 - Trois compositions : la carte plein écran avec un bandeau de 360 px posé dessus dès 768 px, qui défile à l'intérieur (Lieu et date), la journée de gauche à droite sur un axe du temps commun au profil et aux créneaux (Météo), une feuille de carnet centrée (Relire).
 - Barre de parcours (84 px à partir de 1200 px) : un sentier de carte en pointillés, segments inégaux et quelques lacets, qui passe par six points. La navigation n'a jamais de pilule ; les actions sont à part. L'état se lit par la forme (petit cercle fin, cercle vide, disque plein, coche, losange) et par un mot, jamais par la couleur seule. Aucun pourcentage.
 - L'étape ouverte prend `--as-cta` cerné de `--as-cta-line` (replis : l'accent et l'encre), plus grande, libellé gras.
