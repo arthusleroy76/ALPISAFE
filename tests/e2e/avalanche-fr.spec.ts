@@ -25,6 +25,8 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
 
   await section(page).getByLabel("Massif").selectOption({ label: "Belledonne" });
   await show(page).click();
+  await expect(section(page).getByText("BERA, bulletin d’estimation du risque d’avalanche")).toBeVisible();
+  await expect(section(page).getByText("Source : Météo-France (BERA)", { exact: false })).toBeVisible();
   await expect(section(page).getByText("Degré 3 sur 5 : marqué, au-dessus de 2100 m, évoluant vers 2 (limité)")).toBeVisible();
   await expect(section(page).getByText("Degré 2 sur 5 : limité, en dessous de 2100 m")).toBeVisible();
   await expect(section(page).getByText("Pentes les plus dangereuses : N, NE, NO")).toBeVisible();
@@ -38,7 +40,7 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
   await expect(section(page).getByText("pas d’une pente en particulier", { exact: false })).toBeVisible();
   await expect(section(page).getByText("Tendance fictive.")).toBeVisible();
   await expect(section(page).getByText(/^Degré maximal annoncé : \d sur 5/)).toBeVisible();
-  await expect(section(page).getByRole("link", { name: "Lire le bulletin officiel sur meteofrance.com" })).toHaveAttribute("href", "https://meteofrance.com/meteo-montagne");
+  await expect(section(page).getByRole("link", { name: "Lire le BERA sur meteofrance.com" })).toHaveAttribute("href", "https://meteofrance.com/meteo-montagne");
   await expect(section(page).getByRole("link", { name: "Licence Ouverte 2.0" })).toHaveAttribute("href", "https://www.etalab.gouv.fr/licence-ouverte-open-licence");
 
   const relay = asked(network).map((r) => new URL(r.url));
