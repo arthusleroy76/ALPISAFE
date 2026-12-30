@@ -20,9 +20,11 @@ export function More({ label = "Ce qui part", children }: { label?: string; chil
   useEffect(() => {
     const node = bubble.current;
     if (!node) return;
+    let placedAt: DOMRect | null = null;
     const place = () => {
       const anchor = button.current?.getBoundingClientRect();
       if (!anchor) return;
+      placedAt = anchor;
       const width = Math.min(22 * parseFloat(getComputedStyle(document.documentElement).fontSize), window.innerWidth - 2 * MARGIN);
       const room = window.innerHeight - anchor.bottom;
       const below = room >= 160 || room >= anchor.top;
@@ -34,14 +36,20 @@ export function More({ label = "Ce qui part", children }: { label?: string; chil
       node.style.maxHeight = `${(below ? window.innerHeight - anchor.bottom : anchor.top) - GAP - MARGIN}px`;
     };
     const close = () => node.hidePopover();
+    // Le navigateur annonce un défilement après coup : celui d'avant le clic peut arriver une fois la bulle ouverte.
+    const closeIfMoved = () => {
+      const anchor = button.current?.getBoundingClientRect();
+      if (anchor && placedAt && Math.abs(anchor.top - placedAt.top) < 1 && Math.abs(anchor.left - placedAt.left) < 1) return;
+      close();
+    };
     const onToggle = (event: Event) => {
       const opened = (event as ToggleEvent).newState === "open";
       setOpen(opened);
       if (opened) {
-        window.addEventListener("scroll", close, true);
+        window.addEventListener("scroll", closeIfMoved, true);
         window.addEventListener("resize", close);
       } else {
-        window.removeEventListener("scroll", close, true);
+        window.removeEventListener("scroll", closeIfMoved, true);
         window.removeEventListener("resize", close);
       }
     };
@@ -51,7 +59,7 @@ export function More({ label = "Ce qui part", children }: { label?: string; chil
     return () => {
       node.removeEventListener("beforetoggle", onBeforeToggle);
       node.removeEventListener("toggle", onToggle);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", closeIfMoved, true);
       window.removeEventListener("resize", close);
     };
   }, []);

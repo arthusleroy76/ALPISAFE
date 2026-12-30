@@ -33,6 +33,22 @@ test("(i) : un second clic ou un clic ailleurs ferme la bulle", async ({ page })
   await expect(bubble(page)).toBeHidden();
 });
 
+test("(i) : la fin d'un défilement antérieur au clic laisse la bulle ouverte, le suivant la ferme", async ({ page }) => {
+  await openMap(page);
+  // Le navigateur annonce un défilement à l'image suivante : ici après l'ouverture, alors que le bouton ne bouge plus.
+  await tip(page).evaluate(async (button: HTMLElement) => {
+    const announced = new Promise((resolve) => window.addEventListener("scroll", resolve, { capture: true, once: true }));
+    button.scrollIntoView({ block: "center" });
+    button.click();
+    await announced;
+  });
+  await expect(tip(page)).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(300);
+  await expect(bubble(page)).toBeVisible();
+  await page.locator(".panel-content").evaluate((panel) => panel.scrollBy(0, -40));
+  await expect(bubble(page)).toBeHidden();
+});
+
 test("(i) : cible de 44 px, bulle près du bouton, texte de 22 rem au plus", async ({ page }) => {
   await openMap(page);
   await tip(page).scrollIntoViewIfNeeded();
