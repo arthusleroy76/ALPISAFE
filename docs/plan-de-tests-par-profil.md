@@ -95,6 +95,8 @@ Couverture e2e existante : aucune, faute de fonctionnalité dédiée aux débuta
 
 ## Protocole de test avec les 25 volontaires de la bêta
 
+Les missions à donner aux volontaires sont sur la page `/fr/essai` (lot 46) ; l'invitation et l'ouverture de l'accès, dans `essai-volontaires.md`.
+
 **Rappel** : aucune adresse, aucun nom, aucune donnée personnelle d'un volontaire ne doit entrer dans ce dépôt. Le recrutement et l'envoi des invitations restent faits par la personne, hors du code (`demandes-en-attente.md`, section 1).
 
 1. **Répartition indicative** (hypothèse, à ajuster au recrutement réel) : des 25 volontaires déjà identifiés (23 adresses valides, section 1.5 de l'analyse), viser une couverture des profils mesurés — encadrants (P1), experts (P2), intermédiaires (P3) — en priorité, puisque ce sont les profils dominants de l'échantillon (37 encadrants, 10 experts, 10 intermédiaires sur 51). Compléter si possible avec des profils hors neige (P4) et solo (P5), sous-représentés.
