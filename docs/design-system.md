@@ -1,7 +1,7 @@
 # Système visuel
 
 ## Palette en vigueur : « Braise » (26/12/2026)
-Choix de la personne le 26/12/2026 : la palette « Ciridae » vue sur styles.refero.design. Seules les couleurs sont reprises, ni la police ni les formes. Elle vaut pour tout le site **sauf la page d'accueil**, figée. Remplace « Nuances de gris » (23/12/2026).
+Choix de la personne le 26/12/2026 : la palette « Ciridae » vue sur styles.refero.design. Seules les couleurs sont reprises, ni la police ni les formes. Elle vaut pour tout le site **sauf la page d'accueil**, qui garde sa palette de nuit (elle n'est plus figée depuis le 30/12/2026). Remplace « Nuances de gris » (23/12/2026).
 
 | Rôle (variable) | Clair | Sombre |
 |---|---|---|
@@ -14,14 +14,14 @@ Choix de la personne le 26/12/2026 : la palette « Ciridae » vue sur styles.ref
 | Bouton principal (`cta`, `cta-ink`, `cta-line`) | noir `#0b0b0b`, texte blanc | blanc, texte `#0b0b0b` |
 | Cotations (`grade-1` à `grade-7`) | `#757575` à `#161616` | `#828282` à `#f5f5f5` |
 
-- **Braise** : icônes, pointillés des lignes de temps, trait sous l'entrée du menu. Jamais un aplat de bouton, jamais du petit texte (3,2:1 sur l'os). Sur l'os foncé elle tombe à 2,8:1 : l'icône y double toujours un mot écrit. Elle ressemble à l'orange du danger 3 : elle ne va donc ni sur la carte, ni sur une jauge de cotation, ni à côté d'un degré d'avalanche.
+- **Braise** : icônes, pointillés des lignes de temps, point au-dessus de l'entrée courante du menu. Jamais un aplat de bouton, jamais du petit texte (3,2:1 sur l'os). Sur l'os foncé elle tombe à 2,8:1 : l'icône y double toujours un mot écrit. Elle ressemble à l'orange du danger 3 : elle ne va donc ni sur la carte, ni sur une jauge de cotation, ni à côté d'un degré d'avalanche.
 - **Un seul ton ajouté** à la palette d'origine : `#373a3a`, surface secondaire de nuit. Sur l'acier `#484848`, les messages de danger tombaient à 4,2:1.
 - **Du blanc franc et des paliers visibles** : le test refuse deux tons voisins séparés par moins de 1,13 (1,14 avant ; os et os foncé sont à 1,139).
 - **Trois tons** (fond, surface, surface secondaire) séparent les blocs sans filet. Un champ prend le ton opposé à celui de sa nappe (`--prep-field`). Le ton range la page, il ne porte jamais seul une information.
 - **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre est `#ff9850`.
 - **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde sa propre échelle `--as-grade-*`, en gris : une difficulté n'est pas un danger.
-- **Nappe** : la bande floue des pages de texte est retirée (23/12). L'accueil garde ses teintes (`NAPPE_ACCUEIL`) pour le survol des lignes, le trait du manifeste et l'ombre des textes.
-- **Accueil** : palettes `HOME_LIGHT` et `HOME_DARK` de `tokens.ts`, copie de « Glacier » ; `src/ui/tests/tokens.test.ts` en vérifie les valeurs. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
+- **Nappe** : la bande floue des pages de texte est retirée (23/12). L'accueil garde ses teintes (`NAPPE_ACCUEIL`) pour l'ombre des textes.
+- **Accueil** : palette `HOME_DARK` de `tokens.ts`, copie de « Glacier » de nuit ; `src/ui/tests/tokens.test.ts` en vérifie les valeurs. La bande claire (`.clair`) est retirée. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
 
 ## Grammaire « Glacier » (lots 1 à 5, 8-9/12/2026), toujours en vigueur hors couleurs
 Conception : `refonte/2026-12-08-refonte-glacier-design.md`. Remplace « Brun et sauge » partout sauf la scène 3D de l'accueil. Les décisions plus anciennes sont gardées plus bas, pour mémoire.
@@ -37,6 +37,7 @@ Conception : `refonte/2026-12-08-refonte-glacier-design.md`. Remplace « Brun et
 - **À valider par la personne** : intensité du mouvement, aspect des cases en pilule ; icônes, logo (provisoire), photos.
 
 ## Historique des décisions
+- 30/12/2026 : la personne demande un site plus épuré et moins générique (« rendu template IA »). Elle lève la règle « accueil figé », remplace le trait du menu par un point, et les contours et soulignements par des fonds. Conception : `superpowers/specs/2026-12-30-peaufinage-design.md`. Rendu à valider.
 - 26/12/2026 : la personne envoie une capture de la palette « Ciridae » et demande de la prendre pour le site. « Nuances de gris » est remplacée. L'accueil reste figé, selon la décision du 23/12/2026. Rendu à valider par la personne.
 - 23/12/2026 : la personne a fourni des listes de signes d'un site fait par une IA et demandé de les retirer en gardant animations, interactions et 3D. Retirés : surtitres, capitales espacées, numéros 01 à 05, pastilles, traits sur le côté des messages, flèches des boutons, tirets longs, coches en emoji, bande floue des pages de texte. La scène, le fil rouge, les lettres, les apparitions, le badge, les survols et le trait du manifeste sont inchangés. Rendu à valider par la personne.
 - 23/12/2026, plus tard : la personne demande de tout repasser en nuances de gris. « Chocolat Glacier » est remplacée avant d'avoir été en ligne ; ses valeurs restent dans l'historique git (commit `7e64aef`). Les cotations quittent le bleu ardoise. La carte et les pages de texte gardent leur fond gris uni, sans bloc blanc (choix de la personne).
@@ -55,14 +56,18 @@ Conception : `refonte/2026-12-08-refonte-glacier-design.md`. Remplace « Brun et
 
 ## En-tête et onglets (validés le 1er/12)
 - 1er/12 : les onglets du haut sont **validés** dans leur ensemble (« Oui, parfait », à « Les onglets du haut te conviennent ? »). Ne pas reposer la question.
-Demande : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc ». Quatre entrées mises en avant (Carte, Préparer une sortie, Météo, Marketplace), soulignées quand elles sont courantes ; « Sources » et « Sécurité » à droite, en gris et en plus léger. Sur téléphone : deux lignes, les quatre entrées sur la seconde. Cibles de 44 px au moins. Une entrée sans fonction n'est pas ajoutée sans demande.
+Demande : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc ». Quatre entrées mises en avant (Carte, Préparer une sortie, Météo, Marketplace), marquées quand elles sont courantes (un point, voir ci-dessous) ; « Sources » et « Sécurité » à droite, en gris et en plus léger. Sur téléphone : deux lignes, les quatre entrées sur la seconde. Cibles de 44 px au moins. Une entrée sans fonction n'est pas ajoutée sans demande.
 - 1er/12 : les onglets sur une seconde ligne au téléphone sont **validés** (« Oui, garde »). Ne pas reposer la question.
 
+### Point de l'entrée courante (30/12/2026, à valider par la personne)
+Remplace le trait sous l'entrée survolée ou courante. Un point de 7 px (`--as-icon`) au-dessus du libellé de l'entrée courante ; au changement de page il saute en cloche de l'ancienne à la nouvelle (540 ms, `transform` seul, écrasement à l'atterrissage), menu « Informations » compris. Sans entrée courante (accueil), pas de point. « Réduire les animations » : il se pose directement. L'état ne repose jamais sur lui seul : `aria-current` et un libellé épaissi sans décalage. Aucune référence visuelle n'a été reçue : le mouvement suit la description écrite. Code : `src/ui/layout/NavDot.tsx`, `nav-dot.ts`.
+
 ## Accueil de nuit
+- **Contenu (30/12/2026, à valider)** : un écran. L'accroche « Lis la montagne avant d’y aller. », les fonctions allumées en sous-titres qui sont des boutons (la première, « Préparer une sortie », pleine et verte), une ligne de limite avec le lien vers la page Sécurité. Retirés : phrase d'appui, badge « DÉFILE », cartes d'étapes, manifeste, quatre lignes, bande noire, pied clair. La scène montre la trace entière d'un seul point de vue ; la main la tourne.
 - Toujours sombre, quel que soit le thème : `data-nuit` dans l'en-tête de `/fr` applique `nightPalette` (fond `#000`), sans bouton de thème. Les autres pages gardent clair et sombre.
 - Rouge `thread` réservé à l'accueil (`accueil.css` et la scène) : jamais sur la carte ni les données, où le rouge signale un danger. Mention « illustratif, pas un itinéraire » toujours visible.
 - Relief : roche presque noire, neige et arêtes à la lune, courbes de niveau claires, vallées fondues dans le noir, neige en suspension, étoiles, onde qui remonte les altitudes ; le point rouge éclaire les pentes, la souris révèle les courbes.
-- Mouvement : lettres soulevées, basculées et rougeoyantes près de la souris ; apparitions à la lecture ; cartes inclinées vers le pointeur ; boutons aimantés. Tout s'arrête avec « réduire les animations » (scène fixe, fil complet) ; sans JavaScript tout est visible.
+- Mouvement : lettres du titre qui prennent du poids près de la souris et apparaissent une fois ; boutons liquides. Tout s'arrête avec « réduire les animations » (scène fixe) ; sans JavaScript tout est visible.
 
 ## Carte : configurateur de sortie (`/fr/carte`, 22/12/2026, provisoire)
 Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la personne** : à lui montrer avant de le figer. Conception : `refonte/2026-12-22-configurateur-carte-design.md`.
@@ -100,8 +105,8 @@ Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la tra
 
 ## Boutons (29/12/2026, couleurs et mouvement revus le 30/12/2026 à la demande de la personne)
 Conceptions : `superpowers/specs/2026-12-29-boutons-liquides-design.md`, puis `superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`. Demande de la personne : pour les boutons seulement, les règles « ni ressort ni rebond » et « jamais de vert pour un état » sont levées. Elles restent partout ailleurs.
-- **Formes** : pilule au repos, jamais soulignée. Principal plein, secondaire à contour, discret sur un voile sans contour. Tailles 56, 48 et 44 px, ronde de 44 px pour une icône seule.
-- **Mouvement** : à la souris ou au stylet, le bouton gonfle un peu à l'abscisse du pointeur, en haut comme en bas. À l'appui, il se resserre autour du pointeur tant qu'on appuie. Au relâchement, une onde part vers les bouts. Rien ne se déforme au doigt, au clavier, avec « réduire les animations », en contraste forcé, désactivé ou sur l'accueil ; au doigt et au clavier, l'appui écrase la pilule (0,96).
+- **Formes** (contour retiré le 30/12/2026, demande de la personne) : pilule au repos, jamais soulignée, **aucun contour**. Principal plein ; secondaire sur un fond à 14 % d'encre (ou de son ton) ; discret sur un voile à 7 %. Chaque fond se détache de sa nappe (au moins 1,13, `toneCouples`). Sur la carte, fond plein et opaque. Même règle pour le bouton de thème, « Aller à », le « i », les sélecteurs, les onglets à bascule et les boutons ronds ; les champs de saisie gardent leur limite. En contraste forcé, le trait transparent reparaît. Tailles 56, 48 et 44 px, ronde de 44 px pour une icône seule.
+- **Mouvement** : à la souris ou au stylet, le bouton gonfle un peu à l'abscisse du pointeur, en haut comme en bas. À l'appui, il se resserre autour du pointeur tant qu'on appuie. Au relâchement, une onde part vers les bouts. Rien ne se déforme au doigt, au clavier, avec « réduire les animations », en contraste forcé ou désactivé ; au doigt et au clavier, l'appui écrase la pilule (0,96).
 - **Couleur selon le sens** (`data-tone`), à poser sur tout nouveau bouton d'action :
   - vert `valide` : valider, enregistrer, ajouter, choisir, garder, envoyer, partager, continuer, reprendre, préparer ;
   - rouge `danger` : annuler, laisser, retirer, supprimer, refuser, arrêter, ne plus suivre ;
@@ -109,18 +114,23 @@ Conceptions : `superpowers/specs/2026-12-29-boutons-liquides-design.md`, puis `s
   - sans ton : chercher, lire, ouvrir, fermer, revenir, télécharger, copier, régler la carte, et les choix à bascule.
 - Un bouton dont le libellé change de sens change de ton avec lui. Le mot dit toujours l'action : la couleur ne porte jamais seule le sens.
 - **Exception** : les quatre réponses de « Ta décision » (maintenir, adapter, reporter, annuler) restent neutres. Les colorer donnerait un feu vert à la sortie et ferait du renoncement une faute.
-- **Aucune surbrillance** (demande de la personne, 30/12/2026) : ni lueur sous le curseur, ni halo autour, ni voile plus dense au survol. Le mouvement suffit ; un bouton à contour sans ton garde son trait plus net. Au clavier, l'anneau de focus et le voile dense restent.
+- **Aucune surbrillance** (demande de la personne, 30/12/2026) : ni lueur sous le curseur, ni halo autour, ni voile plus dense au survol. Le mouvement suffit. Au clavier, l'anneau de focus et le voile dense restent.
 - Le vert ne veut jamais dire « sûr ». Aucun ton ne reprend une teinte de l'échelle d'avalanche. Contrastes dans `toneCouples` (`src/ui/styles/contrast.ts`).
 - **Groupes à bascule** : le choix glisse d'une option à l'autre ; plusieurs choix voisins se soudent.
 - **« i » d'information** : le bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes de texte. Il s'écrase à l'appui (0,92, soit deux pixels, comme un bouton de 44 px) et se remplit quand sa bulle est ouverte. Pas de contour liquide : il serait calculé sur la cible invisible, pas sur le disque.
-- **« Aller à »** : mêmes variables et même mouvement que les autres, avec le trait plus léger du bouton de thème, son voisin. Sur l'accueil, il garde son aspect et ne bouge pas.
+- **« Aller à »** : mêmes variables et même mouvement que les autres, sur toutes les pages, accueil compris.
 - La braise n'est plus une couleur de bouton : trop proche du rouge en thème sombre, elle a laissé la place à un orange franc.
+
+## Soulignements (30/12/2026, demande de la personne)
+- Souligné : un lien placé dans une phrase, une liste ou un tableau, les liens de source et les crédits de la carte.
+- Jamais souligné : boutons, menus, onglets, titres. Un lien d'action isolé est un bouton discret ; un titre ou une ligne qui mène à une page porte un voile.
+- Un lien sans soulignement se reconnaît à son fond ou à sa forme, jamais à la couleur seule.
 
 ## « Aller à », la recherche de l’en-tête (28/12/2026, provisoire)
 Conception : `superpowers/specs/2026-12-28-aller-a-design.md`. **Pas encore validé par la personne.**
-- Bouton du système (voir « Boutons »), à trait fin comme le bouton de thème : rond avec la loupe seule, pilule avec « Aller à » écrit à partir de 1100 px, 44 px.
+- Bouton du système (voir « Boutons »), plein comme le bouton de thème : rond avec la loupe seule, pilule avec « Aller à » écrit à partir de 1100 px, 44 px.
 - Fenêtre : l’allure de la feuille de « Préparer » (surface, voile noir à 50 %, « Fermer » souligné), posée en haut pour rester au-dessus du clavier virtuel, angles de 0,75 rem.
-- Choix courant d’une liste : ton `surface-alt` et soulignement, jamais la couleur seule.
+- Choix courant d’une liste : ton `surface-alt` et graisse (couleurs du système en contraste forcé), jamais la couleur seule.
 - Avec « Compte » dans le menu, les liens se resserrent entre 768 et 1099 px et sous 375 px.
 
 ## Encore à valider

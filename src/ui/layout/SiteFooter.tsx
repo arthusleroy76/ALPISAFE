@@ -4,8 +4,7 @@ import { toolPages } from "@/ui/layout/outils";
 import { providers, waterAvailable } from "@/shared/providers";
 
 /** Pied de page en petits blocs : ce qu'est AlpiSafe, ses pages, ses sources. */
-export function SiteFooter({ className, prefetch }: {
-  className?: string;
+export function SiteFooter({ prefetch }: {
   /** `false` : une page courte, faite pour le terrain, ne télécharge pas d'avance les pages du pied. */
   prefetch?: boolean;
 } = {}) {
@@ -18,7 +17,7 @@ export function SiteFooter({ className, prefetch }: {
     { href: "/fr/mentions-legales", label: "Mentions légales" },
   ];
   return (
-    <footer className={className ? `site-footer ${className}` : "site-footer"}>
+    <footer className="site-footer">
       <div>
         <p>
           <b>AlpiSafe</b>

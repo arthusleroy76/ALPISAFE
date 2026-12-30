@@ -15,8 +15,11 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Part du ton (ou de l'encre) dans le voile d'un bouton discret, au repos puis sous le focus du clavier ; les mêmes que `globals.css`. */
-export const VOILE = { repos: 0.07, focus: 0.14 } as const;
+/**
+ * Part du ton (ou de l'encre) dans le fond d'un bouton : discret au repos, discret sous le focus du clavier, secondaire.
+ * Les mêmes que `globals.css`.
+ */
+export const VOILE = { repos: 0.07, focus: 0.14, plein: 0.14 } as const;
 
 function mix(a: string, b: string, part: number): string {
   return `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("")}`;
@@ -38,8 +41,15 @@ export function toneCouples(p: Palette): Couple[] {
       ajoute(`${ton} : texte sur voile de ${nom}`, texte, mix(texte, page, VOILE.focus));
     }
     for (const [nom, page] of pages.slice(0, 2)) ajoute(`${ton} : fond contre ${nom}`, fond, page, 3);
+    // Sans contour : seul le fond dit où est le bouton.
+    for (const [nom, page] of pages) ajoute(`${ton} : voile contre ${nom}`, mix(texte, page, VOILE.plein), page, 1.13);
   }
-  for (const [nom, page] of pages) ajoute(`discret : encre sur voile de ${nom}`, p.ink, mix(p.ink, page, VOILE.focus));
+  for (const [nom, page] of pages) {
+    ajoute(`discret : encre sur voile de ${nom}`, p.ink, mix(p.ink, page, VOILE.focus));
+    ajoute(`discret : fond contre ${nom}`, mix(p.ink, page, VOILE.repos), page, 1.13);
+    ajoute(`secondaire : fond contre ${nom}`, mix(p.ink, page, VOILE.plein), page, 1.13);
+    ajoute(`secondaire : encre sur ${nom}`, p.ink, mix(p.ink, page, VOILE.plein));
+  }
   ajoute("désactivé : texte", p.inkMuted, p.surfaceAlt);
   return couples;
 }
