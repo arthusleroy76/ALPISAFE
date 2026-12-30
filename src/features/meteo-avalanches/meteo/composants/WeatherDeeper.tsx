@@ -25,7 +25,7 @@ function PastDaysFold({ levels }: { levels: Level[] }) {
   const [opened, setOpened] = useState(false);
   return (
     <details className="more wx-details" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
-      <summary>{altitudeTexts.pastDays}</summary>
+      <summary className="button button-quiet button-petit">{altitudeTexts.pastDays}</summary>
       {opened && <PastDays levels={levels} />}
     </details>
   );
@@ -46,7 +46,7 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
       {day && (
         <>
           <details className="more wx-details">
-            <summary>{labels.detail}</summary>
+            <summary className="button button-quiet button-petit">{labels.detail}</summary>
             <table className="forecast">
               <caption>Prévision heure par heure, {day.label}</caption>
               <thead>
@@ -57,20 +57,20 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
             <p className="hint">{fr.weather.legend}</p>
           </details>
           <details className="more wx-details">
-            <summary>{altitudeTexts.title}</summary>
+            <summary className="button button-quiet button-petit">{altitudeTexts.title}</summary>
             <AltitudeLevels segments={segments} point={point} groundElevation={forecast.elevation} day={day} timezone={timezone} now={now} />
           </details>
           <details className="more wx-details">
-            <summary>{aloftTexts.title}</summary>
+            <summary className="button button-quiet button-petit">{aloftTexts.title}</summary>
             <AloftSection point={point} day={day} timezone={timezone} now={now} top={top} />
           </details>
           <details className="more wx-details">
-            <summary>{labels.compare}</summary>
+            <summary className="button button-quiet button-petit">{labels.compare}</summary>
             <ModelComparison point={point} day={day} timezone={timezone} />
           </details>
           {providers.ensemble.enabled && (
             <details className="more wx-details">
-              <summary>{ensembleTexts.title}</summary>
+              <summary className="button button-quiet button-petit">{ensembleTexts.title}</summary>
               <EnsembleRange key={`${point.lat},${point.lng}`} point={point} />
             </details>
           )}
@@ -78,7 +78,7 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
       )}
       {trace?.status === "ok" && <PastDaysFold key={trace.levels.map((level) => `${level.lat},${level.lng}`).join(";")} levels={trace.levels} />}
       <details className="more wx-details">
-        <summary>{labels.models}</summary>
+        <summary className="button button-quiet button-petit">{labels.models}</summary>
         <p className="hint">{fr.weather.models}</p>
         <ul className="forecast-models">
           {MODELS.map((model) => {

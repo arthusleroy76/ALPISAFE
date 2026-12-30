@@ -28,7 +28,7 @@ export function BriefingSection({ track, outing, glaciers, loading }: { track: L
           <ul aria-labelledby="briefing-changes">{changes.lines.slice(0, SHOWN_GLACIERS).map((line) => <li key={line}>{line}</li>)}</ul>
           {changes.lines.length > SHOWN_GLACIERS && (
             <details className="more">
-              <summary>{fr.sheet.glaciers.more(changes.lines.length - SHOWN_GLACIERS)}</summary>
+              <summary className="button button-quiet button-petit">{fr.sheet.glaciers.more(changes.lines.length - SHOWN_GLACIERS)}</summary>
               <ul aria-label={fr.sheet.glaciers.moreList}>{changes.lines.slice(SHOWN_GLACIERS).map((line) => <li key={line}>{line}</li>)}</ul>
             </details>
           )}

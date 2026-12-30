@@ -28,7 +28,7 @@ function Item({ closure, title: Title, today, detourOnly }: { closure: Closure; 
       <p><a href={closure.link} target="_blank" rel="noopener">{t.official}</a></p>
       {closure.more && <p><a href={closure.more} target="_blank" rel="noopener">{t.more}</a></p>}
       <details className="more">
-        <summary>{t.german}</summary>
+        <summary className="button button-quiet button-petit">{t.german}</summary>
         <div lang="de">
           <p>{german.title}</p>
           <p>{facts(german)}</p>
@@ -73,7 +73,7 @@ export default function SwissClosures({ closures, search, lines, partial, title 
           {sorted.near.length > 0 && <ul>{sorted.near.map(item)}</ul>}
           {farther.length > 0 && (
             <details className="more">
-              <summary>{t.farther(farther.length, NEAR_TRACE_M)}</summary>
+              <summary className="button button-quiet button-petit">{t.farther(farther.length, NEAR_TRACE_M)}</summary>
               <ul>{farther.map(item)}</ul>
             </details>
           )}

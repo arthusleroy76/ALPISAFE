@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { toneCouples } from "../../src/ui/styles/contrast";
 import { openHome } from "./home-support";
-import { expect, PALETTE, rgb, test } from "./support";
+import { expect, goToStep, importTrack, openMap, PALETTE, rgb, test } from "./support";
 
 const DESIGN = "/fr/design";
 const demo = (page: Page, mode: "light" | "dark" = "light") => page.locator(`[data-demo="${mode}"]`);
@@ -451,6 +451,105 @@ test.describe("le « i » d'information", () => {
       // Comparé au fond de la page : en contraste forcé, un disque de cette couleur ne se voit pas.
       const fondDePage = await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
       await expect.poll(async () => ["rgba(0, 0, 0, 0)", fondDePage].includes((await couleurs(info(page))).rendu[0])).toBe(false);
+    });
+  }
+});
+
+test.describe("noms de points et replis : le système, sans soulignement", () => {
+  // Soixante caractères au plus, avec un mot composé comme sur les cartes suisses.
+  const NOM = "Obergletscherhüttenwegverzweigungspunkt fictif du versant";
+  const nom = (page: Page) => page.getByRole("list", { name: "Points de passage" }).getByRole("button", { name: NOM, exact: true });
+  const repli = (page: Page) => page.getByTestId("elsewhere").locator("> summary");
+  const signe = (cible: Locator) => cible.evaluate((el) => getComputedStyle(el, "::before").content.split(" / ")[0]);
+  const ouvert = (cible: Locator) => cible.evaluate((el) => (el.parentElement as HTMLDetailsElement).open);
+
+  async function ouvrirEtape(page: Page, etape: string) {
+    await openMap(page);
+    await importTrack(page, "montee-fictive.gpx");
+    await page.getByRole("tab", { name: "Organisation" }).click();
+    await goToStep(page, etape);
+  }
+  async function ajouterPoint(page: Page) {
+    await ouvrirEtape(page, "Itinéraire");
+    await page.getByLabel("Nom du point").fill(NOM);
+    await page.getByLabel("Au kilomètre").fill("3");
+    await page.getByRole("button", { name: "Ajouter ce point" }).click();
+    await expect(nom(page)).toBeVisible();
+  }
+
+  for (const largeur of [375, 1280]) {
+    test(`à ${largeur} px : ni soulignement ni débordement, 44 px au moins, texte à gauche`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: 800 });
+      await ajouterPoint(page);
+      const mesurer = (cible: Locator) => cible.evaluate((el) => {
+        const css = getComputedStyle(el);
+        const texte = document.createRange();
+        texte.selectNodeContents(el);
+        const bouton = el.getBoundingClientRect();
+        const ligne = texte.getBoundingClientRect();
+        const cadre = el.closest("li, details")!.getBoundingClientRect();
+        return {
+          souligne: css.textDecorationLine, aligne: css.textAlign, voile: css.backgroundColor, hauteur: bouton.height,
+          dedans: ligne.left >= bouton.left && ligne.right <= bouton.right && bouton.right <= cadre.right + 1,
+          lignes: ligne.height / parseFloat(css.lineHeight), page: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      const long = await mesurer(nom(page));
+      expect(long).toMatchObject({ souligne: "none", aligne: "left", dedans: true, page: true });
+      expect(long.voile).not.toBe("rgba(0, 0, 0, 0)");
+      if (largeur === 375) expect(long.lignes, "le nom long passe à la ligne").toBeGreaterThan(1.5);
+      const court = await mesurer(page.getByRole("button", { name: "Col fictif", exact: true }));
+      expect(court.hauteur).toBeCloseTo(44, 0);
+      await goToStep(page, "Conditions");
+      await repli(page).scrollIntoViewIfNeeded();
+      const ligne = await mesurer(repli(page));
+      expect(ligne).toMatchObject({ souligne: "none", aligne: "left", dedans: true });
+      expect(ligne.voile).not.toBe("rgba(0, 0, 0, 0)");
+      expect(ligne.hauteur).toBeGreaterThanOrEqual(43.9);
+    });
+  }
+
+  test("un repli s'ouvre et se ferme au clavier, son signe dit l'état", async ({ page }) => {
+    await ouvrirEtape(page, "Conditions");
+    await repli(page).focus();
+    for (const [touche, etat, marque] of [["Enter", true, '"−"'], ["Space", false, '"+"']] as const) {
+      await page.keyboard.press(touche);
+      expect(await ouvert(repli(page)), touche).toBe(etat);
+      expect(await signe(repli(page)), touche).toBe(marque);
+    }
+    await expect(page.locator("[data-liquide]")).toHaveCount(0);
+  });
+
+  test("à la souris, le nom et le repli suivent le pointeur ; le signe du repli reste", async ({ page }) => {
+    await ajouterPoint(page);
+    const deformerDe = (cible: Locator) => expect(async () => {
+      await survoler(page, cible, .3);
+      await survoler(page, cible, .7);
+      expect((await forme(cible)).etat).toBe("plein");
+    }).toPass();
+    await deformerDe(nom(page));
+    await goToStep(page, "Conditions");
+    await deformerDe(repli(page));
+    expect(await signe(repli(page))).toBe('"+"');
+    await page.mouse.down();
+    await expect.poll(() => taille(repli(page), .7)).toBeLessThan(.86);
+    await page.mouse.up();
+    expect(await ouvert(repli(page))).toBe(true);
+    expect(await signe(repli(page))).toBe('"−"');
+  });
+
+  for (const mode of [{ reducedMotion: "reduce" }, { forcedColors: "active" }] as const) {
+    test(`${JSON.stringify(mode)} : rien ne se déforme, le repli s'ouvre et garde son signe`, async ({ page }) => {
+      await page.emulateMedia(mode);
+      await ouvrirEtape(page, "Conditions");
+      await survoler(page, repli(page));
+      await page.mouse.down();
+      await page.waitForTimeout(300);
+      expect(await echelle(repli(page))).toBe(1);
+      await page.mouse.up();
+      expect(await ouvert(repli(page))).toBe(true);
+      expect(await signe(repli(page))).toBe('"−"');
+      await expect(page.locator("[data-liquide]")).toHaveCount(0);
     });
   }
 });

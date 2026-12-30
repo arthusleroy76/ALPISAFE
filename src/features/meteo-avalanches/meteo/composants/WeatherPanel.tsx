@@ -110,7 +110,7 @@ export function WeatherPanel({
       {(!shown || folded) && <WeatherAlerts notices={alerts} />}
       {shown && (folded ? (
         <details className="more wx-details wx-previous">
-          <summary>{current ? fr.weather.pendingReport(written(shown.point)) : fr.weather.previousReport(written(shown.point))}</summary>
+          <summary className="button button-quiet button-petit">{current ? fr.weather.pendingReport(written(shown.point)) : fr.weather.previousReport(written(shown.point))}</summary>
           <Report weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} segments={segments} alerts={[]} onBulletins={null} />
         </details>
       ) : (

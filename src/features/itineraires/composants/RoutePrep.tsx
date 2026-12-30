@@ -28,7 +28,7 @@ export default function RoutePrep({ prep }: { prep: Prep }) {
       </dl>
       {prep.texts.map((block) => (
         <details key={block.key} className="more">
-          <summary>{t.texts[block.key]}</summary>
+          <summary className="button button-quiet button-petit">{t.texts[block.key]}</summary>
           <p className="hut-text" lang={prep.textLang}>{block.text}</p>
         </details>
       ))}

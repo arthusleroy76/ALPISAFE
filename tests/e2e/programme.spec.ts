@@ -119,7 +119,7 @@ test("préparer, partager, lire ailleurs : aucune requête ne porte le programme
     }
     await expect(late(other.page).getByRole("link", { name: "rega.ch" })).toBeHidden();
     const more = late(other.page).locator("details.more");
-    expect(await more.locator("summary").evaluate((element) => getComputedStyle(element, "::after").content)).toBe('"+"');
+    expect(await more.locator("summary").evaluate((element) => getComputedStyle(element, "::before").content)).toMatch(/^"\+"/);
     await late(other.page).getByText("Sources des numéros").click();
     await expect(late(other.page).getByRole("link", { name: "rega.ch" })).toBeVisible();
     expect(await other.page.locator(".programme").innerText()).not.toMatch(/sûr|suivi|pas d[’']inquiétude|prévenus/i);

@@ -49,7 +49,7 @@ export function AgendaAdd({ event }: { event: Omit<AgendaEvent, "reminders"> }) 
   };
   return (
     <details className="more">
-      <summary>{t.agenda}</summary>
+      <summary className="button button-quiet button-petit">{t.agenda}</summary>
       <div className="stack">
         {eveOffered ? <Remind label={t.eve} timeLabel={t.eveTime} value={eve} onChange={setEve} /> : <p className="hint">{t.evePast}</p>}
         {event.start && (morningOffered ? <Remind label={t.morning} timeLabel={t.morningTime} value={morning} onChange={setMorning} /> : <p className="hint">{t.morningPast}</p>)}

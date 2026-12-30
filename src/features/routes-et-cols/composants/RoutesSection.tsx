@@ -95,7 +95,7 @@ function Capped({ label, items }: { label: string; items: ReactNode[] }) {
       <ul className="road-list" aria-label={label}>{items.slice(0, SHOWN)}</ul>
       {items.length > SHOWN && (
         <details className="more">
-          <summary>{t.more(items.length - SHOWN)}</summary>
+          <summary className="button button-quiet button-petit">{t.more(items.length - SHOWN)}</summary>
           <ul className="road-list">{items.slice(SHOWN)}</ul>
         </details>
       )}

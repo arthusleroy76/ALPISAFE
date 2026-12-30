@@ -45,7 +45,7 @@ export function TerrainPoints({ refuges, onShow }: { refuges: Refuges; onShow: S
                 return (
                   <li key={point.id}>
                     <details className="more">
-                      <summary>{t.kind[point.type]} : {point.name} · {altitude(point.altitude)} · {fr.refuges.distance(formatDistance(point.distanceM), search.kind)}</summary>
+                      <summary className="button button-quiet button-petit">{t.kind[point.type]} : {point.name} · {altitude(point.altitude)} · {fr.refuges.distance(formatDistance(point.distanceM), search.kind)}</summary>
                       {point.texts.map((block) => <p key={block.title} className="hut-text">{block.title} : {block.text}</p>)}
                       <p className="hint">{modified ? t.modified(modified) : t.noDate}</p>
                       <button type="button" className="button button-quiet" onClick={() => onShow({ id: point.id, name: point.name, kind: t.kind[point.type], lng: point.lng, lat: point.lat })}>{frPoints.show}</button>
@@ -117,7 +117,7 @@ function Sheet({ refuges, onShow }: { refuges: Refuges; onShow: Show }) {
           {point.textLang !== "fr" && point.texts.length > 0 && <p className="hint">{frPoints.prep.lang(point.textLang)}</p>}
           {point.texts.map((block) => (
             <details key={block.key} className="more">
-              <summary>{t.texts[block.key]}</summary>
+              <summary className="button button-quiet button-petit">{t.texts[block.key]}</summary>
               <p className="hut-text" lang={point.textLang}>{block.text}</p>
             </details>
           ))}

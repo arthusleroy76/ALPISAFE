@@ -69,8 +69,8 @@ describe("RoutesSection", () => {
   it("plafonne à 10 et replie le reste, au singulier comme au pluriel", () => {
     const events = (count: number) => Array.from({ length: count }, (_, i) => event(`e${i}`));
     expect(render({ bison: bison(events(10)) })).not.toContain("<details");
-    expect(render({ bison: bison(events(11)) })).toMatch(/<details class="more"><summary>Voir l’autre<\/summary>/);
-    expect(render({ bison: bison(events(12)) })).toContain("<summary>Voir les 2 autres</summary>");
+    expect(render({ bison: bison(events(11)) })).toMatch(/<details class="more"><summary class="button button-quiet button-petit">Voir l’autre<\/summary>/);
+    expect(render({ bison: bison(events(12)) })).toContain(">Voir les 2 autres</summary>");
   });
 
   it("dit la liste vide de Bolzano sans parler des départements français", () => {

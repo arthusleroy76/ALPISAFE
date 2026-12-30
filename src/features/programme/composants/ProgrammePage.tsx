@@ -126,7 +126,7 @@ function Late({ read }: { read: boolean }) {
       </ul>
       <p className="hint">{t.late.note(numbersReadOn)}</p>
       <details className="more">
-        <summary>{t.late.sources}</summary>
+        <summary className="button button-quiet button-petit">{t.late.sources}</summary>
         <ul>
           {RESCUE.map(({ country, sources }) => (
             <li key={country}>

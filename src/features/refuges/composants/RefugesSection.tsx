@@ -52,8 +52,8 @@ function CommentCard({ comment, link }: { comment: HutComment; link: string | nu
           {fr.refuges.commentWritten(sourceDay(comment.day), comment.day ? commentAge(comment.day, localDay(new Date())) : 0)} · <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>
         </p>
         {long ? (
-          <details className="more hut-comment-text">
-            <summary>{fr.refuges.commentsMore}</summary>
+          <details className="more">
+            <summary className="button button-quiet button-petit">{fr.refuges.commentsMore}</summary>
             <p className="hut-text">{comment.text}</p>
           </details>
         ) : (

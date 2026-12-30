@@ -73,7 +73,7 @@ export function FollowButton({ outing, small }: { outing: SavedOuting; small?: b
           {entry.same?.map(({ source, publishedAt }) => (
             <p key={source} className="hint" data-testid="follow-same">{t.same(source, publishedAt === null ? t.publishedUnknown : at(publishedAt))}</p>
           ))}
-          {small ? <details><summary>{t.settings}</summary>{settings}</details> : settings}
+          {small ? <details className="more"><summary className="button button-quiet button-petit">{t.settings}</summary>{settings}</details> : settings}
         </>
       )}
     </>
