@@ -263,6 +263,14 @@ test.describe("depuis « Mes sorties »", () => {
     await expect(row(page, "lieu").getByTestId("follow-point")).toContainText("suivis en un seul point : Col fictif.");
     await followButton(page, "Massif entier").click();
     await expect(row(page, "massif").getByTestId("follow-point")).toContainText("Tu as choisi un massif entier");
+    // Sans date, aucune prévision n'est demandée : l'écran ne dit pas que la météo est comparée.
+    await expect(row(page, "massif").getByTestId("follow-point")).toContainText("Sans date, la météo n’est pas comparée.");
+    await expect(row(page, "lieu").getByTestId("follow-point")).not.toContainText("Sans date");
+    // Les réglages restent repliés : une phrase par sortie suivie.
+    await expect(row(page, "lieu").getByLabel("Massif pour le bulletin de Météo-France")).toBeHidden();
+    await row(page, "lieu").getByText("Massif Météo-France et réglages du suivi").click();
+    await expect(row(page, "lieu").getByLabel("Massif pour le bulletin de Météo-France")).toBeVisible();
+    await expect(row(page, "lieu").getByTestId("follow-hint")).toContainText("aucune notification");
     await expect(page.getByLabel("Massif pour le bulletin de Météo-France")).toHaveCount(3);
     expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations).toEqual([]);
     await stopButton(page, "Sans trace").focus();
@@ -279,6 +287,8 @@ test.describe("depuis « Mes sorties »", () => {
     await page.reload();
     const detail = row(page, "apres").getByTestId("follow-alert");
     await expect(detail).toContainText("degré différent");
+    // L'alerte porte déjà « Ne plus suivre cette sortie ».
+    await expect(stopButton(page, "Plus tard")).toHaveCount(0);
     await banner(page).getByRole("link", { name: "Voir" }).click();
     await expect(page.locator("#suivi-apres")).toBeFocused();
     await expect(detail).toBeInViewport();
@@ -307,10 +317,44 @@ test.describe("depuis « Mes sorties »", () => {
     await expect(page.getByTestId("follow-alert")).toBeVisible();
     await changeSources(page, { bulletinHoursAgo: 0.2, gusts: 200, level: 3 });
     await seed(page, [outing({ id: "a", title: "Sortie mobile", date: day(2), place: { ...HERE, lat: 46.1 } })]);
-    await expect(page.getByTestId("follow-restarted")).toContainText(/la comparaison repart du relevé du \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\./);
+    await expect(page.getByTestId("follow-restarted")).toContainText(/la comparaison repart de zéro depuis le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\./);
     await expect(page.getByTestId("follow-alert")).toHaveCount(0);
     await expect(banner(page)).toHaveCount(0);
     expect((await kept(page)).a.basis?.point).toBe("46.100,9.600");
+  });
+
+  test("arrêter pendant le premier relevé, ou sans point à comparer, garde le clavier", async ({ page }) => {
+    await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route("**/api/avalanche/ch", async (route) => { await held; await route.fallback(); });
+    await page.addInitScript(() => localStorage.getItem("alpisafe.suivi.v1") ?? localStorage.setItem("alpisafe.suivi.v1", JSON.stringify({
+      b: { title: "b", followedAt: 1, checkedAt: Date.now(), observation: { bulletins: {}, forecast: null }, lastAlertDay: null, alert: null },
+    })));
+    await seed(page, [outing({ id: "a", title: "En attente", date: day(1), place: HERE }), outing({ id: "b", title: "Trace abîmée", date: day(2), gpx: "abîmée" })]);
+    await followButton(page, "En attente").focus();
+    await page.keyboard.press("Enter");
+    await expect(stopButton(page, "En attente")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(followButton(page, "En attente")).toBeFocused();
+    answer();
+    await expect(row(page, "b").getByTestId("follow-point")).toContainText("La trace est illisible");
+    await stopButton(page, "Trace abîmée").focus();
+    await page.keyboard.press("Enter");
+    await expect(row(page, "b").getByRole("link", { name: "Trace abîmée" })).toBeFocused();
+    expect(await kept(page)).toEqual({});
+  });
+
+  test("un suivi d'avant reçoit son repère dès l'ouverture : changer de trace ensuite ne crée pas d'alerte", async ({ page }) => {
+    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 200, level: 4 });
+    await page.addInitScript((date) => localStorage.getItem("alpisafe.suivi.v1") ?? localStorage.setItem("alpisafe.suivi.v1", JSON.stringify({
+      a: { title: "a", followedAt: 1, checkedAt: Date.now(), observation: { bulletins: {}, forecast: { day: date, freezingMax: 1000, gustsMax: 10, precipitation: 0, askedAt: 1 } }, lastAlertDay: null, alert: null },
+    })), day(2));
+    await seed(page, [outing({ id: "a", title: "Ancien suivi", date: day(2), gpx: GPX })]);
+    await expect.poll(async () => (await kept(page)).a?.basis?.point).toBe("46.000,9.600");
+    await seed(page, [outing({ id: "a", title: "Ancien suivi", date: day(2), gpx: GPX.replace('lat="46.0000"', 'lat="46.2000"') })]);
+    await expect(page.getByTestId("follow-restarted")).toBeVisible();
+    await expect(page.getByTestId("follow-alert")).toHaveCount(0);
   });
 
   test("date passée encore suivie : seulement « Ne plus suivre »", async ({ page }) => {

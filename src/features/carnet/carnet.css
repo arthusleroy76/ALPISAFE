@@ -35,6 +35,7 @@ summary.carnet-kicker { display: list-item; min-height: 44px; margin: 0; padding
 .carnet-follow { display: grid; justify-items: start; gap: .35rem; min-width: 0; }
 .carnet-follow .hint { margin: 0; max-width: 40rem; overflow-wrap: anywhere; }
 .carnet-follow .field { justify-self: stretch; max-width: 24rem; margin-block: .25rem; }
+.carnet-follow summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: .82rem; color: var(--as-ink-muted); text-decoration: underline; text-underline-offset: .2em; }
 .carnet-list .carnet-follow select { background: var(--as-surface-alt); }
 .carnet-follow .follow-alerts { justify-self: stretch; min-width: 0; overflow-wrap: anywhere; }
 

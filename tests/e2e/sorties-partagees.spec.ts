@@ -195,9 +195,9 @@ test("une sortie suivie dont la trace a été retirée se suit au lieu noté, et
   await expect.poll(async () => (await stored(page) as unknown as { main: unknown }[])[0].main).toBeNull();
   await toTools(page);
   await page.getByRole("tab", { name: "Organisation" }).click();
-  // Le lieu noté à l'import reste : c'est lui qui est comparé, et l'écran le dit.
+  // Le lieu noté à l'import reste : c'est lui qui est comparé, et l'écran le dit. Sans date, la météo ne l’est pas.
   const point = page.getByTestId("follow-point");
-  await expect(point).toContainText("Sans trace, la météo et le bulletin SLF ou Euregio sont suivis en un seul point");
+  await expect(point).toContainText("Sans trace, le bulletin SLF ou Euregio est suivi en un seul point");
   await page.getByRole("button", { name: `Ne plus suivre : ${name}` }).click();
   await expect(point).toHaveCount(0);
 });

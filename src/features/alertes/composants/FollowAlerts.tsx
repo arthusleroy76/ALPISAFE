@@ -42,6 +42,8 @@ async function checkAll() {
     const entry = getFollows()[id];
     const reset = entry && restarted(entry, outing, Date.now());
     if (reset) setFollow(id, reset);
+    // Un suivi noté avant les repères reçoit le sien tout de suite : un changement de trace se verra même avant la comparaison.
+    else if (entry && !entry.basis) setFollow(id, { ...entry, basis: snapshotBasis(outing) });
     followed.push({ id, outing });
   }
   if (running) {
