@@ -1,6 +1,5 @@
 "use client";
 
-import { More } from "@/ui/composants/More";
 import { PublicCredits } from "@/features/itineraires/composants/PublicCredits";
 import { officialCredits } from "@/features/itineraires/logique/official-sets";
 import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
@@ -49,7 +48,6 @@ const RESUME_SHOWN = 3;
 const trackBlock = deferred(() => import("./TrackBlock"), null);
 const NO_SAMPLES: ProfileSample[] = [];
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
-const routeFlags = ROUTES_ENABLED ? { c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled } : null;
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
 const sourceNames = ({ asked, missing, busy, officialAsked = [] }: RoutesList) =>
   (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source): string => fr.routes.sources[source]).concat(officialAsked).join(", ").replace(/, ([^,]*)$/, " et $1");
@@ -349,7 +347,7 @@ function Body({ head }: { head: ReactNode }) {
             <RouteRatings outing={outing} />
           </>
         )}
-        {routeFlags && <p className="hint"><span>{t.sentShort(routeFlags)}</span> <More label="Ce qui part">{t.sent(routeFlags)}</More></p>}
+        {ROUTES_ENABLED && <p className="hint">{t.sent({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled })}</p>}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch

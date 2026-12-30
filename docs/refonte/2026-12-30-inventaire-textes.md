@@ -28,7 +28,6 @@ Gardés visibles par règle : alertes, limites d'une donnée, sources et dates, 
 
 | Écran | À l'écran | Dans la bulle |
 |---|---|---|
-| Lieu et date | Qui reçoit le rectangle et le texte tapé | Relais, zones de DataSud et Haute-Garonne, geo.admin.ch |
 | Webcams | Ce qui part au clic, adresse de connexion vue par Windy | Couverture Alpes et Pyrénées, chargement des images |
 | Cartes météo | Image au choix seulement, fond OpenFreeMap dès l’arrivée | Liste des fournisseurs, zone et heure demandées |
 | Débits | Mesures passées, pas une prévision | Pays couverts, débit seul en Suisse, vigilance crues |
@@ -51,6 +50,7 @@ Gardés visibles par règle : alertes, limites d'une donnée, sources et dates, 
 
 ## Laissé tel quel, à trancher
 
+- Lieu et date, à qui partent le rectangle et le texte tapé : long, mais chaque destinataire reste lisible avant le geste (envoi direct vers geo.admin.ch compris).
 - Secours, débits (limites), vigilances, zones protégées, parkings, routes : longs mais ce sont des limites ou des consignes.
 - Sac (poids, matériel gardé) : hors du lot.
 - Les filets de séparation (lignes entre sections, bord des menus et de la barre météo) ne cernent pas un texte : non touchés.

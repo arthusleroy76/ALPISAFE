@@ -1,13 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support";
 
-/** La bulle qui porte le détail d'envoi, sur « Lieu et date ». */
-const tip = (page: Page) => page.locator("p.hint").filter({ hasText: "Autour d’un point" }).getByRole("button", { name: "Ce qui part : plus d’infos" });
-const bubble = (page: Page) => page.locator(".info-bubble").filter({ hasText: "Le rectangle autour d’un point part" });
+/** La bulle qui porte le détail d'envoi, sur « Cartes météo ». */
+const tip = (page: Page) => page.getByRole("button", { name: "Ce qui part : plus d’infos" }).filter({ visible: true });
+const bubble = (page: Page) => page.locator(".info-bubble").filter({ hasText: "la zone et l’heure demandées" });
 
 async function ouvrir(page: Page) {
-  await page.goto("/fr/preparer");
-  await expect(page.getByText("Autour d’un point : un rectangle part à")).toBeVisible();
+  await page.goto("/fr/meteo/cartes");
+  await expect(page.getByText("Image météo demandée à ton choix seulement")).toBeVisible();
   await expect(bubble(page)).toBeHidden();
   await tip(page).scrollIntoViewIfNeeded();
 }
