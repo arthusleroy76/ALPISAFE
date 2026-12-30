@@ -202,7 +202,7 @@ export const fr = {
     },
     organisation: {
       eve: "La veille",
-      question: "Une nuit en refuge ?",
+      question: "Nuit en refuge ?",
       yes: "Oui",
       no: "Non",
       hut: "Refuge",

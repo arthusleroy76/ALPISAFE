@@ -303,3 +303,13 @@ Fait : accueil sur un écran, point au-dessus de l'entrée courante, boutons san
 Fait, branche `carte/options-et-cadre` : toutes les cartes sont affichées d’office, s’agrandissent, se masquent et se réaffichent sans perdre cadrage ni tracé ; menu « Options de carte » (2D/3D, caméra, remise à zéro) sur chacune ; la petite carte du parcours s’ouvre à toutes les étapes ; la carte des glaciers suisses ne demande plus de clic (ses contours, environ 2,6 Mo avant compression, partent avec la page).
 
 Reste : essai sur un vrai téléphone (gestes à deux doigts, carte agrandie, 3D) et sur Safari et Firefox ; poids de la carte des glaciers à regarder avec la personne ; traductions des commandes de carte du catalogue à relire par une personne qui parle la langue avant d’ouvrir ces langues.
+
+## Peaufinage, lot D : favoris, avis datés et « Nuit en refuge ? » (30/12/2026)
+
+Branche `refuges/favoris-et-avis`. Favoris et avis restent sur l'appareil (`alpisafe:refuges-favoris`, `alpisafe:refuges-avis`). Les retours de visite ont leur bloc après les sources et ne changent aucun état. À l'étape Organisation, « Nuit en refuge ? » déplie le choix du refuge et ce que le catalogue en sait, avec source et date ; la sortie garde l'identifiant de la fiche (`night.hutId`, facultatif).
+
+Avis partagés : éteints (`NEXT_PUBLIC_REFUGES_AVIS`, avec comptes et catalogue). Migration `supabase/migrations/20261230000000_refuges_avis.sql`, **appliquée nulle part**, essayée en PGlite seulement.
+
+**Reste avant d'allumer** : les mêmes conditions que le réseau gardiens (offre, DPA, confidentialité, qui doit citer les avis) ; une page d'administration pour les signalements (les fonctions SQL existent, pas l'écran) ; appliquer la migration au projet de test, puis la retirer de `NON_APPLIQUEES` (`tests/unit/supabase-test-base-pglite.ts`) et l'ajouter à `controle-apres-migration.sql` et `remise-a-zero.sql`.
+
+**Reste aussi** : essai avec un lecteur d'écran et sur un vrai téléphone ; relecture des mots en anglais, italien, espagnol et allemand. Un refuge choisi par la recherche refuges.info ne donne qu'un nom : sa fiche se choisit dans les favoris, le catalogue ou la liste autour du tracé.

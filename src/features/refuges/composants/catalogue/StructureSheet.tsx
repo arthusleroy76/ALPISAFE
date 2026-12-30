@@ -125,9 +125,13 @@ type Props = {
   heading: Ref<HTMLHeadingElement>;
   /** Ce que le refuge a déclaré : à part, il ne change aucune valeur des autres blocs. */
   declared?: ReactNode;
+  /** Le bouton des favoris, sous le nom. */
+  favorite?: ReactNode;
+  /** Les retours de visite : après les blocs de sources, à part d'eux. */
+  visits?: ReactNode;
 };
 
-export function StructureSheet({ structure, today, heading, declared }: Props) {
+export function StructureSheet({ structure, today, heading, declared, favorite, visits }: Props) {
   const { catalogueTexts: t, refugeLabels } = useTexts();
   const rows = sheet(structure, today);
   const get = <Id extends SheetRow["row"]>(id: Id) => rows.find((row) => row.row === id) as Extract<SheetRow, { row: Id }>;
@@ -142,6 +146,7 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
       <h2 ref={heading} tabIndex={-1}>{identity.name ?? refugeLabels.unnamed(identity.category)}</h2>
       <p className="sheet-type"><ShapeIcon category={identity.category} />{refugeLabels.categories[identity.category]}</p>
       {identity.otherNames.length > 0 && <p className="hint">{t.otherNames([...new Set(identity.otherNames.map((other) => other.name))])}</p>}
+      {favorite}
       {sources.missingSince && <p className="notice notice-warn">{t.missingSince(sources.missingSince)}</p>}
       <p>{[refugeLabels.altitude(place.altitude), place.massif, place.region && t.region(place.region), t.countries(place.countries)].filter(Boolean).join(" · ")}</p>
       <p className="hint">{t.coordinates(place.lat, place.lng)}</p>
@@ -181,6 +186,7 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
         </ul>
         <Facts facts={sources.facts} />
       </section>
+      {visits}
     </>
   );
 }

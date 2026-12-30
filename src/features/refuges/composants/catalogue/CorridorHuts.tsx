@@ -22,7 +22,7 @@ const SHOWN = 8;
 const catalogue = createCatalogue();
 
 type Answer = Awaited<ReturnType<typeof catalogue.area>>;
-type OnPick = ((name: string) => void) | null;
+type OnPick = ((name: string, id: string) => void) | null;
 
 function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: OnPick }) {
   const label = found.name ?? refugeLabels.unnamed(found.category);
@@ -39,7 +39,7 @@ function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: O
       <div className="prep-links">
         <a href={refugeLabels.sheetHref(found.id)} target="_blank" rel="noopener" aria-label={fr.routes.newTab(`${refugeLabels.sheet} : ${label}`)}>{fr.routes.newTab(refugeLabels.sheet)}</a>
         {booking && <BookingLink booking={booking} words={refugeLabels.booking} limits={false} label={label} />}
-        {onPick && found.name && <button type="button" className="button button-quiet button-petit" data-tone="valide" aria-label={t.choose(found.name)} onClick={() => onPick(found.name!)}>{a.choose}</button>}
+        {onPick && found.name && <button type="button" className="button button-quiet button-petit" data-tone="valide" aria-label={t.choose(found.name)} onClick={() => onPick(found.name!, found.id)}>{a.choose}</button>}
       </div>
     </li>
   );
@@ -101,8 +101,8 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
   // Une réponse demandée pour une autre zone ne s'affiche pas.
   const answer = result && result.area === area ? result.answer : null;
   const list = useMemo(() => (area && answer?.status === "ok" ? nearby(inArea(answer.structures, area), area) : null), [area, answer]);
-  const pick: OnPick = onPick && ((name) => {
-    onPick(name);
+  const pick: OnPick = onPick && ((name, id) => {
+    onPick(name, id);
     setPicked(name);
   });
   // On ne confirme que ce que le champ contient encore, coupé à sa longueur.

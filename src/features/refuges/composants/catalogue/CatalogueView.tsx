@@ -17,6 +17,8 @@ import { providers } from "@/shared/providers";
 import { Icon } from "@/ui/composants/Icon";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { FavoriteButton, FavoriteList } from "@/features/refuges/composants/avis/Favorites";
+import { VisitReviews } from "@/features/refuges/composants/avis/VisitReviews";
 import type { DeclaredBlockProps } from "./DeclaredBlock";
 import { FicheUrl } from "./FicheUrl";
 import { FiltersForm } from "./FiltersForm";
@@ -239,6 +241,9 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
     }),
     [theme, locale, frame, threeD],
   );
+  const moved = data.status === "ok" ? data.moved : undefined;
+  /** La fiche affichée et les anciennes qu'elle réunit : un favori ou un avis gardé avant la réunion la suit. */
+  const idsOf = (id: string) => [id, ...Object.keys(moved ?? {}).filter((old) => moved![old] === id)];
   const marked = useMemo(() => (point ? { lng: point.lng, lat: point.lat, name: point.name ?? refugeLabels.unnamed(point.category) } : null), [point, refugeLabels]);
   const me = useMemo(() => (position ? { ...position, name: t.you } : null), [position, t]);
   const mapWords = useMemo(() => ({ title: frame.mapTitle, sources: frame.mapSources, marker: (name: string) => frame.marker.replace("{name}", () => name), gestures: frame.mapGestures }), [frame]);
@@ -287,6 +292,8 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
             {sheet.status === "ok" && (
               <StructureSheet
                 structure={sheet.structure} today={today} heading={sheetHeading}
+                favorite={<FavoriteButton key={sheet.structure.id} hut={sheet.structure} ids={idsOf(sheet.structure.id)} />}
+                visits={today && <VisitReviews key={`visits:${sheet.structure.id}`} hut={sheet.structure.id} ids={idsOf(sheet.structure.id)} today={today} />}
                 declared={DeclaredBlock && declaredWords && (
                   // Une clé par fiche : la réponse de la précédente ne s'affiche jamais ici. Préfixée : la fiche monte un
                   // autre bloc sous la clé de l'identifiant seul, et deux voisins de même clé se dédoublent.
@@ -308,6 +315,8 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
         )}
 
         <div ref={list} hidden={fiche !== null}>
+          {/* Avant la lecture : ce qui arrive ensuite ne la pousse pas. */}
+          <FavoriteList points={data.status === "ok" ? data.points : null} moved={moved ?? {}} onOpen={open} />
           {data.status === "loading" && <p role="status" className="catalogue-loading">{t.loading}</p>}
           {data.status === "failed" && (
             <div role="alert" className="notice notice-warn">
