@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useEffectEvent, type RefObject } from "react";
+import { createContext, useEffect, useEffectEvent, type RefObject } from "react";
 
 export type MapShown = "normal" | "large" | "hidden";
+
+/** Agrandie, une carte prend tout l'écran : rien à faire défiler autour, un seul doigt la déplace. */
+export const EnlargedMap = createContext(false);
 
 /** Rend inerte tout ce qui n'est ni l'élément ni l'un de ses parents, et rend de quoi le défaire. */
 function stillAround(element: HTMLElement) {

@@ -104,7 +104,7 @@ function Mini({ outing, mark, onUnmark }: { outing: SavedOuting; mark: MapMark |
                 <MapCanvas
                   styleInput={styleInput} initialView={initialView} rotation={relief.mode === "3d"} cursor={null} place={marked} parking={mark} weatherPoint={null} huts={NONE} onHut={noop}
                   onApi={onApi} onStatus={setStatus} onView={onView} onTile={relief.onTile} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
-                  onTrackPoint={noop} drawing={false} onPick={noop} compactCredit cooperativeGestures={!large}
+                  onTrackPoint={noop} drawing={false} onPick={noop} compactCredit cooperativeGestures
                 />
               )}
             </div>

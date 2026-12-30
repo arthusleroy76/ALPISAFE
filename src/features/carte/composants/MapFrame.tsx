@@ -2,7 +2,7 @@
 
 import { useRef, useState, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 import { MapOptions, type MapOptionsProps } from "@/features/carte/composants/MapOptions";
-import { useEnlarged, type MapShown } from "@/features/carte/composants/useMapSize";
+import { EnlargedMap, useEnlarged, type MapShown } from "@/features/carte/composants/useMapSize";
 import { mapFrameTexts, type MapFrameWords } from "@/shared/i18n/fr-carte-cadre";
 
 /** Agrandir, réduire, masquer, afficher : les mêmes mots et la même place sur toutes les cartes. */
@@ -61,7 +61,7 @@ export function MapFrame({ options, words, size, onSize, className = "", bar, ch
       {...rest} ref={frame} className={`map-cadre ${className}`} data-map-size={shown} data-status={options.ready ? "ready" : "loading"} {...mapData(options)}
     >
       <MapBar size={shown} onSize={change} options={options} words={words}>{bar}</MapBar>
-      <div className="map-cadre-corps" inert={shown === "hidden"}>{children}</div>
+      <div className="map-cadre-corps" inert={shown === "hidden"}><EnlargedMap value={shown === "large"}>{children}</EnlargedMap></div>
     </section>
   );
 }

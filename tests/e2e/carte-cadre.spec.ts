@@ -53,6 +53,8 @@ async function enlargeAndReduce(page: Page, map: Locator) {
   await expect.poll(async () => (await map.boundingBox())!.width).toBe(viewport.width);
   await expect.poll(async () => (await map.boundingBox())!.height).toBe(viewport.height);
   await expect(map.locator(".maplibregl-ctrl-attrib")).toBeVisible();
+  // Un seul doigt la déplace : la page ne défile plus autour.
+  await expect(map.locator(".maplibregl-cooperative-gesture-screen")).toHaveCount(0);
   // Rien de couvert ne prend le clavier.
   expect(await page.locator(".site-header").evaluate((header) => !!header.closest("[inert]"))).toBe(true);
   await page.keyboard.press("Escape");

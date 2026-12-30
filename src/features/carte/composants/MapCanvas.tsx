@@ -5,7 +5,8 @@ import { structureImage } from "@/features/carte/style/structure-icons";
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent, type RasterTileSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useContext, useEffect, useEffectEvent, useRef } from "react";
+import { EnlargedMap } from "@/features/carte/composants/useMapSize";
 import { fitPadding, type Padding } from "@/features/carte/logique/frame";
 import { DEFAULT_3D_PITCH, type Orientation } from "@/features/carte/logique/view-mode";
 import type { Bounds } from "@/shared/trace/stats";
@@ -176,7 +177,8 @@ export default function MapCanvas(props: Props) {
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
   const onGlacierError = useEffectEvent((year: "1973" | "2023", error: unknown) => (props.onGlacierError ? props.onGlacierError(year) : console.warn(error)));
-  const cooperative = useEffectEvent(() => props.cooperativeGestures ?? false);
+  const cooperating = !useContext(EnlargedMap) && (props.cooperativeGestures ?? false);
+  const cooperative = useEffectEvent(() => cooperating);
   const onOverlayError = useEffectEvent(props.onOverlayError);
   const onWeatherError = useEffectEvent(props.onWeatherError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
@@ -375,8 +377,6 @@ export default function MapCanvas(props: Props) {
     map.current?.doubleClickZoom[drawing ? "disable" : "enable"]();
   }, [drawing]);
 
-  // Agrandie, la carte prend tout l'écran : un seul doigt suffit de nouveau.
-  const cooperating = props.cooperativeGestures ?? false;
   useEffect(() => {
     map.current?.cooperativeGestures[cooperating ? "enable" : "disable"]();
   }, [cooperating]);
