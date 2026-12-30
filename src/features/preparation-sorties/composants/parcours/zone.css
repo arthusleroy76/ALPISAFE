@@ -1,0 +1,4 @@
+/* Le filtre des itinéraires de la zone. À part de `preparer.css` : il n'arrive qu'avec la liste. */
+.prep-zone-list .route-filters { margin-block: .75rem; }
+.prep-zone-list .zone-wide { grid-column: 1 / -1; }
+.prep-zone-list p:empty { margin: 0; }
