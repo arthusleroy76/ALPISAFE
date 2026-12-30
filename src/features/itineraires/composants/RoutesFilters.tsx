@@ -121,7 +121,7 @@ export function RoutesFilters({ routes, filters, result, open, onToggle, onChang
       })}
       {result.active.length > 0 && (
         <div className="hut-actions">
-          <button type="button" className="button" onClick={() => onChange(NO_FILTERS)}>{f.reset}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={() => onChange(NO_FILTERS)}>{f.reset}</button>
         </div>
       )}
       </div>

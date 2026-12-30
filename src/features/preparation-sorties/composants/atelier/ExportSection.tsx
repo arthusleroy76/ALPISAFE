@@ -48,7 +48,7 @@ export function ExportSection({ track, outing, glaciers, synthesis }: { track: L
       )}
       <div className="row">
         <button type="button" className="button" onClick={() => downloadFile(sheetFile())}>Télécharger la fiche</button>
-        {canShare && <button type="button" className="button" onClick={() => void share()}>Partager la fiche</button>}
+        {canShare && <button type="button" className="button" data-tone="valide" onClick={() => void share()}>Partager la fiche</button>}
         <button type="button" className="button" onClick={() => downloadFile(gpxFile())}>Télécharger le GPX</button>
       </div>
       {shareFailed && <p role="alert" className="notice notice-warn">{fr.sheet.shareFailed}</p>}

@@ -30,7 +30,7 @@ export function DoneNote({ title, note, save }: { title: string; note: string; s
       {draft === null ? (
         <>
           {shown && <p className="carnet-note-text">{shown}</p>}
-          <button ref={toggle} type="button" className="button button-quiet" aria-label={t.answer(note ? t.editNote : t.note, title)}
+          <button ref={toggle} type="button" className="button button-quiet" data-tone={note ? "moyen" : "valide"} aria-label={t.answer(note ? t.editNote : t.note, title)}
             onClick={() => { forget(); setDraft(note); }}>{note ? t.editNote : t.note}</button>
         </>
       ) : (
@@ -41,7 +41,7 @@ export function DoneNote({ title, note, save }: { title: string; note: string; s
               <textarea autoFocus rows={5} maxLength={NOTE_MAX} value={draft} onChange={(event) => write(event.target.value)} onBlur={() => void flush()} />
             </label>
           </div>
-          <button type="button" className="button" onClick={() => void close()}>{t.closeNote}</button>
+          <button type="button" className="button" data-tone="valide" onClick={() => void close()}>{t.closeNote}</button>
         </>
       )}
       <p role="status" className={kept ? "hint" : "sr-only"}>{kept ? t.noteKept : ""}</p>

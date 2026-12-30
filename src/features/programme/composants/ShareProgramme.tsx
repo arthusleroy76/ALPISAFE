@@ -91,7 +91,7 @@ export function ShareProgramme({ outing }: { outing: SavedOuting }) {
       {early && <p className="notice notice-warn">{t.early[early]}</p>}
       {link.length > LONG_LINK && <p className="notice notice-warn">{t.long}</p>}
       <div className="prep-share-actions">
-        <button type="button" className="button button-primary" onClick={() => void send()}>{canShare ? t.send : t.copyLink}</button>
+        <button type="button" className="button button-primary" data-tone={canShare ? "valide" : undefined} onClick={() => void send()}>{canShare ? t.send : t.copyLink}</button>
         <button type="button" className="button" onClick={() => void copy(programmeText(programmeAt(Date.now())), t.textCopied)}>{t.copyText}</button>
         <a className="button" href={link} target="_blank" rel="noopener">{t.see}</a>
         {outing.main && <button type="button" className="button" onClick={() => void gpx()}>{t.gpx}</button>}

@@ -12,15 +12,12 @@ export type MapColors = {
   labelHalo: string; shadow: string; highlight: string; sky: string; horizon: string;
 };
 
-export type Ton = "danger" | "valide" | "normal";
-/**
- * Un ton de bouton : `fond` plein et `encre` posée dessus, `texte` lisible sur les fonds de page (contour, bouton discret),
- * `halo` pour la lueur intérieure au survol.
- */
-export type CouleursTon = { fond: string; encre: string; texte: string; halo: string };
+export type Ton = "danger" | "valide" | "moyen";
+/** Un ton de bouton : `fond` plein et `encre` posée dessus, `texte` lisible sur les fonds de page (contour, bouton discret). */
+export type CouleursTon = { fond: string; encre: string; texte: string };
 
 export type Palette = {
-  /** Tons des boutons d'action (29/12/2026) : danger (action destructrice), validé (action faite), normal (braise). */
+  /** Sens d'un bouton (30/12/2026) : `valide` valide ou avance, `danger` annule, retire ou arrête, `moyen` entre les deux. */
   tons: Record<Ton, CouleursTon>;
   bg: string; surface: string; surfaceAlt: string; ink: string; inkMuted: string; line: string;
   accent: string; accentInk: string; accentSoft: string;
@@ -56,14 +53,14 @@ const DANGERS_DARK = ["#ffd93b", "#ff9431", "#ff5a4d", "#a80f1a"] as const;
 
 /** Les mêmes dans toutes les directions. Aucune valeur n'est une teinte de l'échelle d'avalanche (test). */
 const TONS_LIGHT: Record<Ton, CouleursTon> = {
-  danger: { fond: "#b3261e", encre: "#ffffff", texte: "#8c1710", halo: "#8c1710" },
-  valide: { fond: "#1f6b3a", encre: "#ffffff", texte: "#14532b", halo: "#14532b" },
-  normal: { fond: "#cc6437", encre: "#0b0b0b", texte: "#7a3410", halo: "#e08055" },
+  danger: { fond: "#b3261e", encre: "#ffffff", texte: "#8c1710" },
+  valide: { fond: "#1f6b3a", encre: "#ffffff", texte: "#14532b" },
+  moyen: { fond: "#c86a0a", encre: "#0b0b0b", texte: "#7a4300" },
 };
 const TONS_DARK: Record<Ton, CouleursTon> = {
-  danger: { fond: "#f0665e", encre: "#0b0b0b", texte: "#ffaca6", halo: "#ff8a83" },
-  valide: { fond: "#4fb072", encre: "#0b0b0b", texte: "#8edca8", halo: "#74c992" },
-  normal: { fond: "#cc6437", encre: "#0b0b0b", texte: "#f7b090", halo: "#e58a62" },
+  danger: { fond: "#f0665e", encre: "#0b0b0b", texte: "#ffaca6" },
+  valide: { fond: "#4fb072", encre: "#0b0b0b", texte: "#8edca8" },
+  moyen: { fond: "#f0a247", encre: "#0b0b0b", texte: "#ffc27a" },
 };
 
 /**
@@ -128,7 +125,7 @@ const EMBER = "#cc6437";
 const releve: Direction = {
   id: "releve",
   name: "Braise",
-  summary: "Noir profond et anthracite la nuit, blanc et os le jour, une seule teinte : un orange braise sur les icônes, les traits fins et le bouton de ton normal (29/12/2026), jamais en petit texte. Les autres couleurs restent à l'information : danger, alertes, trace, eau. Choix de la personne le 26/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
+  summary: "Noir profond et anthracite la nuit, blanc et os le jour, une seule teinte : un orange braise sur les icônes et les traits fins, jamais en petit texte. Les autres couleurs restent à l'information : danger, alertes, trace, eau. Choix de la personne le 26/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
   fonts: {
     display: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
     text: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',

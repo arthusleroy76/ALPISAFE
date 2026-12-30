@@ -74,7 +74,7 @@ export function StopsSection({ stops, origin, point, outingDate, onShow }: { sto
     <section className="stack" aria-label={t.title}>
       <h3>{t.title}</h3>
       <p className="hint">{t.intro[origin]} <More label={t.sentLabel}>{frParkings.sent[origin]}</More></p>
-      <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>
+      <button type="button" className="button" data-tone={shown.step === "busy" || shown.step === "failed" ? "moyen" : undefined} disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>
         {shown.step === "busy" || shown.step === "failed" ? t.retry : t.search}
       </button>
       {shown.step === "asking" && <p role="status" className="hint">{t.asking}</p>}

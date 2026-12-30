@@ -27,7 +27,7 @@ function Detail({ id, answer, onRetry }: { id: number; answer: SkitourTopoAnswer
     return (
       <div role="alert" className="notice">
         <p>{t[answer.status]}</p>
-        <button type="button" className="button button-quiet" onClick={onRetry}>{t.retry}</button>
+        <button type="button" className="button button-quiet" data-tone="moyen" onClick={onRetry}>{t.retry}</button>
       </div>
     );
   }

@@ -111,8 +111,8 @@ function Offer({ outing }: { outing: SavedOuting }) {
           <p className="notice notice-warn">{fr.weather.limits}</p>
           {opened.prep?.place?.kind === "massif" && <p className="hint">{fr.prepare.weather.massif}</p>}
           <div className="row">
-            <button type="button" className="button button-primary" onClick={() => void confirm(step)}>{read ? t.replace : t.append}</button>
-            <button type="button" className="button" onClick={() => show({ name: "idle" })}>{read ? t.keepOld : t.discard}</button>
+            <button type="button" className="button button-primary" data-tone={read ? "moyen" : "valide"} onClick={() => void confirm(step)}>{read ? t.replace : t.append}</button>
+            <button type="button" className="button" data-tone={read ? "valide" : "danger"} onClick={() => show({ name: "idle" })}>{read ? t.keepOld : t.discard}</button>
           </div>
         </>
       ) : (

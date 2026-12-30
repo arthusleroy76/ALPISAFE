@@ -162,8 +162,8 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
       {touched && (
         <div className="prep-touched" role="status">
           <p>{t.touched(written(touched))}</p>
-          <button type="button" className="button button-primary" onClick={() => onTake(touched, view.zoom)}>{t.take}</button>
-          <button type="button" className="button" onClick={() => onTouch(null)}>{t.drop}</button>
+          <button type="button" className="button button-primary" data-tone="valide" onClick={() => onTake(touched, view.zoom)}>{t.take}</button>
+          <button type="button" className="button" data-tone="danger" onClick={() => onTouch(null)}>{t.drop}</button>
         </div>
       )}
     </div>

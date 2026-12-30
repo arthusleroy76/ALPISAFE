@@ -19,7 +19,7 @@ export function Reasons({ step }: { step: PrepStepId }) {
   return (
     <div className="prep-reasons">
       <div className="notice notice-warn">{reasons.map((reason) => <p key={reason}>{reason}</p>)}</div>
-      <button type="button" className="button" onClick={() => {
+      <button type="button" className="button" data-tone="valide" onClick={() => {
         update((now) => confirmStep(now, step));
         focusShown(".prep-head h1");
       }}>{fr.prepare.stillValid}</button>

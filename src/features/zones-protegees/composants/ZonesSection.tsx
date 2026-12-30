@@ -124,7 +124,7 @@ export default function ZonesSection({ zones, segments, onShow, onUnmark }: Prop
           <p className="hint">{t.asked(readAt)}</p>
         </>
       )}
-      {onUnmark && <button type="button" className="button button-quiet" onClick={onUnmark}>{t.unmark}</button>}
+      {onUnmark && <button type="button" className="button button-quiet" data-tone="danger" onClick={onUnmark}>{t.unmark}</button>}
       <ul className="limits" aria-label={t.limitsTitle}>
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>

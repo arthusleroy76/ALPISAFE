@@ -93,7 +93,7 @@ export function ConditionsTool() {
                 <li key={place.id}>
                   <strong>{place.name}</strong>
                   <span>{[place.kind, place.where].filter(Boolean).join(" · ")}</span>
-                  <button type="button" className="button" aria-label={t.pick(place.name)} onClick={() => choose(place)}>{t.pickButton}</button>
+                  <button type="button" className="button" data-tone="valide" aria-label={t.pick(place.name)} onClick={() => choose(place)}>{t.pickButton}</button>
                 </li>
               ))}
             </ul>

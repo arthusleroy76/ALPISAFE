@@ -1141,38 +1141,38 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {basemap.reason && (inSwitzerland && basemap.reason === "unavailable" ? (
             <p className="banner">
               {swissTexts.down}
-              <button type="button" className="button button-petit" onClick={() => (prefs.basemap === "photo" ? sendSwissPhoto : sendSwissMap)("retry")}>{swissTexts.retry}</button>
+              <button type="button" className="button button-petit" data-tone="moyen" onClick={() => (prefs.basemap === "photo" ? sendSwissPhoto : sendSwissMap)("retry")}>{swissTexts.retry}</button>
             </p>
           ) : prefs.basemap === "photo" ? (
             <p className="banner">
               {ignTexts.photoFallback[basemap.reason]}
-              {basemap.reason === "unavailable" && <button type="button" className="button button-petit" onClick={() => sendPhoto("retry")}>{ignTexts.retryPhoto}</button>}
+              {basemap.reason === "unavailable" && <button type="button" className="button button-petit" data-tone="moyen" onClick={() => sendPhoto("retry")}>{ignTexts.retryPhoto}</button>}
             </p>
           ) : (
             <p className="banner">
               {fr.fallback[basemap.reason]}
-              {basemap.reason === "unavailable" && <button type="button" className="button button-petit" onClick={() => retry("ign")}>Réessayer l’IGN</button>}
+              {basemap.reason === "unavailable" && <button type="button" className="button button-petit" data-tone="moyen" onClick={() => retry("ign")}>Réessayer l’IGN</button>}
             </p>
           ))}
           {terrainStatus === "unavailable" && (
             <p className="banner">
               {providers.terrain.enabled ? fr.terrainDown : "Le relief n’est pas configuré : la carte reste en 2D."}
-              {providers.terrain.enabled && <button type="button" className="button button-petit" onClick={() => retry("terrain")}>Réessayer le relief</button>}
+              {providers.terrain.enabled && <button type="button" className="button button-petit" data-tone="moyen" onClick={() => retry("terrain")}>Réessayer le relief</button>}
             </p>
           )}
           {dataError && (
-            <p className="banner">{frExplorateur.mapDataSlow}<button type="button" className="button button-petit" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
+            <p className="banner">{frExplorateur.mapDataSlow}<button type="button" className="button button-petit" data-tone="moyen" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
           )}
           {slopes && (
             <p className="banner" data-testid="slopes-notice">
               {frExplorateur.slopes[slopes]}
-              {slopes === "incomplete" && <button type="button" className="button button-petit" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>{frExplorateur.slopes.reload}</button>}
+              {slopes === "incomplete" && <button type="button" className="button button-petit" data-tone="moyen" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>{frExplorateur.slopes.reload}</button>}
             </p>
           )}
           {ignOverlays.map(({ id, source, text, notice }) => notice && (
             <p key={id} className="banner" data-testid={`${id}-notice`}>
               {text[notice]}
-              {notice === "incomplete" && <button type="button" className="button button-petit" onClick={() => { setOverlayFailed((failed) => ({ ...failed, [id]: false })); api.current?.reload(id === "swissRoutes" ? [source, "swiss-snowshoe"] : [source]); }}>{text.retry}</button>}
+              {notice === "incomplete" && <button type="button" className="button button-petit" data-tone="moyen" onClick={() => { setOverlayFailed((failed) => ({ ...failed, [id]: false })); api.current?.reload(id === "swissRoutes" ? [source, "swiss-snowshoe"] : [source]); }}>{text.retry}</button>}
             </p>
           ))}
           {mapStatus !== "no-webgl" && (basemap.active === "photo" || basemap.active === "swiss-photo") && <PhotoKey />}

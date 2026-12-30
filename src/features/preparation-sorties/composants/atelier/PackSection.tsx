@@ -78,8 +78,8 @@ export function PackSection({ lines, onChange, titled = true }: { lines: Line[];
                 <input type="number" inputMode="numeric" min={1} max={COUNT_MAX} value={line.count} onChange={(event) => onChange(setCount(lines, line.name, Number(event.target.value)))} />
               </label>
               <div className="row">
-                <button type="button" className="button button-quiet" onClick={() => store(keepGear(gear, line))} aria-label={`Garder ${line.name} dans mon matériel`}>Garder</button>
-                <button type="button" className="button button-quiet button-petit" onClick={() => onChange(removeLine(lines, line.name))} aria-label={`Retirer ${line.name}`}>Retirer</button>
+                <button type="button" className="button button-quiet" data-tone="valide" onClick={() => store(keepGear(gear, line))} aria-label={`Garder ${line.name} dans mon matériel`}>Garder</button>
+                <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => onChange(removeLine(lines, line.name))} aria-label={`Retirer ${line.name}`}>Retirer</button>
               </div>
             </li>
           ))}
@@ -117,7 +117,7 @@ export function PackSection({ lines, onChange, titled = true }: { lines: Line[];
           </div>
         </div>
         <div className="row">
-          <button type="submit" className="button" disabled={full || !name.trim() || !parsed.ok || !Number.isInteger(number) || number < 1 || number > COUNT_MAX}>Ajouter au sac</button>
+          <button type="submit" className="button" data-tone="valide" disabled={full || !name.trim() || !parsed.ok || !Number.isInteger(number) || number < 1 || number > COUNT_MAX}>Ajouter au sac</button>
         </div>
       </form>
       {full && <p className="hint">{frAtelier.pack.full}</p>}
@@ -157,14 +157,14 @@ export function PackSection({ lines, onChange, titled = true }: { lines: Line[];
             {known && <p className="hint">{frAtelier.pack.maker}</p>}
             {known && (
               <div className="row">
-                <button type="button" className="button" disabled={full} onClick={() => onChange(addLine(lines, { name: known.name, grams: known.weight?.grams ?? null, basis: known.weight?.basis ?? "pese", count: 1 }))}>Ajouter au sac</button>
+                <button type="button" className="button" data-tone="valide" disabled={full} onClick={() => onChange(addLine(lines, { name: known.name, grams: known.weight?.grams ?? null, basis: known.weight?.basis ?? "pese", count: 1 }))}>Ajouter au sac</button>
                 {doomed ? (
                   <>
                     <button type="button" className="button button-primary" data-tone="danger" onClick={() => { store(forgetGear(gear, known.name)); setChosen(""); }}>Confirmer l’oubli</button>
-                    <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
+                    <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setDoomed(false)}>Annuler</button>
                   </>
                 ) : (
-                  <button type="button" className="button button-quiet" onClick={() => setDoomed(true)}>Oublier cet objet</button>
+                  <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setDoomed(true)}>Oublier cet objet</button>
                 )}
               </div>
             )}

@@ -38,7 +38,7 @@ export default function OutilGpxPage() {
         summary={[{ id: "lecture", label: "Ce qu’il lit" }, { id: "confidentialite", label: "Ce qui part, ce qui reste" }, { id: "limites", label: "Formats et limites" }]}
       >
         <p>
-          <Link href="/fr/preparer" prefetch={false} className="button button-primary" data-tone="normal">{t.cta}</Link>
+          <Link href="/fr/preparer" prefetch={false} className="button button-primary">{t.cta}</Link>
         </p>
         <section aria-labelledby="lecture">
           <h2 id="lecture">{t.lectureTitle}</h2>

@@ -91,7 +91,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
       <AccountOutingsProvider>
         <div className="stack">
           <p>{frAtelier.outing.empty}</p>
-          <button type="button" className="button button-primary" data-tone="normal" onClick={onImport}>Aller à l’import</button>
+          <button type="button" className="button button-primary" onClick={onImport}>Aller à l’import</button>
           {saved}
         </div>
       </AccountOutingsProvider>
@@ -214,7 +214,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         )}
         <div className="step-nav">
           {before ? <button type="button" className="button" onClick={() => goTo(before)}>{frAtelier.steps.previous(label(before))}</button> : <span />}
-          {after && <button type="button" className="button button-primary" data-tone="normal" onClick={() => goTo(after)}>{frAtelier.steps.next(label(after))}</button>}
+          {after && <button type="button" className="button button-primary" data-tone="valide" onClick={() => goTo(after)}>{frAtelier.steps.next(label(after))}</button>}
         </div>
       </div>
     </AccountOutingsProvider>

@@ -71,7 +71,7 @@ export function LiveTrackPanel({ live, hasOpenTrack, hasDraft, onOpenAsTrack }: 
       {!track && (
         <>
           <p className="hint">{t.caution} {t.background}</p>
-          <button type="button" className="button button-primary" disabled={live.storageStatus === "loading"} onClick={live.start}>{t.start}</button>
+          <button type="button" className="button button-primary" data-tone="valide" disabled={live.storageStatus === "loading"} onClick={live.start}>{t.start}</button>
         </>
       )}
 
@@ -82,14 +82,14 @@ export function LiveTrackPanel({ live, hasOpenTrack, hasDraft, onOpenAsTrack }: 
             <>
               <p className="notice">{t.resumeTitle} {t.resumePrompt}</p>
               <div className="row">
-                <button type="button" className="button button-primary" onClick={live.resume}>{t.resume}</button>
-                <button type="button" className="button button-quiet" onClick={live.stop}>{t.stop}</button>
+                <button type="button" className="button button-primary" data-tone="valide" onClick={live.resume}>{t.resume}</button>
+                <button type="button" className="button button-quiet" data-tone="danger" onClick={live.stop}>{t.stop}</button>
               </div>
             </>
           ) : (
             <div className="row">
-              <button type="button" className="button" onClick={live.pause}>{t.pause}</button>
-              <button type="button" className="button button-quiet" onClick={live.stop}>{t.stop}</button>
+              <button type="button" className="button" data-tone="moyen" onClick={live.pause}>{t.pause}</button>
+              <button type="button" className="button button-quiet" data-tone="danger" onClick={live.stop}>{t.stop}</button>
             </div>
           )}
         </>
@@ -103,8 +103,8 @@ export function LiveTrackPanel({ live, hasOpenTrack, hasDraft, onOpenAsTrack }: 
             <button type="button" className="button" onClick={exportGpx} disabled={!live.hasPoints}>{t.export}</button>
             {confirmOpen ? (
               <>
-                <button type="button" className="button button-primary" onClick={openAsTrack}>{t.openAsTrack}</button>
-                <button type="button" className="button button-quiet" onClick={() => setConfirmOpen(false)}>{t.cancel}</button>
+                <button type="button" className="button button-primary" data-tone="valide" onClick={openAsTrack}>{t.openAsTrack}</button>
+                <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setConfirmOpen(false)}>{t.cancel}</button>
               </>
             ) : (
               <button type="button" className="button" onClick={() => (hasOpenTrack || hasDraft ? setConfirmOpen(true) : openAsTrack())} disabled={!live.hasPoints}>{t.openAsTrack}</button>
@@ -114,10 +114,10 @@ export function LiveTrackPanel({ live, hasOpenTrack, hasDraft, onOpenAsTrack }: 
           {confirmDelete ? (
             <div className="row">
               <button type="button" className="button button-primary" data-tone="danger" onClick={remove}>{t.confirmDelete}</button>
-              <button type="button" className="button button-quiet" onClick={() => setConfirmDelete(false)}>{t.cancel}</button>
+              <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setConfirmDelete(false)}>{t.cancel}</button>
             </div>
           ) : (
-            <button type="button" className="button button-quiet" onClick={() => setConfirmDelete(true)}>{t.delete}</button>
+            <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setConfirmDelete(true)}>{t.delete}</button>
           )}
         </>
       )}

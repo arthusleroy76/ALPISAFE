@@ -128,7 +128,7 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
       {[terrainDown && carteTexts.terrainDown, dataError && carteTexts.dataDown].map((notice) => notice && (
         <p key={notice} role="status" className="notice notice-warn">
           {notice}{" "}
-          <button type="button" className="button button-quiet" onClick={(event) => retry(event.currentTarget)}>{t.retry}</button>
+          <button type="button" className="button button-quiet" data-tone="moyen" onClick={(event) => retry(event.currentTarget)}>{t.retry}</button>
         </p>
       ))}
       <div className="map-area glacier-carte" data-status={status} data-zoom={view.zoom.toFixed(2)} data-center={`${view.lat.toFixed(4)}, ${view.lng.toFixed(4)}`}>

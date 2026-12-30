@@ -60,7 +60,7 @@ export function ElsewhereStatus({ found, failed = t.failed, allNeeds = false }: 
         {allNeeds && found?.nearBorder && <p className="hint">{t.nearBorder}</p>}
       </div>
       {found?.status === "failed" && (
-        <button type="button" className="button" onClick={() => {
+        <button type="button" className="button" data-tone="moyen" onClick={() => {
           // Le bouton part avec l'échec : le focus passe au message qui le remplace.
           status.current?.focus();
           found.retry();

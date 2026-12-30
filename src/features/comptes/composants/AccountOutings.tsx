@@ -136,7 +136,7 @@ export function KeepInAccountButton({ outing }: { outing: SavedOuting }) {
     return (
       <>
         <p role="alert" className="hint">{frCompte.account.listFailed}</p>
-        <button type="button" className="button button-quiet" onClick={() => void account.retry()}>{frCompte.account.retry}</button>
+        <button type="button" className="button button-quiet" data-tone="moyen" onClick={() => void account.retry()}>{frCompte.account.retry}</button>
       </>
     );
   }
@@ -163,11 +163,11 @@ export function KeepInAccountButton({ outing }: { outing: SavedOuting }) {
       {confirming && existing ? (
         <>
           <p role="alert">{frCompte.account.replaceConfirm(when.format(new Date(existing.savedAt)), when.format(new Date(outing.savedAt)))}</p>
-          <button type="button" className="button" disabled={busy} onClick={() => void keep()}>{frCompte.account.replaceConfirmButton}</button>
-          <button type="button" className="button button-quiet" disabled={busy} onClick={() => setConfirming(false)}>{frCompte.account.cancel}</button>
+          <button type="button" className="button" data-tone="moyen" disabled={busy} onClick={() => void keep()}>{frCompte.account.replaceConfirmButton}</button>
+          <button type="button" className="button button-quiet" data-tone="danger" disabled={busy} onClick={() => setConfirming(false)}>{frCompte.account.cancel}</button>
         </>
       ) : (
-        <button type="button" className="button button-quiet" disabled={busy || loading} onClick={() => (existing ? setConfirming(true) : void keep())}>
+        <button type="button" className="button button-quiet" data-tone="valide" disabled={busy || loading} onClick={() => (existing ? setConfirming(true) : void keep())}>
           {busy ? frCompte.account.keeping : frCompte.account.keepButton}
         </button>
       )}
@@ -233,10 +233,10 @@ export function AccountOutingsList({ onOpen }: { onOpen: (outing: SavedOuting) =
               {doomed === outing.id ? (
                 <>
                   <button type="button" className="button button-primary" data-tone="danger" disabled={busyId === outing.id} onClick={() => void remove(outing.id)}>{frCompte.account.removeConfirm}</button>
-                  <button type="button" className="button button-quiet" disabled={busyId === outing.id} onClick={() => setDoomed(null)}>{frCompte.account.cancel}</button>
+                  <button type="button" className="button button-quiet" data-tone="danger" disabled={busyId === outing.id} onClick={() => setDoomed(null)}>{frCompte.account.cancel}</button>
                 </>
               ) : (
-                <button type="button" className="button button-quiet" disabled={busyId === outing.id} onClick={() => setDoomed(outing.id)} aria-label={frCompte.account.remove(outing.title)}>Supprimer du compte</button>
+                <button type="button" className="button button-quiet" data-tone="danger" disabled={busyId === outing.id} onClick={() => setDoomed(outing.id)} aria-label={frCompte.account.remove(outing.title)}>Supprimer du compte</button>
               )}
             </div>
           </li>

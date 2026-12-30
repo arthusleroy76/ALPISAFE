@@ -105,7 +105,7 @@ export function AttachRequests({ email, folded, catalogue, rights }: { email: st
       {failed && (
         <div>
           <p role="alert">{a.loadFailed}</p>
-          <button type="button" className="button" onClick={() => { retried.current = true; void read(); }}>{t.retry}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={() => { retried.current = true; void read(); }}>{t.retry}</button>
         </div>
       )}
       {!requests && !failed && <p className="gardien-meta" aria-live="polite">{a.loading}</p>}
@@ -145,7 +145,7 @@ function RequestForm({ email, titled, catalogue, holds, sending, send, clear }: 
     return (
       <div>
         <p role="alert">{a.catalogueFailed}</p>
-        <button type="button" className="button" onClick={catalogue.retry}>{t.retry}</button>
+        <button type="button" className="button" data-tone="moyen" onClick={catalogue.retry}>{t.retry}</button>
       </div>
     );
   }
@@ -210,7 +210,7 @@ function RequestForm({ email, titled, catalogue, holds, sending, send, clear }: 
       <p className="gardien-meta">{a.seen(email)}</p>
       <div aria-live="polite">{error && <p className="notice notice-warn">{error}</p>}</div>
       <div className="gardien-gestes">
-        <button type="submit" className="button button-primary" disabled={sending}>{sending ? a.sending : a.send}</button>
+        <button type="submit" className="button button-primary" data-tone="valide" disabled={sending}>{sending ? a.sending : a.send}</button>
       </div>
     </form>
   );
@@ -248,11 +248,11 @@ function Request({ request, name, place, sending, onCancel }: {
           {asking ? (
             <>
               {/* « Garder » prend la place d'« Annuler la demande » : un double toucher n'annule rien. */}
-              <button ref={keep} type="button" className="button button-quiet" onClick={() => { kept.current = true; setAsking(false); }}>{a.keep}</button>
+              <button ref={keep} type="button" className="button button-quiet" data-tone="valide" onClick={() => { kept.current = true; setAsking(false); }}>{a.keep}</button>
               <button type="button" className="button button-primary" data-tone="danger" aria-describedby={title} disabled={sending} onClick={onCancel}>{a.confirmCancel}</button>
             </>
           ) : (
-            <button ref={opener} type="button" className="button button-quiet" aria-describedby={title} disabled={sending} onClick={() => setAsking(true)}>{a.cancelRequest}</button>
+            <button ref={opener} type="button" className="button button-quiet" data-tone="danger" aria-describedby={title} disabled={sending} onClick={() => setAsking(true)}>{a.cancelRequest}</button>
           )}
         </div>
       )}

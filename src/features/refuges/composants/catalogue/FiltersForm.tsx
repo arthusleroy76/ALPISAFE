@@ -103,7 +103,7 @@ export function FiltersForm({ filters, available, onChange }: {
         />
       )}
       {unknown && <p className="hint">{unknown}</p>}
-      {count(filters) > 0 && <button type="button" className="button button-quiet" onClick={() => onChange({ ...NO_FILTER, query: filters.query })}>{t.reset}</button>}
+      {count(filters) > 0 && <button type="button" className="button button-quiet" data-tone="moyen" onClick={() => onChange({ ...NO_FILTER, query: filters.query })}>{t.reset}</button>}
     </Fold>
   );
 }

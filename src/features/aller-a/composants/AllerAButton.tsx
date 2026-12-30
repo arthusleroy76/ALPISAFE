@@ -102,7 +102,7 @@ export function AllerAButton({ texts, webcams }: { texts: Texts; webcams: boolea
           {failed && (
             <button
               type="button"
-              className="button"
+              className="button" data-tone="moyen"
               onClick={() => {
                 button.current?.focus();
                 setFailed(false);

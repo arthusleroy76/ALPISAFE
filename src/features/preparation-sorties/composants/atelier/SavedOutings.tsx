@@ -72,15 +72,15 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                 {outing.main ? (
                   <button type="button" className="button" onClick={() => onOpen(outing)} aria-label={`Ouvrir ${outing.title}`}>Ouvrir</button>
                 ) : (
-                  <Link className="button" href={prepHref(outing.prep?.step ?? "lieu", outing.id)} aria-label={`${fr.saved.resumePrep} : ${outing.title}`}>{fr.saved.resumePrep}</Link>
+                  <Link className="button" data-tone="valide" href={prepHref(outing.prep?.step ?? "lieu", outing.id)} aria-label={`${fr.saved.resumePrep} : ${outing.title}`}>{fr.saved.resumePrep}</Link>
                 )}
                 {doomed === outing.id ? (
                   <>
                     <button type="button" className="button button-primary" data-tone="danger" onClick={() => void remove(outing.id)}>Confirmer la suppression</button>
-                    <button type="button" className="button button-quiet" onClick={() => setDoomed(null)}>Annuler</button>
+                    <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setDoomed(null)}>Annuler</button>
                   </>
                 ) : (
-                  <button type="button" className="button button-quiet" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
+                  <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
                 )}
                 {outing.main && accountAction?.(outing)}
                 {outing.status !== "annulee" && outing.status !== "faite" && (follows[outing.id] || comparedPoint(outing)) && <FollowButton outing={outing} />}

@@ -54,7 +54,7 @@ export function ReliefCompare({ gpx, stats, text, variantText = "", onApply }: P
     if (fits) onApply(next);
   };
   const retry = (
-    <button type="button" className="button" onClick={() => { setRead(null); load(); }}>{t.retry}</button>
+    <button type="button" className="button" data-tone="moyen" onClick={() => { setRead(null); load(); }}>{t.retry}</button>
   );
 
   return (

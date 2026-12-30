@@ -55,7 +55,7 @@ export function AgendaAdd({ event }: { event: Omit<AgendaEvent, "reminders"> }) 
         {event.start && (morningOffered ? <Remind label={t.morning} timeLabel={t.morningTime} value={morning} onChange={setMorning} /> : <p className="hint">{t.morningPast}</p>)}
         {(eveOffered || morningOffered) && <p className="hint">{t.chosen}</p>}
         <p className="hint">{t.limits}</p>
-        <p><button type="button" className="button" onClick={create}>{t.create}</button></p>
+        <p><button type="button" className="button" data-tone="valide" onClick={create}>{t.create}</button></p>
         {refused && <p role="alert" className="notice notice-warn">{refused}</p>}
       </div>
     </details>

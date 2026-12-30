@@ -166,8 +166,8 @@ export function ObservationForm({ initial, arrived, resumed, onDraft, onSaved, o
         <div className="obs-steps">
           {screen > 0 && <button type="button" className="button" onClick={() => go(screen - 1)}>{t.back}</button>}
           {screen < SCREENS - 1
-            ? <button key="next" type="submit" className="button button-primary" data-tone="normal" disabled={shrinking}>{t.next}</button>
-            : <button key="save" type="button" className="button button-primary" data-tone="normal" disabled={saving || shrinking} onClick={() => void save()}>{t.save}</button>}
+            ? <button key="next" type="submit" className="button button-primary" data-tone="valide" disabled={shrinking}>{t.next}</button>
+            : <button key="save" type="button" className="button button-primary" data-tone="valide" disabled={saving || shrinking} onClick={() => void save()}>{t.save}</button>}
         </div>
         <div className="row">
           <button type="button" className="button button-quiet" onClick={close}>{t.close}</button>

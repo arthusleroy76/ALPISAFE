@@ -288,4 +288,6 @@ Fait : sur « Mes sorties », les étapes à voir, l’âge de la prévision et 
 
 Fait : pilules liquides, trois tons, fusion des groupes à bascule, « i » d'information et « Aller à » dans le même système, démonstration sur `/fr/design` (conception `docs/superpowers/specs/2026-12-29-boutons-liquides-design.md`).
 
+30/12/2026, à la demande de la personne : couleur selon le sens (vert, rouge, orange) sur tous les boutons d'action, et resserrement sur le pointeur à l'appui (conception `docs/superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`).
+
 Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.

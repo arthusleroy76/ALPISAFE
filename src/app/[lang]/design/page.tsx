@@ -81,7 +81,7 @@ const SWATCHES = (d: Direction) => (["bg", "surface", "ink", "accent", "trace", 
 
 const VARIANTES = [["Secondaire", ""], ["Principal", "button-primary"], ["Discret", "button-quiet"]] as const;
 const TAILLES = [["Grand", "button-grand"], ["Courant", ""], ["Petit", "button-petit"]] as const;
-const TONS = [["Neutre", undefined], ["Danger", "danger"], ["Validé", "valide"], ["Normal", "normal"]] as const;
+const TONS = [["Neutre", undefined], ["Annuler", "danger"], ["Valider", "valide"], ["Modifier", "moyen"]] as const;
 
 /** Chaque variante, taille, ton et état, dans un thème donné. */
 function Boutons({ mode }: { mode: "light" | "dark" }) {
@@ -125,7 +125,7 @@ export default function DesignPage() {
       </div>
       <section className="demo" aria-labelledby="boutons">
         <h2 id="boutons">Boutons</h2>
-        <p>Rouge : action destructrice. Vert : action faite ou validée, jamais « sûr » ni un feu vert sur une sortie. Orange : action courante mise en avant. Sans ton : l’encre.</p>
+        <p>Vert : valider ou avancer, jamais « sûr » ni un feu vert sur une sortie. Rouge : annuler, retirer ou arrêter. Orange : l’entre-deux, comme modifier, réessayer ou reporter. Sans ton : chercher, ouvrir, fermer.</p>
         <div className="demo-themes"><Boutons mode="light" /><Boutons mode="dark" /></div>
       </section>
       {directions.map((d, i) => (

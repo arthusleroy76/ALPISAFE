@@ -45,7 +45,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
       <h2 id="variant-title">Variante</h2>
       <p className="hint">Importe une seconde trace : repli plus court, autre descente… Elle s’affiche en trait mixte et reste sur ton appareil{providers.accounts.enabled && ", sauf si tu demandes la copie de la sortie dans ton compte"}. La trace principale est ton plan : horaire, points de passage et fiche partent d’elle.</p>
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
-      <label className="button">
+      <label className="button" data-tone={variant ? "moyen" : undefined}>
         <Icon name="upload" />
         <span>{variant ? "Changer de variante" : "Comparer avec une variante"}</span>
         <input
@@ -94,7 +94,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
           </div>
           <GradesReminder origin={variant.gpx.origin} />
           <RatingFields of="variant" rating={side.rating} view={describeRating(side.rating, thisYear)} thisYear={thisYear} onChange={rate} />
-          <button type="button" className="button" onClick={onSwap}>En faire le plan principal</button>
+          <button type="button" className="button" data-tone="moyen" onClick={onSwap}>En faire le plan principal</button>
           <p className="hint">Les deux traces échangent leurs rôles. Chacune garde sa cotation, ses points de passage et son point de demi-tour ; la note du plan B reste.</p>
           <button type="button" className="button button-quiet" data-tone="danger" onClick={onRemove}>Retirer la variante</button>
         </>

@@ -63,9 +63,9 @@ export function DecisionBlock() {
         {asking && (
           <div className="prep-postpone">
             <div className="field prep-short"><label>{t.newDate}<input autoFocus type="date" min={today} value={date} onChange={(event) => setDate(event.target.value)} /></label></div>
-            <button type="button" className="button" disabled={!isDay(date) || date < today} onClick={() => leave(date)}>{t.postponeTo}</button>
-            <button type="button" className="button" onClick={() => leave("")}>{t.noDate}</button>
-            <button type="button" className="button button-quiet button-petit" onClick={() => {
+            <button type="button" className="button" data-tone="moyen" disabled={!isDay(date) || date < today} onClick={() => leave(date)}>{t.postponeTo}</button>
+            <button type="button" className="button" data-tone="moyen" onClick={() => leave("")}>{t.noDate}</button>
+            <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => {
               flushSync(() => setAsking(false));
               focusShown("[data-choice=reportee]");
             }}>{t.drop}</button>

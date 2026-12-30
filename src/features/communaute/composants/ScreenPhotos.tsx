@@ -51,7 +51,7 @@ export function ScreenPhotos({ input, photos, busy, onBusy, onPhotos, onChange }
           {photos.map((blob, i) => (
             <li key={i}>
               <Photo blob={blob} alt={t.photos.alt(i + 1)} />
-              <button type="button" className="button button-quiet" onClick={() => onPhotos((now) => now.filter((other) => other !== blob))}>{t.photos.remove(i + 1)}</button>
+              <button type="button" className="button button-quiet" data-tone="danger" onClick={() => onPhotos((now) => now.filter((other) => other !== blob))}>{t.photos.remove(i + 1)}</button>
             </li>
           ))}
         </ul>
