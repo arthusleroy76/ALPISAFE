@@ -23,7 +23,7 @@ import { layerNotice, RELIEF_MIN_ZOOM, SWISS_ROUTES_MIN_ZOOM, TRACES_MIN_ZOOM } 
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/features/carte/logique/slopes";
 import { ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
-import { MapSettings } from "@/features/carte/composants/MapOptions";
+import { MapSettings, preloadMapSettings } from "@/features/carte/composants/MapOptions";
 import type { MapHome } from "@/features/carte/logique/camera";
 import { mapFrameTexts } from "@/shared/i18n/fr-carte-cadre";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/features/carte/logique/view-mode";
@@ -971,7 +971,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         menu.current?.querySelector<HTMLElement>(".map-menu-button")?.focus();
       }}
     >
-      <button type="button" className="button button-petit map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={mapFrameTexts.options} onClick={() => setMenuOpen(!menuOpened)}><Icon name="layers" /><span>{mapFrameTexts.optionsShort}</span></button>
+      <button type="button" className="button button-petit map-control map-menu-button" onPointerEnter={preloadMapSettings} onFocus={preloadMapSettings} aria-expanded={menuOpened} aria-controls="map-menu" aria-label={mapFrameTexts.options} onClick={() => setMenuOpen(!menuOpened)}><Icon name="layers" /><span>{mapFrameTexts.optionsShort}</span></button>
       {menuOpened && (
         <div id="map-menu" className="map-menu map-options" role="group" aria-label={mapFrameTexts.options}>
           {!compact && !desktop && modeSwitch}

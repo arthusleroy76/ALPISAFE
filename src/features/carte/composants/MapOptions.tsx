@@ -25,8 +25,10 @@ export type MapOptionsProps = {
 const load = () => import("./MapSettings");
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute la carte. */
 const Missing = ({ words = mapFrameTexts }: MapOptionsProps & { modeSwitch?: boolean }) => <p role="alert" className="map-options-note">{words.missing}</p>;
-/** À la demande : les réglages ne pèsent qu'une fois le menu ouvert. */
-export const MapSettings = dynamic(() => load().catch(() => ({ default: Missing })));
+/** À la demande : les réglages ne pèsent qu'une fois le menu ouvert. Sans `loading`, l'attente masquerait toute la carte et ferait perdre sa place au clavier. */
+export const MapSettings = dynamic(() => load().catch(() => ({ default: Missing })), { loading: () => null });
+/** Au survol ou au focus du bouton : le menu s'ouvre déjà rempli. Un échec se dit à l'ouverture. */
+export const preloadMapSettings = () => void load().catch(() => {});
 
 /** Le bouton « Options » et son menu : Échap le ferme et rend le focus, un appui dehors aussi. */
 export function MapOptions({ children, ...settings }: MapOptionsProps & { children?: ReactNode }) {
@@ -53,7 +55,7 @@ export function MapOptions({ children, ...settings }: MapOptionsProps & { childr
         trigger.current?.focus();
       }}
     >
-      <button ref={trigger} type="button" className="button button-petit map-control" aria-expanded={open} aria-controls={id} aria-label={words.options} onClick={() => setOpen(!open)}><Icon name="layers" /><span>{words.optionsShort}</span></button>
+      <button ref={trigger} type="button" className="button button-petit map-control" onPointerEnter={preloadMapSettings} onFocus={preloadMapSettings} aria-expanded={open} aria-controls={id} aria-label={words.options} onClick={() => setOpen(!open)}><Icon name="layers" /><span>{words.optionsShort}</span></button>
       {open && (
         <div id={id} className="map-options" role="group" aria-label={words.options}>
           {children}
