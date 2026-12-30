@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/features/accueil/logique/relief-ecrins.json";
-import { inSight, stopCamera } from "@/features/accueil/logique/camera";
-import { HOME_JOURNEY, stopAt } from "@/features/accueil/logique/journey";
+import { HOME_VIEW, inSight, stopCamera } from "@/features/accueil/logique/camera";
 import { decodeRelief, encodeHeights, heightAt, surfaceHeightAt, toWorld, type Relief, type ReliefData } from "@/features/accueil/logique/relief";
 import { bakedTrail, cameraTrack, drapedRoute, EXAGGERATION, pointAlong, THREAD_LIFT } from "@/features/accueil/logique/route";
 import { findTrail, TRAIL_WAYPOINTS, type Waypoint } from "@/features/accueil/logique/trail";
@@ -103,29 +102,13 @@ describe("la trace des Écrins", () => {
     }
   });
 
-  it("garde le point rouge en vue à chaque étape, sur grand écran comme sur téléphone", () => {
+  it("montre la trace entière, avec le point d'arrivée en vue sur grand écran comme sur téléphone", () => {
     const scene = drapedRoute(relief, bakedTrail(relief), THREAD_LIFT, EXAGGERATION);
-    const track = cameraTrack(scene);
-    const visible = (index: number, t: number, aspect: number) => {
-      const stop = stopAt(HOME_JOURNEY, index, t);
-      const head = pointAlong(scene, stop.along);
-      return inSight(relief, stopCamera(stop, track(stop.along), aspect).position, head, EXAGGERATION);
-    };
-    const hidden: string[] = [];
-    let between = 0;
-    let seen = 0;
+    expect(HOME_VIEW.along).toBe(1);
+    const head = pointAlong(scene, HOME_VIEW.along);
     for (const aspect of [1.6, 0.46]) {
-      HOME_JOURNEY.forEach((_, i) => {
-        if (!visible(i, 0, aspect)) hidden.push(`étape ${i + 1}, format ${aspect}`);
-        if (i === HOME_JOURNEY.length - 1) return;
-        for (const t of [0.2, 0.4, 0.6, 0.8]) {
-          between += 1;
-          if (visible(i, t, aspect)) seen += 1;
-        }
-      });
+      expect(inSight(relief, stopCamera(HOME_VIEW, cameraTrack(scene)(HOME_VIEW.along), aspect).position, head, EXAGGERATION), `format ${aspect}`).toBe(true);
     }
-    expect(hidden).toEqual([]);
-    expect(seen / between).toBeGreaterThan(0.85); // et presque tout le long du trajet
   });
 });
 

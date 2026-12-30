@@ -115,12 +115,6 @@ describe("directions visuelles", () => {
     expect(tokens).not.toHaveProperty("pageCss");
   });
 
-  it("une bande claire (`.clair`) peut se poser sur l'accueil de nuit, avec la palette claire", () => {
-    const band = themeCss(ACTIVE_DIRECTION).split("\n").find((line) => line.startsWith(".clair{"));
-    expect(band).toContain("--as-bg:#ffffff;");
-    expect(band).toContain("background:var(--as-bg)");
-  });
-
   it("Braise : l'interface tient dans la palette choisie, la braise ne va qu'aux icônes et traits fins", () => {
     const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
     const ember = "#cc6437";
@@ -144,14 +138,10 @@ describe("directions visuelles", () => {
     expect([light.map.ink, light.map.inkMuted, dark.map.ink, dark.map.inkMuted]).toEqual(["#000000", "#6d6d6d", "#ffffff", "#9a9a9a"]);
   });
 
-  it("l'accueil est figé : sa palette de nuit, sa bande claire et sa nappe gardent les valeurs d'avant le 23/12/2026", () => {
-    const night = "bg:#000000;surface:#0a0c0e;surface-alt:#14171a;ink:#f5f7f4;ink-muted:#b7c1be;line:#252b2e;accent:#ffffff;accent-ink:#000000;accent-soft:#1f1f1f;info:#93bff2;warn:#ee6018;danger:#ff8f8a;trace:#ff8fe6;trace-casing:#12171a;thread:#ff4d5a;grade-1:#5b7da8;grade-7:#e2eefe;map-land:#241b15;map-contour:#54432f;map-contour-strong:#7d6847;map-glacier:#26383f;map-sky:#0b1622;map-horizon:#1c2a33;cta:#f5f7f4;cta-ink:#0a0c0e;cta-line:#f5f7f4";
-    const clair = "bg:#ffffff;surface:#ffffff;surface-alt:#f4f4f2;ink:#000000;ink-muted:#6d6d6d;line:#d4d4d4;accent:#000000;accent-ink:#ffffff;accent-soft:#efefef;info:#1b4a86;warn:#a63a00;danger:#94161a;trace:#86176f;trace-casing:#ffffff;thread:#c8102e;grade-1:#5f80aa;grade-7:#0c2243;map-land:#eeede6;map-contour:#b8a68c;map-contour-strong:#8f7a5c;map-glacier:#e6f2f7;map-sky:#bcd7ea;map-horizon:#eef1ee;cta:#000000;cta-ink:#ffffff;cta-line:#000000";
-    const nappe = "nappe-1:150 206 236;nappe-2:196 182 242;nappe-3:72 96 178";
-    const band = themeCss(ACTIVE_DIRECTION).split("\n").find((line) => line.startsWith(".clair{"))!;
-    for (const [css, values] of [[nightCss(ACTIVE_DIRECTION), night], [band, clair]]) {
-      for (const value of `${values};${nappe}`.split(";")) expect(css).toContain(`--as-${value};`);
-    }
+  it("l'accueil reste de nuit : sa palette et ses teintes, quel que soit le thème", () => {
+    const night = nightCss(ACTIVE_DIRECTION);
+    for (const value of "bg:#000000;ink:#f5f7f4;accent:#ffffff;thread:#ff4d5a;map-sky:#0b1622;nappe-3:72 96 178".split(";")) expect(night).toContain(`--as-${value};`);
+    expect(themeCss(ACTIVE_DIRECTION), "plus de bande claire sur l'accueil").not.toContain(".clair{");
   });
 
   it("Inter partout, sans monospace, angles vifs", () => {
@@ -210,6 +200,18 @@ describe("directions visuelles", () => {
     for (const key of ["fond", "texte"] as const) {
       const bleu = (color: string) => parseInt(color.slice(5, 7), 16) / parseInt(color.slice(1, 3), 16);
       expect(vert(p.tons.moyen[key]) - bleu(p.tons.moyen[key]), key).toBeGreaterThan(.25);
+    }
+  });
+
+  it.each(themes)("%s : un bouton rempli se détache de chacun des fonds de page, et son texte reste lisible", (_name, p) => {
+    const couples = toneCouples(p);
+    for (const page of ["bg", "surface", "surface-alt"]) {
+      for (const nom of [`secondaire : fond contre ${page}`, `discret : fond contre ${page}`, `danger : voile contre ${page}`, `valide : voile contre ${page}`, `moyen : voile contre ${page}`]) {
+        const couple = couples.find((c) => c.nom === nom)!;
+        expect(couple?.mini, nom).toBe(1.13);
+        expect(contrastRatio(couple.avant, couple.fond), nom).toBeGreaterThanOrEqual(1.13);
+      }
+      expect(couples.find((c) => c.nom === `secondaire : encre sur ${page}`)?.mini).toBe(4.5);
     }
   });
 

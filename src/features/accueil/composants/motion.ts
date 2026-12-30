@@ -1,6 +1,6 @@
 /**
- * Mouvement de l'accueil : apparitions à la lecture, lettres qui répondent à la souris, cartes inclinées et
- * boutons aimantés. Rien de tout cela avec « réduire les animations » ; sans JavaScript, tout est visible.
+ * Mouvement de l'accueil : le titre apparaît et ses lettres répondent à la souris. Rien de tout cela avec
+ * « réduire les animations » ; sans JavaScript, tout est visible.
  */
 import { letterEase, letterForce } from "@/features/accueil/logique/letters";
 
@@ -22,7 +22,7 @@ function animate(root: HTMLElement): () => void {
     },
     { threshold: 0.15 },
   );
-  for (const element of root.querySelectorAll(".revele, .kinetic")) seen.observe(element);
+  for (const element of root.querySelectorAll(".kinetic")) seen.observe(element);
 
   const glyphs: Glyph[] = [...root.querySelectorAll<HTMLElement>(".lettre")].map((element) => ({ element, x: 0, y: 0, force: 0 }));
   let mouse: { x: number; y: number } | null = null;
@@ -80,28 +80,6 @@ function animate(root: HTMLElement): () => void {
   const sizes = new ResizeObserver(measure);
   sizes.observe(root);
   void document.fonts.ready.then(measure);
-
-  // Cartes inclinées vers le pointeur, boutons légèrement attirés par lui.
-  const track = (selector: string, move: (style: CSSStyleDeclaration, x: number, y: number, box: DOMRect) => void, names: string[]) => {
-    for (const element of root.querySelectorAll<HTMLElement>(selector)) {
-      element.addEventListener("pointermove", (event) => {
-        if (event.pointerType !== "mouse") return;
-        const box = element.getBoundingClientRect();
-        move(element.style, (event.clientX - box.left) / box.width - 0.5, (event.clientY - box.top) / box.height - 0.5, box);
-      }, on);
-      element.addEventListener("pointerleave", () => names.forEach((name) => element.style.removeProperty(name)), on);
-    }
-  };
-  track(".carte", (style, x, y) => {
-    style.setProperty("--rx", `${(-y * 7).toFixed(2)}deg`);
-    style.setProperty("--ry", `${(x * 9).toFixed(2)}deg`);
-    style.setProperty("--mx", `${((x + 0.5) * 100).toFixed(1)}%`);
-    style.setProperty("--my", `${((y + 0.5) * 100).toFixed(1)}%`);
-  }, ["--rx", "--ry", "--mx", "--my"]);
-  track(".button", (style, x, y, box) => {
-    style.setProperty("--bx", `${(x * box.width * 0.16).toFixed(1)}px`);
-    style.setProperty("--by", `${(y * box.height * 0.3).toFixed(1)}px`);
-  }, ["--bx", "--by"]);
 
   return () => {
     listeners.abort();

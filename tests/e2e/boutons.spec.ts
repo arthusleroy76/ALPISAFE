@@ -48,14 +48,16 @@ for (const adresse of [DESIGN, "/fr/carte/outils"]) {
 }
 
 for (const mode of ["light", "dark"] as const) {
-  test(`fond et encre de chaque ton, à plat et à contour (thème ${mode})`, async ({ page }) => {
+  test(`fond et encre de chaque ton, plein et secondaire, sans contour (thème ${mode})`, async ({ page }) => {
     await ouvrir(page);
     const { tons, inkMuted, surfaceAlt } = PALETTE[mode];
     const lire = (selecteur: string) => demo(page, mode).locator(selecteur).first().evaluate((el) => { const css = getComputedStyle(el); return [css.backgroundColor, css.color, css.borderTopColor]; });
     for (const ton of ["danger", "valide", "moyen"] as const) {
       const { fond, encre, texte } = tons[ton];
       expect(await lire(`.button-primary[data-tone="${ton}"]:enabled`), ton).toEqual([fond, encre, fond].map(rgb));
-      expect((await lire(`.button[data-tone="${ton}"]:not(.button-primary, .button-quiet):enabled`)).slice(1), ton).toEqual([texte, fond].map(rgb));
+      const [voile, encreDuTon, trait] = await lire(`.button[data-tone="${ton}"]:not(.button-primary, .button-quiet):enabled`);
+      expect([encreDuTon, trait], ton).toEqual([rgb(texte), "rgba(0, 0, 0, 0)"]);
+      expect(voile, `${ton} : un fond teinté`).not.toBe("rgba(0, 0, 0, 0)");
       expect((await lire(`.button-quiet[data-tone="${ton}"]:enabled`))[1], ton).toBe(rgb(texte));
     }
     // Désactivé : lisible à plat, sans opacité.
@@ -84,7 +86,7 @@ test("au clavier : un contour d'au moins 2 px sur une pilule régulière, même 
 
 test("sous la souris, un contour calculé remplace la pilule, puis elle revient", async ({ page }) => {
   await ouvrir(page);
-  for (const [variante, etat] of [[".button-primary", "plein"], [".button-quiet", "plein"], [".button:not(.button-primary, .button-quiet)", "contour"], [".button-rond:not(.button-primary)", "contour"]]) {
+  for (const [variante, etat] of [[".button-primary", "plein"], [".button-quiet", "plein"], [".button:not(.button-primary, .button-quiet)", "plein"], [".button-rond:not(.button-primary)", "plein"]]) {
     const bouton = demo(page).locator(variante).first();
     const box = await survoler(page, bouton);
     await repos(bouton).toMatchObject({ etat, fond: "rgba(0, 0, 0, 0)", contour: expect.stringMatching(/^path\(/) });
@@ -176,7 +178,7 @@ test("survoler un bouton près du bord ne crée aucun défilement", async ({ pag
   });
   const avant = await debord();
   await survoler(page, bouton);
-  await repos(bouton).toMatchObject({ etat: "contour" });
+  await repos(bouton).toMatchObject({ etat: "plein" });
   expect(await debord()).toEqual(avant);
 });
 
@@ -267,10 +269,9 @@ test("un bouton qui change de rôle sous la souris prend aussitôt ses nouvelles
   await demo(page).locator(".button:not(.button-primary, .button-quiet):enabled").first().evaluate((el) => { el.id = "role"; });
   const bouton = page.locator("#role");
   await survoler(page, bouton);
-  await repos(bouton).toMatchObject({ etat: "contour" });
-  await bouton.evaluate((el) => { el.classList.add("button-primary"); el.setAttribute("data-tone", "moyen"); });
   await repos(bouton).toMatchObject({ etat: "plein" });
-  expect(await bouton.evaluate((el) => el.style.getPropertyValue("--liquide-fond"))).toBe(rgb(PALETTE.light.tons.moyen.fond));
+  await bouton.evaluate((el) => { el.classList.add("button-primary"); el.setAttribute("data-tone", "moyen"); });
+  await expect.poll(() => bouton.evaluate((el) => el.style.getPropertyValue("--liquide-fond"))).toBe(rgb(PALETTE.light.tons.moyen.fond));
 });
 
 for (const mode of [{ reducedMotion: "reduce" }, { forcedColors: "active" }, {}] as const) {
@@ -295,22 +296,14 @@ test("en contraste forcé, aucun calque et le choix reste marqué", async ({ pag
   expect(await demo(page).locator('.button[aria-pressed="true"]').first().evaluate(fond)).not.toBe(await bouton.evaluate(fond));
 });
 
-test("l'accueil garde ses boutons, au repos comme au survol", async ({ page }) => {
+test("sur l'accueil, les boutons suivent le même système : pleins, et liquides à la souris", async ({ page }) => {
   await openHome(page);
-  const bouton = page.locator(".accueil .button-primary").first();
-  const simple = page.locator(".accueil .button:not(.button-primary)").first();
-  const lire = (cible: Locator) => cible.evaluate((el) => {
-    const css = getComputedStyle(el);
-    return [css.backgroundColor, css.color, css.borderTopColor, css.borderTopWidth, css.borderTopLeftRadius, css.letterSpacing, css.fontWeight, css.padding, css.minHeight, css.position, css.zIndex, css.scale, css.filter, css.textDecorationLine, getComputedStyle(el, "::before").content, getComputedStyle(el, "::after").content];
-  });
-  // Relevé le 29/12/2026 avant les boutons liquides.
-  const reste = ["1px", "75px", "normal", "400", "11.2px 32px", "48px", "static", "auto", "none", "none", "none", "none", "none"];
-  const avec = (fond: string, encre: string, trait: string) => [fond, encre, trait, ...reste];
-  await expect.poll(() => lire(simple)).toEqual(avec("rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "rgba(255, 255, 255, 0.4)"));
-  await expect.poll(() => lire(bouton)).toEqual(avec("rgb(255, 255, 255)", "rgb(0, 0, 0)", "rgb(255, 255, 255)"));
-  await simple.hover();
-  await expect.poll(() => lire(simple)).toEqual(["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 255, 255)", "1px", "75px", "0.8px", ...reste.slice(3)]);
-  await expect(page.locator("[data-liquide]")).toHaveCount(0);
+  for (const bouton of [page.locator(".actions .button-primary"), page.locator(".actions .button:not(.button-primary)").first()]) {
+    await survoler(page, bouton);
+    await repos(bouton).toMatchObject({ etat: "plein", contour: expect.stringMatching(/^path\(/) });
+    await page.mouse.move(1, 700);
+    await repos(bouton).toMatchObject({ etat: null });
+  }
 });
 
 /** Fond, encre et trait calculés, à côté de ceux que demandent les variables du système. */
@@ -330,7 +323,7 @@ const allerA = (page: Page) => page.getByRole("button", { name: "Aller à", exac
 const deformer = (page: Page) => expect(async () => {
   await survoler(page, allerA(page), .3);
   await survoler(page, allerA(page), .7);
-  expect((await forme(allerA(page))).etat).toBe("contour");
+  expect((await forme(allerA(page))).etat).toBe("plein");
 }).toPass();
 
 for (const [largeur, mot] of [[375, false], [1099, false], [1100, true]] as const) {
@@ -350,7 +343,7 @@ for (const [largeur, mot] of [[375, false], [1099, false], [1100, true]] as cons
 test("« Aller à » se déforme à la souris et se resserre à l'appui, sauf avec « réduire les animations »", async ({ page }) => {
   await ouvrir(page, "/fr/meteo");
   await deformer(page);
-  await repos(allerA(page)).toMatchObject({ etat: "contour", contour: expect.stringMatching(/^path\(/) });
+  await repos(allerA(page)).toMatchObject({ etat: "plein", contour: expect.stringMatching(/^path\(/) });
   await page.mouse.down();
   await expect.poll(() => taille(allerA(page), .7)).toBeLessThan(.86);
   await page.mouse.move(1, 700);
@@ -364,32 +357,17 @@ test("« Aller à » se déforme à la souris et se resserre à l'appui, sauf av
   await expect(page.locator("[data-liquide]")).toHaveCount(0);
 });
 
-test("sur l'accueil, « Aller à » garde son aspect et ne bouge pas", async ({ page }) => {
+test("sur l'accueil, « Aller à » est le même bouton qu'ailleurs, et revenir n'y laisse aucune forme", async ({ page }) => {
   await openHome(page);
-  const lire = () => allerA(page).evaluate((el) => {
-    const css = getComputedStyle(el);
-    return [css.backgroundColor, css.color, css.borderTopColor, css.borderTopLeftRadius, css.fontWeight, css.fontSize, css.padding, css.height, css.scale, el.hasAttribute("data-liquide")];
-  });
-  // Relevé le 29/12/2026 avant que le bouton rejoigne le système.
-  const avec = (trait: string) => ["rgba(0, 0, 0, 0)", "rgb(245, 247, 244)", trait, "75px", "400", "14px", "0px 14.4px", "44px", "none", false];
-  await expect.poll(lire).toEqual(avec("color(srgb 0.960784 0.968628 0.956863 / 0.3)"));
-  await survoler(page, allerA(page));
-  await expect.poll(lire).toEqual(avec("rgb(255, 255, 255)"));
-  await page.mouse.down();
-  await page.waitForTimeout(300);
-  expect(await lire()).toEqual(avec("rgb(255, 255, 255)"));
-});
-
-test("revenir à l'accueil avec la souris sur « Aller à » n'y laisse aucun contour liquide", async ({ page }) => {
-  await openHome(page);
+  const { rendu, demande } = await couleurs(allerA(page));
+  expect(rendu).toEqual(demande);
+  expect(rendu[2], "aucun contour").toBe("rgba(0, 0, 0, 0)");
+  await deformer(page);
   await page.locator(".nav-main").getByRole("link", { name: "Météo" }).click();
   await expect(page).toHaveURL(/\/fr\/meteo$/);
-  await deformer(page);
   await page.goBack();
   await expect(page).toHaveURL(/\/fr$/);
-  await expect(page.locator("[data-liquide]")).toHaveCount(0);
-  await survoler(page, allerA(page));
-  await page.waitForTimeout(300);
+  await page.mouse.move(1, 700);
   await expect(page.locator("[data-liquide]")).toHaveCount(0);
 });
 

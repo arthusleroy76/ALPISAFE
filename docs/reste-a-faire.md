@@ -293,3 +293,7 @@ Fait : pilules liquides, trois tons, fusion des groupes à bascule, « i » d'in
 30/12/2026, à la demande de la personne : couleur selon le sens (vert, rouge, orange) sur tous les boutons d'action, et resserrement sur le pointeur à l'appui (conception `docs/superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`).
 
 Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.
+
+## Peaufinage, lot A : accueil, point du menu, boutons (30/12/2026)
+
+Fait : accueil sur un écran, point au-dessus de l'entrée courante, boutons sans contour, soulignement réservé aux phrases et aux sources. Reste : validation du rendu par la personne ; essai sur Safari, Firefox et de vrais appareils ; le pied de page dit encore « Mes sorties » ; les textes des autres écrans relèvent du lot E.

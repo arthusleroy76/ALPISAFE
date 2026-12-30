@@ -68,7 +68,7 @@ const TONS_DARK: Record<Ton, CouleursTon> = {
  * des espaces, pour `rgb(var(--as-nappe-1) / .5)`. L'ordre est celui des variables `--as-nappe-1..3`.
  */
 export const NAPPE = { clair: "255 255 255", moyen: "186 186 186", fonce: "120 120 120" } as const;
-/** Celle de l'accueil, figée : trois teintes froides, loin de l'échelle d'avalanche. */
+/** Celle de l'accueil : trois teintes froides, loin de l'échelle d'avalanche. */
 export const NAPPE_ACCUEIL = { glacier: "150 206 236", lilas: "196 182 242", profond: "72 96 178" } as const;
 
 export type DirectionId = "releve" | "membrane" | "cairn";
@@ -82,29 +82,16 @@ export type Direction = {
   headingTransform: "none" | "uppercase";
   light: Palette;
   dark: Palette;
-  /** Palettes propres à l'accueil, quand elles ne suivent pas celles du site. */
-  home?: { light: Palette; dark: Palette };
+  /** Palette de nuit propre à l'accueil, quand il ne suit pas celles du site. */
+  home?: Palette;
 };
 
 export const ACTIVE_DIRECTION: DirectionId = "releve";
 
 /**
- * Accueil : les couleurs « Glacier » (noir et blanc) d'avant le 23/12/2026, figées à la demande de la personne.
- * Changer la palette du site ne doit pas changer cette page.
+ * Accueil : les couleurs « Glacier » de nuit, gardées quand le reste du site a changé de palette. Changer la palette du
+ * site ne doit pas changer cette page.
  */
-const HOME_LIGHT: Palette = {
-  bg: "#ffffff", surface: "#ffffff", surfaceAlt: "#f4f4f2", ink: "#000000", inkMuted: "#6d6d6d", line: "#d4d4d4",
-  accent: "#000000", accentInk: "#ffffff", accentSoft: "#efefef", icon: "#000000", cta: "#000000", ctaInk: "#ffffff", ctaLine: "#000000",
-  info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
-  thread: "#c8102e",
-  trace: "#86176f", traceCasing: "#ffffff",
-  grades: GRADES_LIGHT, dangers: DANGERS_LIGHT, tons: TONS_LIGHT,
-  map: {
-    land: "#eeede6", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d9d6cd", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
-    park: "#6f9c78", building: "#c9c3b6", road: "#ffffff", roadCasing: "#8f8a7d", path: "#4a3b2a", aerialway: "#3d4448", boundary: "#8a7f8f",
-    contour: "#b8a68c", contourStrong: "#8f7a5c", ink: "#000000", inkMuted: "#6d6d6d", label: "#1b2023", labelHalo: "#fbfbf8", shadow: "#4a5560", highlight: "#ffffff", sky: "#bcd7ea", horizon: "#eef1ee",
-  },
-};
 const HOME_DARK: Palette = {
   bg: "#000000", surface: "#0a0a0a", surfaceAlt: "#161616", ink: "#ffffff", inkMuted: "#9a9a9a", line: "#333333",
   accent: "#ffffff", accentInk: "#000000", accentSoft: "#1f1f1f", icon: "#ffffff", cta: "#ffffff", ctaInk: "#0a0a0a", ctaLine: "#ffffff",
@@ -133,7 +120,7 @@ const releve: Direction = {
   },
   radius: "0px",
   headingTransform: "none",
-  home: { light: HOME_LIGHT, dark: HOME_DARK },
+  home: HOME_DARK,
   light: {
     bg: "#edebe7", surface: "#ffffff", surfaceAlt: "#dfddd9", ink: "#0b0b0b", inkMuted: "#484848", line: "#cecece",
     accent: "#272a2a", accentInk: "#ffffff", accentSoft: "#cecece", icon: EMBER, cta: "#0b0b0b", ctaInk: "#ffffff", ctaLine: "#0b0b0b",
@@ -266,7 +253,7 @@ const fontEntries = (d: Direction): Array<[string, string]> => [
 /** Accueil « de nuit » : fond noir imposé, quel que soit le thème choisi ailleurs. */
 export function nightPalette(id: DirectionId): Palette {
   const { dark, home } = getDirection(id);
-  return { ...(home?.dark ?? dark), bg: "#000000", surface: "#0a0c0e", surfaceAlt: "#14171a", ink: "#f5f7f4", inkMuted: "#b7c1be", line: "#252b2e", icon: "#f5f7f4", cta: "#f5f7f4", ctaInk: "#0a0c0e", ctaLine: "#f5f7f4" };
+  return { ...(home ?? dark), bg: "#000000", surface: "#0a0c0e", surfaceAlt: "#14171a", ink: "#f5f7f4", inkMuted: "#b7c1be", line: "#252b2e", icon: "#f5f7f4", cta: "#f5f7f4", ctaInk: "#0a0c0e", ctaLine: "#f5f7f4" };
 }
 
 /** Appliqué à tout le document tant qu'un élément porte `data-nuit` (l'en-tête, sur l'accueil seulement). */
@@ -284,12 +271,9 @@ export function styleVars(d: Direction, mode: "light" | "dark"): Record<string, 
 export function themeCss(id: DirectionId, scope = ":root"): string {
   const d = getDirection(id);
   const shared = declarations(fontEntries(d));
-  const band = d.home ? `${paletteVars(d.home.light)}${declarations(nappeEntries(NAPPE_ACCUEIL))}` : paletteVars(d.light);
   const root = scope === ":root";
   return [
     `${scope}{${shared}${paletteVars(d.light)}color-scheme:light}`,
-    // Bande claire posée sur l'accueil de nuit (les quatre lignes numérotées) : palette claire, quel que soit le thème.
-    `.clair{${band}color-scheme:light;background:var(--as-bg);color:var(--as-ink)}`,
     `@media (prefers-color-scheme: dark){:root:not([data-theme="light"])${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}}`,
     `:root[data-theme="dark"]${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}`,
   ].join("\n");
