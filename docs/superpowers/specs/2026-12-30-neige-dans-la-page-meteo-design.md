@@ -12,7 +12,7 @@ Un bloc replié « Hauteur de neige au sol », sous la section du jour et hors d
 
 1. Une introduction : deux sources séparées, ni moyennées ni comparées ; la hauteur de neige ne permet pas de juger le danger d'avalanche ; lien vers `/fr/meteo/avalanche`.
 2. **Mesure** : les stations et postes les plus proches du lieu (composant existant), au clic. Au-dessus des résultats : ce sont les dernières mesures, pas celles du jour choisi ; regarder altitude, distance et heure. Pour un massif, la recherche part de son centre et le texte le dit.
-3. **Modèle** : au clic, la valeur au début et à la fin du jour choisi, avec la date de la demande et la source (Open-Meteo, ICON du DWD, CC BY 4.0). Changer de jour ne redemande rien. Au-delà de trois heures, la réponse est signalée ancienne et peut être redemandée.
+3. **Modèle** : au clic, la valeur au début et à la fin du jour choisi, avec l'altitude demandée, la position de la maille et sa distance au lieu, la date de la demande et la source (Open-Meteo, ICON du DWD, CC BY 4.0). Changer de jour ne redemande rien. Au-delà de trois heures, la réponse est signalée ancienne et peut être redemandée.
 
 Une absence s'écrit (« n. f. », aucune station, source en panne, altitude inconnue). Un 0 du modèle s'écrit « 0 cm », avec le rappel qu'il ne dit pas qu'il n'y a pas de neige sur place.
 

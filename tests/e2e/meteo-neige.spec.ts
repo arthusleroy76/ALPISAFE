@@ -90,6 +90,8 @@ test("mesure et modèle : deux blocs, chacun avec sa source et sa date, une seul
   for (const words of ["maille du modèle (2 à 13 km)", "ni celle d’une pente", "0 cm dans le modèle ne veut pas dire", "n’est pas forcément de la neige tombée ou fondue", "Calcul du modèle, demandé le", "DWD"]) {
     await expect(model(page)).toContainText(words);
   }
+  // La valeur garde l'altitude demandée et la distance de sa maille une fois la phrase d'envoi partie.
+  await expect(model(page)).toContainText(/Altitude demandée : 3\s135 m, celle du lieu\. Centre de la maille à [\d\s,]+ km du lieu/);
   await expect(model(page).getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
   expect(snowForecasts(network)).toHaveLength(1);
   const sent = new URL(snowForecasts(network)[0].url).searchParams;

@@ -7,9 +7,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fetchLevels, type LevelsAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
-import { formatHour, formatMoment, formatWhole, isStale, roundPoint, type Day } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { formatHour, formatMoment, formatWhole, isStale, roundPoint, type Day, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { groundLevels, type Level } from "@/features/meteo-avalanches/meteo/logique/levels";
-import { modelSnowDepth } from "@/features/meteo-avalanches/meteo/logique/snow";
+import { distanceKm, modelSnowDepth } from "@/features/meteo-avalanches/meteo/logique/snow";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { meteoTexts } from "@/shared/i18n/fr-meteo";
 import { snowTexts } from "@/shared/i18n/fr-neige";
@@ -17,6 +17,11 @@ import type { MeteoPlace } from "./MeteoShell";
 import { hasSnowStations, SnowMeasures } from "./SnowMeasures";
 
 const texts = snowTexts.page;
+const kilometres = (km: number) => (Math.round(km * 10) / 10).toLocaleString("fr-FR");
+const written = (point: Point) => {
+  const { lat, lng } = roundPoint(point);
+  return `${lat}, ${lng}`;
+};
 type Step = "idle" | "asking" | "busy" | "failed";
 
 function Model({ level, day, timezone, now }: { level: Level; day: Day; timezone: string; now: number }) {
@@ -36,16 +41,16 @@ function Model({ level, day, timezone, now }: { level: Level; day: Day; timezone
     if (result.status === "ok") setAnswer(result);
     setStep(result.status === "ok" ? "idle" : result.status);
   };
-  const { lat, lng } = roundPoint(level);
   const stale = answer !== null && isStale(answer.askedAt, now);
   const times = [...new Set([day.hours[0].time, day.hours.at(-1)!.time])];
+  const cell = answer?.forecast.levels[0].cell;
   const rows = answer ? times.map((time) => ({ time, depth: modelSnowDepth(answer.forecast, time)[0].depth })) : [];
   return (
     <section className="stack" aria-labelledby="place-snow-model-title" data-testid="place-snow-model">
       <h3 id="place-snow-model-title" ref={heading} tabIndex={-1}>{snowTexts.model.title}</h3>
       <p className="hint">{texts.cell}</p>
       <p className="hint">{texts.jumps}</p>
-      {!answer && <p className="hint">{texts.send(`${lat}, ${lng}`, formatWhole(level.elevation))}</p>}
+      {!answer && <p className="hint">{texts.send(written(level), formatWhole(level.elevation))}</p>}
       {stale && <p role="status" className="notice notice-warn">{texts.stale}</p>}
       {(!answer || stale) && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {(step === "busy" || step === "failed") && <p role="alert" className="notice notice-warn">{texts[step]}</p>}
@@ -66,6 +71,7 @@ function Model({ level, day, timezone, now }: { level: Level; day: Day; timezone
           </tbody>
         </table>
       ))}
+      {cell && <p className="hint">{texts.asked(formatWhole(level.elevation), kilometres(distanceKm(level, cell)), written(cell))}</p>}
       {answer && <p className="hint">{snowTexts.model.calculated(formatMoment(answer.askedAt / 1000, timezone))}</p>}
       <p className="hint">
         {texts.source.before}<a href="https://open-meteo.com/" rel="noopener">{texts.source.name}</a>{texts.source.model}

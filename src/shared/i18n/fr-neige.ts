@@ -45,6 +45,7 @@ export const snowTexts = {
     jumps: "Le modèle change avec l’échéance : un saut d’un jour à l’autre n’est pas forcément de la neige tombée ou fondue.",
     caption: (day: string) => `Neige au sol du modèle, ${day}`,
     column: "Neige au sol",
+    asked: (elevation: string, km: string, cell: string) => `Altitude demandée : ${elevation} m, celle du lieu. Centre de la maille à ${km} km du lieu (${cell}).`,
     empty: "Le modèle ne donne pas de hauteur de neige pour ce jour.",
     noElevation: "Le service n’a pas donné l’altitude du lieu : la neige du modèle n’est pas demandée.",
     asking: "Demande en cours…",
