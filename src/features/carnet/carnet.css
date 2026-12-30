@@ -32,6 +32,12 @@ summary.carnet-kicker { display: list-item; min-height: 44px; margin: 0; padding
 .carnet-answers .button { padding-inline: 1rem; }
 .carnet-warning { flex-basis: 100%; margin: .5rem 0 0; font-size: .92rem; }
 
+.carnet-follow { display: grid; justify-items: start; gap: .35rem; min-width: 0; }
+.carnet-follow .hint { margin: 0; max-width: 40rem; overflow-wrap: anywhere; }
+.carnet-follow .field { justify-self: stretch; max-width: 24rem; margin-block: .25rem; }
+.carnet-list .carnet-follow select { background: var(--as-surface-alt); }
+.carnet-follow .follow-alerts { justify-self: stretch; min-width: 0; overflow-wrap: anywhere; }
+
 .carnet-note { display: grid; justify-items: start; gap: .25rem; min-width: 0; }
 .carnet-note .field { justify-self: stretch; margin-block: .25rem; }
 .carnet-note .field textarea { background: var(--as-surface-alt); }
