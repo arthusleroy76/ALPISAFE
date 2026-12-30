@@ -156,7 +156,7 @@ test("« Voir sur la carte » : ouvre la carte masquée, pose le parking ou l'ar
   await seed(page);
   const map = page.locator(".prep-mini-map");
   await map.getByRole("button", { name: "Masquer" }).click();
-  await expect(map.locator(".prep-map")).toHaveCount(0);
+  await expect(map.locator(".prep-map")).toBeHidden();
   await summary(page).click();
   await search(page).click();
   await expect(unmark(page)).toHaveCount(0);
@@ -501,7 +501,7 @@ test("domaines : rien ne part à l'ouverture ; depuis le départ, pistes et rep�
   // Zoom 13 : un domaine entier, pas la vue rapprochée d'un parking.
   await expect(drawn(page).locator(".maplibregl-ctrl-scale")).toHaveText("500 m");
   // La carte rouverte reste sur le dernier geste.
-  await page.getByRole("button", { name: "Masquer", exact: true }).click();
+  await page.getByRole("button", { name: "Masquer la carte", exact: true }).click();
   await page.getByRole("button", { name: "Afficher la carte", exact: true }).click();
   await expect(drawn(page).locator(".maplibregl-ctrl-scale")).toHaveText("500 m");
   await expect(areaMarker(page)).toBeInViewport();
@@ -551,8 +551,9 @@ test("412 px, carte masquée : les boutons l'ouvrent et l'amènent à l'écran",
   await page.setViewportSize({ width: 412, height: 839 });
   await seed(page, fictivePlace, gpx);
   await open(page, "ski");
+  await page.getByRole("button", { name: "Masquer la carte", exact: true }).click();
   await searchSki(page).click();
-  await expect(drawn(page)).toHaveCount(0);
+  await expect(drawn(page)).toBeHidden();
   await showPistes(page).click();
   await expect(drawn(page)).toBeInViewport();
   await expect(drawn(page)).toHaveAttribute("data-pistes", "1");
@@ -598,10 +599,30 @@ test("domaines : après un tour par une autre étape, la réponse et les pistes 
   await steps.getByRole("link", { name: /^Organisation/ }).click();
   await expect(areas(page)).toHaveCount(2);
   await expect(drawn(page)).toHaveAttribute("data-pistes", "1");
-  await page.getByRole("button", { name: "Masquer", exact: true }).click();
+  await page.getByRole("button", { name: "Masquer la carte", exact: true }).click();
   await page.getByRole("button", { name: "Afficher la carte", exact: true }).click();
   await expect(scale).toBeVisible();
   // Laisse finir le vol vers le repère, s'il avait lieu.
+  await page.waitForTimeout(3000);
+  await expect(scale).toHaveText("1 km");
+});
+
+test("domaines : étape quittée pendant que la carte va vers les pistes, elle y est au retour", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await seed(page, fictivePlace, gpx);
+  await open(page, "ski");
+  await searchSki(page).click();
+  await showArea(page).click();
+  const scale = drawn(page).locator(".maplibregl-ctrl-scale");
+  await expect(scale).toHaveText("500 m");
+  await expect(areaMarker(page)).toBeInViewport();
+  await showPistes(page).click();
+  const steps = page.getByRole("navigation", { name: "Étapes de la préparation" });
+  await steps.getByRole("link", { name: /^Lieu et date/ }).click();
+  await expect(page.getByRole("button", { name: "Changer de lieu", exact: false })).toBeVisible();
+  await steps.getByRole("link", { name: /^Organisation/ }).click();
+  await expect(drawn(page)).toHaveAttribute("data-pistes", "1");
+  // Laisse finir le déplacement repris.
   await page.waitForTimeout(3000);
   await expect(scale).toHaveText("1 km");
 });

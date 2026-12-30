@@ -19,7 +19,7 @@ async function takeMassif(page: Page, massif: RegExp, centered: string) {
 test("au départ, la carte est sur les Alpes françaises du Nord : la source proposée est Météo-France", async ({ page }) => {
   await openMap(page);
   await takeCenter(page);
-  await expect(block(page).locator("option").first()).toHaveText("Selon le point : France (Météo-France)");
+  await expect(block(page).locator("option").first()).toHaveText("Selon le point : France (Météo-France) — BERA");
   await expect(page.getByTestId("bulletin-uncovered")).toHaveCount(0);
 });
 
@@ -53,7 +53,7 @@ test("la source se propose d'après le point : Suisse, Euregio, France", async (
   await expect(block(page).getByRole("button", { name: "Voir le bulletin de l’Euregio pour ce point" })).toBeVisible();
   await openExplorer(page);
   await takeMassif(page, /Mont-Blanc/, "45.8700, 6.9000");
-  await proposed("France (Météo-France)");
+  await proposed("France (Météo-France) — BERA");
   await expect(block(page).getByLabel("Massif")).toHaveValue("3");
   await expect(block(page).getByText("Massif proposé d’après ton lieu", { exact: false })).toBeVisible();
 });

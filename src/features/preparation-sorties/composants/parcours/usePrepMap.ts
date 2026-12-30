@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
 import { CARTE_VIEW } from "@/features/massifs/massifs";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
+import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { resolveBasemap } from "@/features/carte/logique/basemap";
+import type { MapHome } from "@/features/carte/logique/camera";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
 import { trackBounds, type Bounds } from "@/shared/trace/stats";
@@ -40,6 +42,8 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const key = place ? `${placeKey(place)}|${main?.fileName ?? ""}` : "";
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const api = useRef<MapApi | null>(null);
+  const relief = useMapMode(api);
+  const threeD = relief.mode === "3d";
   const framed = useRef("");
   const lat = place?.lat;
   const lng = place?.lng;
@@ -57,12 +61,23 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
       get zoom() {
         return kept()?.zoom ?? zoom ?? CARTE_VIEW.zoom;
       },
+      get bearing() {
+        return kept()?.bearing;
+      },
+      get pitch() {
+        return kept()?.pitch;
+      },
     };
   }, [cameraRef, key, lat, lng, zoom]);
 
   const [view, setView] = useState<MapView>(() => ({ lng: lng ?? CARTE_VIEW.center[0], lat: lat ?? CARTE_VIEW.center[1], zoom: zoom ?? CARTE_VIEW.zoom }));
+  /** Un déplacement demandé par le site est en cours. */
+  const flying = useRef(false);
   const onView = (next: MapView) => {
     setView(next);
+    // Le style lu pendant un déplacement annonce une vue de passage : elle ne se garde pas.
+    if (api.current?.moving()) return;
+    if (api.current) flying.current = false;
     if (framed.current === key) cameraRef.current = { ...next, key };
   };
 
@@ -75,6 +90,7 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     const bounds = track && trackBounds(track.segments);
     if (bounds) api.current?.fit(bounds);
     else api.current?.flyTo([lng, lat], zoom!);
+    flying.current = !!api.current?.moving();
   }, [status, key, main, track, lat, lng, zoom, left]);
 
   // Après le cadrage, pour qu'une carte à peine ouverte finisse sur le repère demandé. Une seule fois par repère :
@@ -84,6 +100,7 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     if (status !== "ready" || !mark || shownMark.current === mark || (main && !track && !failed)) return;
     shownMark.current = mark;
     api.current?.flyTo([mark.lng, mark.lat], mark.zoom ?? 15);
+    flying.current = !!api.current?.moving();
   }, [status, mark, main, track, failed]);
 
   const shownFrame = useRef<Bounds | null>(null);
@@ -91,20 +108,39 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     if (status !== "ready" || !frame || shownFrame.current === frame || (main && !track && !failed)) return;
     shownFrame.current = frame;
     api.current?.fit(frame);
+    flying.current = !!api.current?.moving();
   }, [status, frame, main, track, failed]);
 
   const onApi = useCallback((next: MapApi | null) => {
     api.current = next;
+    // Étape quittée en plein déplacement : la vue de passage n'est pas gardée, et le cadrage demandé reprend au retour.
+    if (!next && flying.current) {
+      framed.current = "";
+      shownMark.current = null;
+      shownFrame.current = null;
+    }
+    flying.current = false;
   }, []);
 
   const basemap = resolveBasemap({ preference: prefs.basemap, center: view, ignStatus: providers.ign.enabled ? "ok" : "disabled" }).active;
   const segments = track?.segments ?? NONE;
   const waypoints = track?.waypoints ?? NONE;
   const styleInput = useMemo(
-    () => ({ palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap, terrain: false, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE, pistes }),
-    [theme, basemap, segments, waypoints, pistes],
+    () => ({
+      palette: releve[theme],
+      // Relief en panne : la carte repasse à plat, mais le fournisseur reste, pour que les pentes le disent et le redemandent.
+      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE, pistes,
+    }),
+    [theme, basemap, segments, waypoints, threeD, pistes],
   );
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
 
-  return { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked };
+  /** La trace jointe, sinon le lieu de la sortie. */
+  const home = (): MapHome => {
+    const bounds = track && trackBounds(track.segments);
+    if (bounds) return { bounds };
+    return lat === undefined || lng === undefined ? CARTE_VIEW : { center: [lng, lat], zoom: zoom! };
+  };
+
+  return { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief };
 }

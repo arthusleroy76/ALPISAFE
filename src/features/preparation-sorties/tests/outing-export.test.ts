@@ -1,7 +1,8 @@
 import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { getDirection } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "@/ui/styles/tokens";
 import { describeGlacierChanges, SWISS_INVENTORY, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import { parseGpx } from "@/shared/gpx/parse";
 import type { RouteOrigin } from "@/shared/gpx/types";

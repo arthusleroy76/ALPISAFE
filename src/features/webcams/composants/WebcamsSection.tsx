@@ -1,5 +1,6 @@
 "use client";
 
+import { More } from "@/ui/composants/More";
 import { useState } from "react";
 import { isOld, type NearWebcam } from "@/features/webcams/logique/webcams";
 import { formatDistance } from "@/shared/trace/format";
@@ -33,7 +34,7 @@ export function WebcamsSection({ webcams, center, texts = mapWebcamTexts }: { we
   const { search } = webcams;
   return (
     <>
-      <p className="hint">{texts.sent}</p>
+      <p className="hint">{texts.sent} <More label="Webcams">{texts.more}</More></p>
       <div className="hut-actions">
         <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void webcams.find(center)}>{texts.around}</button>
       </div>

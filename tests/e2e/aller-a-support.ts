@@ -78,7 +78,7 @@ export function allerAScenarios() {
     await visit(page);
     await opener(page).click();
     await field(page).fill("interminable");
-    const found = box(page).getByRole("group", { name: "Mes sorties" }).getByRole("option");
+    const found = box(page).getByRole("group", { name: "Mes préparations" }).getByRole("option");
     await expect(found).toHaveText(LONG);
     expect(await box(page).evaluate((dialog) => [...dialog.querySelectorAll("*")].every((node) => node.getBoundingClientRect().right <= document.documentElement.clientWidth + 1))).toBe(true);
     await found.click();
@@ -100,7 +100,7 @@ export function allerAScenarios() {
     await field(page).fill("sortie");
     await expect(options(page).first()).toBeVisible();
     await expect(box(page).getByRole("option", { name: "Sortie gardée avant la panne" })).toHaveCount(0);
-    await expect(box(page).getByRole("group", { name: "Mes sorties" })).toHaveCount(0);
+    await expect(box(page).getByRole("group", { name: "Mes préparations" })).toHaveCount(0);
     await expect(box(page).getByRole("alert")).toHaveCount(0);
     expect(errors).toEqual([]);
   });

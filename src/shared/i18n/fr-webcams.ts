@@ -12,7 +12,8 @@ type Asked = {
 function webcamTexts(asked: Asked) {
   return {
     title: "Webcams",
-    sent: `Webcams recensées par Windy, dans les Alpes et les Pyrénées. Quand tu lances la recherche, ${asked.sent} par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion.`,
+    sent: `Au clic, ${asked.sent} par le serveur d’AlpiSafe. Windy voit ton adresse de connexion.`,
+    more: "Webcams recensées par Windy, dans les Alpes et les Pyrénées. Les images se chargent ensuite directement chez Windy.",
     around: asked.around,
     asking: "Demande des webcams…",
     failed: "Webcams indisponibles : Windy ne répond pas, ou sa réponse est illisible.",

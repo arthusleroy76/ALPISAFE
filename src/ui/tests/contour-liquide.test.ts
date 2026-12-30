@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chemin, contour, CREUX, ONDE, PORTEE, rentrer, type Goutte, type Point } from "@/ui/composants/contour-liquide";
+import { chemin, contour, CREUX, ONDE, PORTEE, type Goutte, type Point } from "@/ui/composants/contour-liquide";
 
 const L = 160;
 const H = 48;
@@ -92,14 +92,12 @@ describe("contour liquide", () => {
           const cas = `${l}x${h} ${x} ${y} ${JSON.stringify(etat)}`;
           expect(points.flat().every(Number.isFinite), cas).toBe(true);
           expect(seCroise(points), cas).toBe(false);
-          expect(seCroise(rentrer(points, 1.3)), `dedans ${cas}`).toBe(false);
         }
       }
     }
   });
 
-  it("rentre le contour de 1 px et écrit une courbe fermée", () => {
-    for (const p of rentrer(forme(80), 1)) expect(ecart(p)).toBeCloseTo(-1, 1);
+  it("écrit une courbe fermée", () => {
     const d = chemin(forme(80, { serre: 1 }));
     expect(d).toMatch(/^M[-\d. ]+(C[-\d. ]+)+Z$/);
   });

@@ -105,6 +105,11 @@ export type Providers = {
    * catalogue ; éteint en ligne (`docs/superpowers/specs/2026-12-27-refuges-gardiens-design.md`).
    */
   guardians: { enabled: boolean };
+  /**
+   * Avis partagés des refuges, gardés dans la base. Demande les comptes et le catalogue ; éteint en ligne tant que
+   * la migration `20261230000000_refuges_avis.sql` n'est pas appliquée. Les avis sur l'appareil n'en dépendent pas.
+   */
+  reviews: { enabled: boolean };
 };
 
 const DEFAULT_OPENFREEMAP = "https://tiles.openfreemap.org";
@@ -329,6 +334,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     accounts: accounts(env),
     catalogue: catalogue(env),
     guardians: { enabled: env.NEXT_PUBLIC_REFUGES_GARDIENS === "true" && accounts(env).enabled && catalogue(env).enabled },
+    reviews: { enabled: env.NEXT_PUBLIC_REFUGES_AVIS === "true" && accounts(env).enabled && catalogue(env).enabled },
   };
 }
 
@@ -363,6 +369,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_CATALOGUE_ENABLED: process.env.NEXT_PUBLIC_CATALOGUE_ENABLED,
   NEXT_PUBLIC_REFUGES_LANGUES: process.env.NEXT_PUBLIC_REFUGES_LANGUES,
   NEXT_PUBLIC_REFUGES_GARDIENS: process.env.NEXT_PUBLIC_REFUGES_GARDIENS,
+  NEXT_PUBLIC_REFUGES_AVIS: process.env.NEXT_PUBLIC_REFUGES_AVIS,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
   NEXT_PUBLIC_SLF_SNOW_URL: process.env.NEXT_PUBLIC_SLF_SNOW_URL,
   NEXT_PUBLIC_MF_NIVO_URL: process.env.NEXT_PUBLIC_MF_NIVO_URL,

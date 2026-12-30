@@ -13,6 +13,8 @@ import type { ProfileSample } from "@/shared/trace/profile";
 import { computeStats } from "@/shared/trace/stats";
 import { Fold } from "@/ui/composants/Fold";
 
+export { RouteRatings } from "./RouteRatings";
+
 const sourceOf = (relief: boolean) => (relief ? "du relief" : "du fichier");
 
 /** Sous la trace jointe : ses chiffres et ce qu'il faut savoir du fichier. Chargé quand une trace existe. */

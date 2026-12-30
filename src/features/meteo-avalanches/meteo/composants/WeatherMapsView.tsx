@@ -1,8 +1,12 @@
 "use client";
 
+import { More } from "@/ui/composants/More";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
+import { MapFrame } from "@/features/carte/composants/MapFrame";
+import type { MapShown } from "@/features/carte/composants/useMapSize";
+import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { ALPS_VIEW } from "@/features/massifs/massifs";
 import { availableWeatherLayers } from "@/features/meteo-avalanches/meteo/logique/layer-state";
@@ -14,7 +18,7 @@ import { meteoCartesTexts as t } from "@/shared/i18n/fr-meteo-cartes";
 import { providers } from "@/shared/providers";
 import { Icon } from "@/ui/composants/Icon";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import { useMeteo } from "./MeteoShell";
 import { useWeatherLayers } from "./useWeatherLayers";
 import { WeatherTimeBar } from "./WeatherTimeBar";
@@ -25,7 +29,7 @@ const LAYERS = availableWeatherLayers(providers);
 const SOURCES = [...new Set(LAYERS.map((layer) => layer.source))];
 /** Assez large pour lire une perturbation autour du lieu, sans dépasser la finesse du radar. */
 const PLACE_ZOOM = 8;
-/** Sans le relief : la couche météo le couvrirait, et un fournisseur de moins est appelé. */
+/** En 2D, sans le relief : la couche météo le couvrirait, et un fournisseur de moins est appelé. */
 const MAP_PROVIDERS = { ...providers, terrain: { ...providers.terrain, enabled: false } };
 const NONE: never[] = [];
 const noop = () => {};
@@ -37,8 +41,11 @@ export function WeatherMapsView() {
   const animated = useWeatherLayers();
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const [view, setView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
+  const [size, setSize] = useState<MapShown>("normal");
   const [dataError, setDataError] = useState(false);
   const api = useRef<MapApi | null>(null);
+  const relief = useMapMode(api);
+  const threeD = relief.mode === "3d";
   /** Relu par la carte quand Next réaffiche la page gardée en mémoire. */
   const lastView = useRef(view);
   const initialView = useMemo(
@@ -48,6 +55,12 @@ export function WeatherMapsView() {
       },
       get zoom() {
         return lastView.current.zoom;
+      },
+      get bearing() {
+        return lastView.current.bearing;
+      },
+      get pitch() {
+        return lastView.current.pitch;
       },
     }),
     [],
@@ -69,10 +82,10 @@ export function WeatherMapsView() {
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], providers: MAP_PROVIDERS, basemap: "topo-alpes" as const, terrain: false,
+      palette: releve[theme], providers: threeD ? providers : MAP_PROVIDERS, basemap: "topo-alpes" as const, terrain: threeD,
       layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE, weatherLayer: animated.layer,
     }),
-    [theme, animated.layer],
+    [theme, animated.layer, threeD],
   );
 
   return (
@@ -99,17 +112,29 @@ export function WeatherMapsView() {
         <p role="alert" className="notice notice-warn">{t.noWebgl}</p>
       ) : (
         <>
-          <p className="hint">{t.sent(SOURCES.map((source) => t.providers[source]).join(", "))}</p>
+          <p className="hint">{t.sent} <More label="Ce qui part">{t.sentMore(SOURCES.map((source) => t.providers[source]).join(", "))}</More></p>
           {dataError && <p role="status" className="notice notice-warn">{frExplorateur.mapDataSlow}</p>}
+          <MapFrame
+            className="meteo-cadre" size={size}
+            onSize={(next) => {
+              setSize(next);
+              // Masquée, la carte emporte le bouton « Pause » : la lecture ne continue pas sans elle.
+              if (next === "hidden" && animated.bar?.playing) animated.bar.onTogglePlay();
+            }}
+            options={{
+              api, ready: status === "ready", view, mode: relief.mode, onMode: relief.choose, refused: relief.refused,
+              home: () => (place ? { center: [place.lng, place.lat], zoom: PLACE_ZOOM } : ALPS_VIEW),
+            }}
+          >
           <div className="map-area meteo-carte" data-status={status} data-center={`${view.lat.toFixed(4)}, ${view.lng.toFixed(4)}`}>
             <MapCanvas
-              styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} weatherPoint={null} huts={NONE} onHut={noop}
+              styleInput={styleInput} initialView={initialView} rotation={threeD} cursor={null} place={marked} weatherPoint={null} huts={NONE} onHut={noop}
               onApi={(next) => {
                 api.current = next;
                 if (!next) setStatus("loading");
               }}
-              onStatus={setStatus} onView={onView} onTile={noop} onDataError={() => setDataError(true)} onOverlayError={noop}
-              onWeatherError={animated.onImageError} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide}
+              onStatus={setStatus} onView={onView} onTile={relief.onTile} onDataError={() => setDataError(true)} onOverlayError={noop}
+              onWeatherError={animated.onImageError} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide} cooperativeGestures
             />
             {status === "ready" && (
               <div className="meteo-zoom">
@@ -118,7 +143,9 @@ export function WeatherMapsView() {
               </div>
             )}
           </div>
+          {/* Dans le cadre : agrandie, la carte couvre et rend inerte tout ce qui est dehors. */}
           {animated.bar && <WeatherTimeBar {...animated.bar} cloudsLegend={t.cloudsLegend} />}
+          </MapFrame>
         </>
       )}
     </section>

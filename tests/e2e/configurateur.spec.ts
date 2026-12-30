@@ -142,7 +142,7 @@ test("5. carte agrandie : ouverture, fermeture, la fiche et le cadrage restent",
   await page.getByRole("button", { name: "Agrandir la carte" }).click();
   await expect(explorer(page)).toHaveAttribute("data-map", "large");
   await expect(page.locator(".panel")).toBeHidden();
-  await page.getByRole("button", { name: "Revenir à la sortie" }).click();
+  await page.getByRole("button", { name: "Réduire la carte" }).click();
   await expect(explorer(page)).toHaveAttribute("data-map", "side");
   await expect(sheet(page).getByRole("heading", { name: WITH_TRACE })).toBeVisible();
   await expectSameFraming(page, framed);

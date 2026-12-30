@@ -16,7 +16,8 @@ const made = () => ({
   checkpoints: [{ id: "c1", index: 2, name: "Col fictif", origin: "ajout" }],
 });
 
-const next = (page: Page) => page.getByRole("region", { name: "Prochaine sortie" });
+const next = (page: Page) => page.locator("#sortie-a");
+const unfold = (page: Page) => next(page).getByText("Où elle en est").click();
 const form = (page: Page) => page.getByRole("group", { name: "Compte rendu de Pointe fictive" });
 const report = async (page: Page) => ((await stored(page)).find((item) => item.id === "faite")?.done as { report?: Record<string, unknown> } | null)?.report;
 const axe = (page: Page) => new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -86,7 +87,7 @@ test("en repartant de la sortie, « Relire » rappelle ce qui a été retenu, da
   await seed(page, [made()]);
   await page.getByRole("button", { name: "Plus : Pointe fictive" }).click();
   await page.getByRole("button", { name: "Repartir de cette sortie : Pointe fictive" }).click();
-  await expect(page.getByRole("region", { name: "Un jour" })).toBeVisible();
+  await expect(page.locator(".carnet-row")).toHaveCount(2);
   const fresh = (await stored(page)).find((item) => item.id !== "faite")!;
   await page.goto(`/fr/preparer/relire?sortie=${fresh.id}`);
   const recall = page.getByRole("region", { name: "Ce que tu avais retenu" });
@@ -105,12 +106,13 @@ test("la prochaine sortie dit ce qui reste à voir, sans compte ni verdict", asy
   const soon = outing({ id: "a", title: "Col fictif", date: day(3) });
   await seed(page, [soon, outing({ id: "b", title: "Plus tard", date: day(20) })]);
   const card = next(page);
+  await unfold(page);
   await expect(card.getByRole("heading", { name: "Reste à voir" })).toBeVisible();
   await expect(card.getByRole("list", { name: "Reste à voir" }).getByRole("link")).toHaveText([/^Météo /, /^Conditions /, /^Organisation /, /^Repli /]);
   await expect(card.getByRole("list", { name: "Reste à voir" }).getByRole("link", { name: /^Météo / })).toHaveAttribute("href", "/fr/preparer/meteo?sortie=a");
   await expect(card).toContainText("Aucune prévision ni bulletin gardés.");
   await expect(card).not.toContainText(/prêt|\d+\/\d+|%/);
-  await expect(page.getByRole("region", { name: "À venir" })).toContainText("Reste à voir : Météo, Conditions, Organisation, Repli.");
+  await expect(page.locator("#sortie-b")).toContainText("Reste à voir : Météo, Conditions, Organisation, Repli.");
 
   const read = Date.now() - 3 * 3_600_000;
   const full = {
@@ -125,6 +127,7 @@ test("la prochaine sortie dit ce qui reste à voir, sans compte ni verdict", asy
     },
   };
   await seed(page, [full]);
+  await unfold(page);
   await expect(card.getByRole("heading", { name: "Reste à voir" })).toHaveCount(0);
   await expect(card).toContainText(/Prévision lue le .+, il y a 3 h\./);
   await expect(card).toContainText("Je la maintiens. Choisi le");
@@ -139,6 +142,7 @@ test("aux trois largeurs, clair et sombre, rien ne dépasse et le contraste tien
     for (const width of [412, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.reload();
+      await unfold(page);
       await expect(next(page).getByRole("heading", { name: "Reste à voir" })).toBeVisible();
       await page.getByRole("button", { name: "Compte rendu : Pointe fictive" }).click();
       await form(page).getByLabel("Départ réel").fill("07:00");

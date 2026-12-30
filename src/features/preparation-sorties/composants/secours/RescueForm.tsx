@@ -1,6 +1,7 @@
 "use client";
 
 /** La saisie de la fiche de secours, chargée à la demande. Situe aussi la trace pour choisir les numéros. */
+import { More } from "@/ui/composants/More";
 import { useEffect } from "react";
 import { useParcours } from "@/features/preparation-sorties/composants/parcours/PrepContext";
 import { findAreas } from "@/features/preparation-sorties/donnees/elsewhere-contour";
@@ -40,7 +41,7 @@ export default function RescueForm() {
   return (
     <fieldset className="prep-rescue-form prep-print">
       <legend>{t.title}</legend>
-      <p className="hint">{t.optional} {t.kept}</p>
+      <p className="hint">{t.optional} {t.kept} <More label="Prénom et téléphone">{t.keptMore}</More></p>
       <div className="prep-share-fields">
         <div className="field"><label>{t.name}<input type="text" autoComplete="off" maxLength={CONTACT_MAX} value={rescue.name} onChange={(event) => set({ name: event.target.value })} /></label></div>
         <div className="field"><label>{t.phone}<input type="tel" autoComplete="off" maxLength={CONTACT_PHONE_MAX} value={rescue.phone} onChange={(event) => set({ phone: event.target.value })} /></label></div>

@@ -28,7 +28,7 @@ test("la météo lue tient à 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/fr/preparer");
   await page.getByRole("button", { name: "Écrins", exact: true }).click();
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByRole("heading", { name: /Soir/ })).toBeVisible();
   await page.getByText("Heure par heure", { exact: true }).first().click();
@@ -101,11 +101,12 @@ for (const width of [360, 375]) {
       const box = (await question().boundingBox())!;
       expect(box.y + box.height, `${path} : la question`).toBeLessThanOrEqual(barTop);
       expect(await overflow(page), path).toBeLessThanOrEqual(0);
-      await expect(page.locator(".prep-mini-map .prep-map")).toHaveCount(0);
+      // La petite carte est là d'office, sans repousser la question hors de l'écran.
+      await expect(page.locator(".prep-mini-map:visible .prep-map")).toHaveCount(1);
     }
     await page.goto(`/fr/preparer/organisation?sortie=${id}`);
     await page.getByRole("radio", { name: "Oui", exact: true }).check();
-    await page.getByRole("button", { name: "Chercher un refuge" }).click();
+    await page.getByRole("button", { name: "Lister les refuges proches" }).click();
     await expect(page.getByRole("button", { name: "Choisir Gîte Imaginaire" })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.goto(`/fr/preparer/conditions?sortie=${id}`);
@@ -124,7 +125,7 @@ test("à 375 px, la source, la limite et une première valeur tiennent dans l'é
   await page.getByRole("radio", { name: "Une date" }).check();
   const tomorrow = new Date(Date.now() + 86_400_000);
   await page.getByLabel("Jour de la sortie").fill(`${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`);
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
   await expect(page.getByRole("figure")).toBeVisible();
@@ -250,7 +251,7 @@ test("320 px : un refuge noté au nom long tient sans débordement", async ({ pa
   await page.goto(`/fr/preparer/organisation?sortie=${id}`);
   const fold = page.locator("details.prep-hutsnotes");
   await fold.locator("summary").click();
-  await fold.getByRole("button", { name: "Chercher un refuge" }).click();
+  await fold.getByRole("button", { name: "Lister les refuges proches" }).click();
   await fold.getByRole("button", { name: /^Noter dans ma sortie/ }).click();
   await expect(fold.getByRole("button", { name: /^Retirer/ })).toBeVisible();
   await expect(saved).toBeVisible();

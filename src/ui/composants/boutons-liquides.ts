@@ -4,21 +4,18 @@
  * réécrit le contenu des boutons, on n'y ajoute aucun nœud).
  */
 import { adopter } from "./adopter";
-import { chemin, contour, ONDE, PORTEE, rentrer } from "./contour-liquide";
+import { chemin, contour, ONDE, PORTEE } from "./contour-liquide";
 
 const BOUTONS = ".button, .theme-toggle, .chip-button";
-const VARIABLES = ["--forme", "--forme-trait", "--forme-dedans", "--liquide-fond", "--liquide-trait"];
+const VARIABLES = ["--forme", "--liquide-fond"];
 
 /**
- * Des calques découpés, sans texte, sous le libellé. L'image de bord déborde de 48 px sans créer de défilement. Plein ou
- * discret : le fond du repos, sans lueur ni surbrillance. Contour : un anneau, et le fond rentré pour ne pas doubler un voile.
+ * Un calque découpé, sans texte, sous le libellé, au fond du repos, sans lueur ni surbrillance. L'image de bord déborde
+ * de 48 px sans créer de défilement.
  */
 const CALQUES = `
 [data-liquide] { isolation: isolate; border-color: transparent !important; background: transparent !important; }
-[data-liquide="contour"]::before, [data-liquide]::after { content: ""; position: absolute; z-index: -1; inset: -1px; pointer-events: none; border-image: linear-gradient(var(--liquide-fond) 0 0) fill 0 / 0 / 48px; }
-[data-liquide]::after { clip-path: var(--forme); }
-[data-liquide="contour"]::before { border-image-source: linear-gradient(var(--liquide-trait) 0 0); clip-path: var(--forme-trait); }
-[data-liquide="contour"]::after { clip-path: var(--forme-dedans); }
+[data-liquide]::after { content: ""; position: absolute; z-index: -1; inset: -1px; pointer-events: none; border-image: linear-gradient(var(--liquide-fond) 0 0) fill 0 / 0 / 48px; clip-path: var(--forme); }
 /* Le pincement remplace l'écrasement, qui reste au doigt et au clavier. */
 [data-liquide][data-liquide]:active { scale: 1; }
 `;
@@ -35,16 +32,12 @@ function avancer(r: Ressort, vise: number, raideur: number, amorti: number, dt: 
 
 const eteint = (bouton: Element) => bouton.matches(':disabled, [aria-disabled="true"]') || bouton.querySelector("input:disabled") !== null;
 
-/** Fond et trait lus sur la pilule au repos : une fonctionnalité peut les avoir surchargés. */
+/** Fond lu sur la pilule au repos : une fonctionnalité peut l'avoir surchargé. */
 function peindre(bouton: HTMLElement) {
-  const etat = bouton.getAttribute("data-liquide");
+  const actif = bouton.hasAttribute("data-liquide");
   bouton.removeAttribute("data-liquide");
-  const { backgroundColor: fond, borderTopColor: trait } = getComputedStyle(bouton);
-  bouton.style.setProperty("--liquide-fond", fond);
-  bouton.style.setProperty("--liquide-trait", trait);
-  const plein = trait === fond || trait === "rgba(0, 0, 0, 0)";
-  if (etat !== null) bouton.setAttribute("data-liquide", plein ? "plein" : "contour");
-  return plein ? "plein" : "contour";
+  bouton.style.setProperty("--liquide-fond", getComputedStyle(bouton).backgroundColor);
+  if (actif) bouton.setAttribute("data-liquide", "plein");
 }
 
 export function brancher(premier?: PointerEvent): () => void {
@@ -71,10 +64,7 @@ export function brancher(premier?: PointerEvent): () => void {
     // À l'appui, la pointe se retire et laisse place au pincement. Un bouton rond suit à peine.
     const suit = 1 - Math.min(Math.max(e.serre.v, 0), 1);
     const dehors = contour({ l, h, x: e.x.v, y: e.y.v, force: e.force.v * suit * (rond ? .4 : 1), serre: e.serre.v, vague: vague * e.agite * suit, phase: e.phase, onde: e.onde });
-    const trait = chemin(rentrer(dehors, 1.3));
     bouton.style.setProperty("--forme", `path("${chemin(dehors)}")`);
-    bouton.style.setProperty("--forme-trait", `path(evenodd, "${chemin(dehors)}${trait}")`);
-    bouton.style.setProperty("--forme-dedans", `path("${chemin(rentrer(dehors, 1))}")`);
   };
 
   const boucle = (maintenant: number) => {
@@ -136,7 +126,7 @@ export function brancher(premier?: PointerEvent): () => void {
     if (!(event.buttons & 1)) relacher();
     if (event.pointerType === "touch" || calme.matches || force.matches) return toutRanger();
     let vise = event.target instanceof Element ? event.target.closest<HTMLElement>(BOUTONS) : null;
-    if (vise && (vise.closest(".accueil") || eteint(vise) || vise.matches(":focus-visible"))) vise = null;
+    if (vise && (eteint(vise) || vise.matches(":focus-visible"))) vise = null;
     for (const [bouton, e] of gouttes) {
       if (!e.tient || bouton === vise) continue;
       e.appuie = false;
@@ -157,7 +147,8 @@ export function brancher(premier?: PointerEvent): () => void {
       if (!e) {
         e = { x: { v: x, dv: 0 }, y: { v: y, dv: 0 }, force: { v: 0, dv: 0 }, serre: { v: 0, dv: 0 }, viseX: x, viseY: y, agite: 1, phase: 0, tient: true, appuie: false, onde: ONDE };
         gouttes.set(vise, e);
-        vise.setAttribute("data-liquide", peindre(vise));
+        peindre(vise);
+        vise.setAttribute("data-liquide", "plein");
         dessiner(vise, e);
         tailles.observe(vise);
         roles.observe(vise, { attributeFilter: ["class", "data-tone", "aria-pressed", "aria-disabled", "disabled"] });

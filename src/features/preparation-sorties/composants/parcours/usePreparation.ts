@@ -50,6 +50,7 @@ export function usePreparation(id: string | null) {
     setWriting((n) => n - 1);
     setFailed(result.failed);
     if (current.current) show(current.current.id);
+    return !result.failed;
   }, [show]);
 
   const reread = useCallback(async () => {
@@ -102,14 +103,14 @@ export function usePreparation(id: string | null) {
     };
   }, [flush, reread]);
 
-  const keep = useCallback((next: SavedOuting) => {
+  const keep = useCallback((next: SavedOuting, now = false) => {
     const stamped = { ...next, savedAt: new Date().toISOString() };
     current.current = stamped;
     saver.stage(stamped);
     setHeld((now) => ({ ...now, status: "ready", outing: stamped }));
     clearTimeout(timer.current);
     // Sans réseau, changer de page recharge tout : une écriture encore en attente serait perdue.
-    if (navigator.onLine) timer.current = setTimeout(() => void flush(), DELAY_MS);
+    if (!now && navigator.onLine) timer.current = setTimeout(() => void flush(), DELAY_MS);
     else void flush();
   }, [flush]);
 
@@ -125,7 +126,8 @@ export function usePreparation(id: string | null) {
   const choose = useCallback((place: PrepPlace): string | null => {
     if (id && !current.current && held.status === "loading") return null;
     const next = current.current ? withPlace(current.current, place) : newDraft(place, new Date(), newOutingId());
-    keep(next);
+    // Un brouillon qui naît s'écrit tout de suite : son adresse change aussitôt, et doit mener à lui après un rechargement.
+    keep(next, !current.current);
     return next.id;
   }, [id, held.status, keep]);
 

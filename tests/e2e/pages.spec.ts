@@ -26,16 +26,12 @@ const PAGES = [
   { path: "/fr/outils/sac-et-checklist", title: "Préparer son sac et sa checklist de montagne · AlpiSafe", heading: "Préparer son sac et sa checklist de montagne" },
 ];
 
-test("l'accueil propose quatre portes, sans faux bouton pour le matériel", async ({ page }) => {
+test("l'accueil ne propose que des pages qui existent : rien pour le matériel", async ({ page }) => {
   await page.goto("/fr");
-  for (const name of ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"]) {
-    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-  }
-  const market = page.locator(".porte", { hasText: "Matériel" });
-  await expect(market).toContainText("Pas encore ouvert");
-  await expect(market.getByRole("link")).toHaveCount(0);
-  await expect(market.getByRole("button")).toHaveCount(0);
-  await page.getByRole("link", { name: "Ouvrir la carte" }).click();
+  const actions = page.locator("#contenu").getByRole("heading", { level: 2 }).getByRole("link");
+  expect(await actions.count()).toBeGreaterThanOrEqual(3);
+  await expect(page.locator("#contenu")).not.toContainText("Matériel");
+  await page.getByRole("link", { name: "Explorer la carte" }).click();
   await expect(page).toHaveURL(/\/fr\/carte$/);
 });
 

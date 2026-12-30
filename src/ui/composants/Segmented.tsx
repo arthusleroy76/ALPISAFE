@@ -1,9 +1,9 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Fusion } from "@/ui/composants/Fusion";
 
-type Option<T extends string> = { value: T; label: string; disabled?: boolean; title?: string };
+type Option<T extends string> = { value: T; label: ReactNode; disabled?: boolean; title?: string };
 
 /** Choix exclusif visible en permanence ; les boutons radio natifs donnent le clavier gratuitement. */
 export function Segmented<T extends string>({ legend, value, options, onChange }: {

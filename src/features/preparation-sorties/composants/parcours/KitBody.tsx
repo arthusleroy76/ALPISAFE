@@ -9,7 +9,7 @@ import { glacierCrossing, reliefFor } from "@/features/preparation-sorties/logiq
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { setHolder, type Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { frRappel } from "@/shared/i18n/fr-rappel";
 import { frPorteurs } from "@/shared/i18n/fr-porteurs";
 import { frSac } from "@/shared/i18n/fr-sac";
@@ -17,7 +17,7 @@ import { ByPerson, Holders } from "./Holders";
 import { useParcours } from "./PrepContext";
 import "./kit.css";
 
-const t = fr.prepare.organisation;
+const t = organisationTexts;
 
 function Fold({ title, count, children }: { title: string; count?: string; children: ReactNode }) {
   return (

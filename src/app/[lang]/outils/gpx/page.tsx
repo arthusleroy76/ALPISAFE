@@ -64,20 +64,14 @@ export default function OutilGpxPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <p>
-            <Link href="/fr/sources">{t.sourcesLink}</Link>
-            {" · "}
-            <Link href="/fr/securite">{t.securiteLink}</Link>
-            {" · "}
-            <Link href="/fr/climat/glaciers-suisses">{t.glaciersLink}</Link>
+          <p className="liens">
+            <Link className="button button-quiet button-petit" href="/fr/sources">{t.sourcesLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/securite">{t.securiteLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/climat/glaciers-suisses">{t.glaciersLink}</Link>
             {providers.weather.enabled && (
-              <>
-                {" · "}
-                <Link href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
-              </>
+              <Link className="button button-quiet button-petit" href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
             )}
-            {" · "}
-            <Link href="/fr/outils/sac-et-checklist">{t.sacLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/outils/sac-et-checklist">{t.sacLink}</Link>
           </p>
         </section>
       </TextPage>

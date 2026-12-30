@@ -118,7 +118,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
             {readButton(read ? t.reread : t.read, true)}
             {range.status !== "in" && changeDate}
           </div>
-          <p className="hint">{fr.weather.sent}</p>
+          <p className="hint">{fr.weather.sentShort}</p>
           {trace.sent && readable && <p className="hint">{trace.sent}</p>}
         </div>
       ) : (
@@ -178,8 +178,9 @@ function Body() {
   if (!providers.weather.enabled) return <p className="notice">{t.disabled}</p>;
   return (
     <>
-      <MiniMap step="meteo" />
       <Forecast key={outing.id} outing={outing} place={place} />
+      {/* Après la prévision : la carte ne repousse pas les valeurs hors du premier écran. */}
+      <MiniMap step="meteo" />
       <div className="field prep-note">
         <label>
           {t.note}

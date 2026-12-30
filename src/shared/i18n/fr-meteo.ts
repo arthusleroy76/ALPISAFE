@@ -2,12 +2,14 @@
 export const meteoTexts = {
   categories: "Catégories météo",
   pages: {
-    meteo: { path: "/fr/meteo", nav: "Météo", title: "Météo en montagne", lede: "La prévision d’un lieu ou d’un massif sur sept jours, sans ouvrir la carte." },
-    avalanche: { path: "/fr/meteo/avalanche", nav: "Avalanche", title: "Bulletins d’avalanche", lede: "Le bulletin officiel qui couvre ton lieu, avec sa source et sa validité." },
+    meteo: { path: "/fr/meteo", nav: "Météo", title: "Météo en montagne", lede: "Un lieu ou un massif, sur sept jours." },
+    avalanche: { path: "/fr/meteo/avalanche", nav: "Avalanche", title: "Bulletins d’avalanche", lede: "Le bulletin officiel de ton lieu." },
     retours: { path: "/fr/meteo/retours", nav: "Retours", title: "Retours de sorties", lede: "Les sites où des pratiquants racontent leurs sorties." },
     webcams: { path: "/fr/meteo/webcams", nav: "Webcams", title: "Webcams de montagne", lede: "Les webcams recensées par Windy autour d’un lieu ou d’un massif." },
-    cartes: { path: "/fr/meteo/cartes", nav: "Cartes", title: "Cartes météo", lede: "Radar, satellite et prévisions sur la carte, une couche à la fois." },
+    cartes: { path: "/fr/meteo/cartes", nav: "Cartes", title: "Cartes météo", lede: "Radar, satellite et prévisions." },
   },
+  /** Ajouté à l’entrée « Avalanche » tant qu’elle ouvre le bulletin français. */
+  bera: "(Météo‑France) — BERA",
   loading: "Chargement…",
   place: (name: string) => `Lieu : ${name}`,
   otherSites: "Autres sites météo pour ce lieu",
@@ -17,9 +19,9 @@ export const meteoTexts = {
   massif: "Ou un massif",
   chooseMassif: "Choisir un massif",
   noPlace: "Choisis un lieu ou un massif.",
-  bulletinNoPlace: "Choisis un lieu ou un massif : la source du bulletin se choisit d’après lui.",
+  bulletinNoPlace: "Choisis un lieu ou un massif.",
   days: "Jour",
-  storiesNone: "Les liens vers les récits s’adaptent au lieu choisi.",
+  
   noteTitle: "Noter ton retour",
   noteIn: (title: string) => `Noter un retour dans « ${title} »`,
   noteNew: "Préparer une sortie pour noter un retour",

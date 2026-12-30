@@ -74,7 +74,7 @@ export const keptBulletinTexts = {
 export const zoneTexts = {
   title: "Bulletins des zones que ta trace traverse",
   order: "La zone du point haut d’abord, puis dans l’ordre de la trace. Aucune n’est classée selon son degré.",
-  services: { slf: "SLF, Suisse", euregio: "Euregio", france: "Météo-France", aineva: "AINEVA, Italie", aran: "Val d’Aran" },
+  services: { slf: "SLF, Suisse", euregio: "Euregio", france: "Météo-France (BERA)", aineva: "AINEVA, Italie", aran: "Val d’Aran" },
   startOutside: (zones: string) => `Le départ de ta trace est hors des zones de bulletin. Plus haut, elle traverse : ${zones}. Lis le bulletin de chacune.`,
   crossed: (zones: string) => `Ta trace traverse : ${zones}. Lis le bulletin de chacune, plus bas.`,
   notReadYet: "Ta trace peut entrer dans une zone de bulletin plus loin : lis le terrain de ta trace, plus bas.",

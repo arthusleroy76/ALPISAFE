@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MapCanvas, { type MapApi, type MapStatus, type MapView } from "@/features/carte/composants/MapCanvas";
-import { initialTileHealth, tileHealthReducer } from "@/features/carte/logique/basemap";
+import { MapFrame } from "@/features/carte/composants/MapFrame";
+import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { SWISS_GLACIER_BBOX } from "@/features/climat-glaciers/glacier-changes";
 import { carteTexts } from "@/shared/i18n/fr-carte";
@@ -10,7 +11,7 @@ import { providers } from "@/shared/providers";
 import type { Bounds } from "@/shared/trace/stats";
 import { Icon } from "@/ui/composants/Icon";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { releve } from "@/ui/styles/tokens";
 import type { GlacierMapTexts } from "./GlacierMap";
 
 export type GlacierMapViewProps = { texts: GlacierMapTexts; target: Bounds | null };
@@ -58,12 +59,17 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
   const theme = useEffectiveTheme();
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const [view, setView] = useState<MapView>({ lng: INITIAL_VIEW.center[0], lat: INITIAL_VIEW.center[1], zoom: INITIAL_VIEW.zoom });
-  const [terrain, onTerrain] = useReducer(tileHealthReducer, providers.terrain.enabled, initialTileHealth);
   const [dataError, setDataError] = useState(false);
   const [shown, setShown] = useState<Record<Year, boolean>>({ 1973: true, 2023: true });
   const [file1973, fail1973] = useContourFile("1973", shown[1973]);
   const [file2023, fail2023] = useContourFile("2023", shown[2023]);
   const api = useRef<MapApi | null>(null);
+  const relief = useMapMode(api);
+  const threeD = relief.mode === "3d";
+  const retryRelief = useRef(relief.retry);
+  useEffect(() => {
+    retryRelief.current = relief.retry;
+  });
   /** Change à chaque « Réessayer » : la carte est recréée, seul moyen de redemander une tuile en échec. */
   const [attempt, setAttempt] = useState(0);
   const [drawn, setDrawn] = useState(false);
@@ -75,14 +81,14 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
     setStatus("loading");
     setDataError(false);
     setDrawn(false);
-    onTerrain("retry");
+    retryRelief.current();
   }, []);
 
   useEffect(() => {
     if (status === "ready") api.current?.fit(target ?? SWISS_ALPS);
   }, [status, target]);
 
-  const terrainDown = terrain.status === "unavailable";
+  const terrainDown = relief.terrainDown;
   const waiting = (shown[1973] && file1973 === "loading") || (shown[2023] && file2023 === "loading");
   // Au premier affichage, les deux couches arrivent ensemble : MapLibre redemande un fichier déjà posé à chaque changement de style.
   if (!drawn && !waiting) setDrawn(true);
@@ -90,15 +96,15 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
   const outline2023 = drawn && shown[2023] && file2023 === "ready";
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme],
+      palette: releve[theme],
       providers: terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers,
       basemap: "topo-alpes" as const,
-      terrain: false,
+      terrain: threeD,
       // La glace d'OpenStreetMap, elle aussi tiretée, se confondrait avec le contour de 1973.
       layers: { ...DEFAULT_LAYERS, glaciers: false, glacierOutlines1973: outline1973, glacierOutlines2023: outline2023 },
       segments: NONE, waypoints: NONE, variant: NONE, preview: NONE,
     }),
-    [theme, terrainDown, outline1973, outline2023],
+    [theme, terrainDown, threeD, outline1973, outline2023],
   );
   const words = useMemo(() => ({ title: t.mapTitle, sources: t.sourcesButton, marker: (name: string) => name, gestures: t.gestures }), [t]);
 
@@ -131,10 +137,14 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
           <button type="button" className="button button-quiet" data-tone="moyen" onClick={(event) => retry(event.currentTarget)}>{t.retry}</button>
         </p>
       ))}
+      <MapFrame
+        className="glacier-cadre"
+        options={{ api, ready: status === "ready", view, mode: relief.mode, onMode: relief.choose, refused: relief.refused, home: () => ({ bounds: target ?? SWISS_ALPS }) }}
+      >
       <div className="map-area glacier-carte" data-status={status} data-zoom={view.zoom.toFixed(2)} data-center={`${view.lat.toFixed(4)}, ${view.lng.toFixed(4)}`}>
         <MapCanvas
-          key={attempt} styleInput={styleInput} initialView={INITIAL_VIEW} rotation={false} cursor={null} place={null} weatherPoint={null} huts={NONE} onHut={noop}
-          onApi={onApi} onStatus={setStatus} onView={setView} onTile={(service, ok) => service === "terrain" && onTerrain(ok ? "tile-ok" : "tile-error")}
+          key={attempt} styleInput={styleInput} initialView={INITIAL_VIEW} rotation={threeD} cursor={null} place={null} weatherPoint={null} huts={NONE} onHut={noop}
+          onApi={onApi} onStatus={setStatus} onView={setView} onTile={relief.onTile}
           onDataError={() => setDataError(true)} onGlacierError={(year) => (year === "1973" ? fail1973() : fail2023())} onOverlayError={noop} onWeatherError={noop}
           onTrackPoint={noop} drawing={false} onPick={noop} compactCredit cooperativeGestures words={words}
         />
@@ -145,6 +155,7 @@ export function GlacierMapView({ texts: t, target }: GlacierMapViewProps) {
           </div>
         )}
       </div>
+      </MapFrame>
     </>
   );
 }

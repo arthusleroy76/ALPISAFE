@@ -1,6 +1,6 @@
 /** Textes du bloc « Les 14 derniers jours », téléchargés à son ouverture seulement. Phrases de l'avis montagne du 28/12/2026. */
 export const pastDaysTexts = {
-  intro: "Ce que le modèle a calculé pour les 14 derniers jours, aujourd’hui compris jusqu’à l’heure en cours, aux altitudes de ta trace.",
+  intro: "14 derniers jours calculés par le modèle, jusqu’à l’heure en cours, aux altitudes de ta trace.",
   button: "Voir les 14 derniers jours",
   asking: "Demande en cours…",
   busy: "Trop de demandes au service météo : patiente une minute, puis relance.",

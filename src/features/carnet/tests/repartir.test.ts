@@ -29,7 +29,7 @@ const old: SavedOuting = {
     weather: { read: { askedAt: 1, day: "2027-02-01", copy: null }, note: "Vent" },
     terrain: [{ id: "n", kind: "terrain", text: "Glace", observedOn: "", area: "", source: "", addedOn: "", signs: [] }],
     access: "Navette",
-    night: { planned: true, hut: "Refuge fictif", booking: "confirmee", bookedFor: "2027-02-01", bookedHut: "Refuge fictif" },
+    night: { planned: true, hut: "Refuge fictif", booking: "confirmee", bookedFor: "2027-02-01", bookedHut: "Refuge fictif", hutId: "r0123456789ab" },
     triggers: "Si le vent forcit",
     basis: { meteo: { place: "x", placeName: "x", when: "2027-02-01" } },
     checked: { repli: 1 },
@@ -55,7 +55,7 @@ describe("repartir de cette sortie", () => {
     expect(again.details).toMatchObject({ date: "", participants: [], checks: {} });
     expect(again.prep).toMatchObject({
       period: null, step: "lieu", visited: [], later: [], weather: { read: null, note: "" }, terrain: [], bulletins: {}, basis: {}, checked: {}, checkedFor: {},
-      night: { planned: true, hut: "Refuge fictif", booking: "a-faire", bookedFor: "", bookedHut: "" },
+      night: { planned: true, hut: "Refuge fictif", booking: "a-faire", bookedFor: "", bookedHut: "", hutId: "r0123456789ab" },
     });
   });
 

@@ -13,6 +13,8 @@ const full: Required<SavedOuting> = {
   version: 1,
   id: "a",
   savedAt: "2027-01-01T10:00:00.000Z",
+  editedAt: "2027-01-01T09:00:00.000Z",
+  recordedAt: "2027-01-01T09:30:00.000Z",
   title: "Pointe fictive",
   status: "faite",
   done: { on: "2027-01-02", note: "Note fictive", report: { start: "07:00", remember: "Partir tôt." } },

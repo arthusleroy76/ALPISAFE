@@ -89,7 +89,7 @@ describe("relire la préparation", () => {
     expect(ids(review, "toCheck")).toEqual(["meteo", "nuit"]);
     expect(review.notes).toMatchObject([{ id: "note-n1", text: "Neige dure", detail: "Observé il y a 12 jours (vendredi 11 décembre) · Lieu : Col · Source : Ami" }]);
     expect(ids(review, "filled")).toEqual(["lieu", "date", "dernier-retour", "groupe", "acces", "depart", "triggers", "plan-b", "limite", "coche-repli"]);
-    expect(review.filled.at(-1)?.text).toBe("Vérifié par toi le 23 décembre à 14\u00a0h\u00a005.");
+    expect(review.filled.at(-1)?.text).toBe("Validée par toi le 23 décembre à 14\u00a0h\u00a005.");
   });
 
   it("dit qu'une sortie est reportée ou annulée, sans rien retirer", () => {

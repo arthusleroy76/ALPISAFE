@@ -1,57 +1,42 @@
 "use client";
 
 import Link from "next/link";
+import { useLayoutEffect, useState } from "react";
 import { useShownFollow } from "@/features/alertes/composants/follow-focus";
 import { useFollows } from "@/features/alertes/donnees/follow-store";
-import { arrange } from "@/features/carnet/logique/classement";
+import { arrange, byModified } from "@/features/carnet/logique/classement";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { fr } from "@/shared/i18n/fr";
 import { frCarnet as t } from "@/shared/i18n/fr-carnet";
 import { CopySection } from "./CopySection";
-import { NextOuting } from "./NextOuting";
 import { OutingRow } from "./OutingRow";
 import { useCarnet, type CarnetActions } from "./useCarnet";
 
-type ListProps = { id: string; outings: SavedOuting[]; today: string; actions: CarnetActions; past?: boolean; upcoming?: boolean };
-
-const Rows = ({ id, outings, ...row }: ListProps) => (
-  <ul className="carnet-list" aria-labelledby={id}>
-    {outings.map((outing) => <OutingRow key={outing.id} outing={outing} {...row} />)}
-  </ul>
-);
-
-/** Une partie vide n'apparaît pas. */
-function Group({ title, ...list }: ListProps & { title: string }) {
-  if (!list.outings.length) return null;
-  return (
-    <section className="carnet-group" aria-labelledby={list.id}>
-      <h2 id={list.id} className="carnet-kicker">{title}</h2>
-      <Rows {...list} />
-    </section>
-  );
-}
-
+/**
+ * Une seule liste, la dernière modification en tête. L'ordre se fige dès qu'on touche à la liste : écrire une note ne
+ * déplace pas la ligne sous les doigts. Une préparation nouvelle s'ajoute en tête. Quitter la page libère l'ordre.
+ */
 function Outings({ outings, actions }: { outings: SavedOuting[]; actions: CarnetActions }) {
   // La liste n'est lue que dans le navigateur : « aujourd'hui » est celui de l'appareil.
   const today = localDay(new Date());
-  const { next, past, upcoming, someday, done, cancelled } = arrange(outings, today);
-  const shared = { today, actions };
+  const { next, past, upcoming } = arrange(outings, today);
+  const [held, setHeld] = useState<string[] | null>(null);
+  const sorted = byModified(outings).map(({ id }) => id);
+  const added = held ? sorted.filter((id) => !held.includes(id)) : [];
+  if (held && added.length) setHeld([...added, ...held]);
+  const order = held ?? sorted;
+  const hold = () => setHeld((now) => now ?? order);
+  // La page quittée reste en mémoire : au retour, la liste se reclasse.
+  useLayoutEffect(() => () => setHeld(null), []);
+  if (!outings.length) return null;
   return (
-    <>
-      {next && <NextOuting key={next.id} outing={next} {...shared} />}
-      <Group id="carnet-past" title={t.groups.past} outings={past} past {...shared} />
-      <Group id="carnet-upcoming" title={t.groups.upcoming} outings={upcoming} upcoming {...shared} />
-      <Group id="carnet-someday" title={t.groups.someday} outings={someday} {...shared} />
-      <Group id="carnet-done" title={t.groups.done(done.length)} outings={done} {...shared} />
-      {cancelled.length > 0 && (
-        <details className="carnet-group">
-          <summary id="carnet-cancelled" className="carnet-kicker">{t.groups.cancelled(cancelled.length)}</summary>
-          <Rows id="carnet-cancelled" outings={cancelled} {...shared} />
-        </details>
-      )}
-    </>
+    <ul className="carnet-list" aria-label={t.title} onPointerDownCapture={hold} onFocusCapture={hold} onClickCapture={hold}>
+      {order.flatMap((id) => outings.find((outing) => outing.id === id) ?? []).map((outing) => (
+        <OutingRow key={`${outing.id}:${outing.status}`} outing={outing} today={today} actions={actions} next={outing.id === next?.id} past={past.includes(outing)} upcoming={upcoming.includes(outing)} />
+      ))}
+    </ul>
   );
 }
 

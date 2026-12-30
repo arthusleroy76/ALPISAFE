@@ -4,8 +4,15 @@ import { expect } from "./support";
 
 export const scene = (page: Page) => page.locator(".accueil");
 export const turn = async (page: Page) => Number(await scene(page).getAttribute("data-turn"));
-/** Avancée du point rouge le long du fil, de 0 (sommet) à 1 (bout du fil). */
-export const progress = async (page: Page) => Number(await scene(page).getAttribute("data-progress"));
+/** Les fonctions de l'accueil, dans l'ordre : libellé et page. La première est mise en avant. */
+export const ACTIONS = [
+  ["Préparer une sortie", "/fr/preparer"],
+  ["Explorer la carte", "/fr/carte"],
+  ["Voir la météo", "/fr/meteo"],
+  ["Lire le bulletin d’avalanche", "/fr/meteo/avalanche"],
+  ["Trouver un refuge", "/fr/refuges"],
+  ["Mes préparations", "/fr/sorties"],
+] as const;
 export const background = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
 export const scrollTo = (page: Page, where: "top" | "bottom") =>
   page.evaluate((to) => window.scrollTo(0, to === "top" ? 0 : document.documentElement.scrollHeight), where);

@@ -5,7 +5,7 @@ import { concernsSwitzerland } from "@/features/preparation-sorties/logique/parc
 import RoutesSection from "@/features/routes-et-cols/composants/RoutesSection";
 import type { RoadsNearby } from "@/features/routes-et-cols/composants/useRoads";
 import type { RoadEvent } from "@/features/routes-et-cols/logique/events";
-import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { frRoutes } from "@/shared/i18n/fr-routes";
 import { frTraces } from "@/shared/i18n/fr-traces";
 import { frZones } from "@/shared/i18n/fr-zones";
@@ -60,8 +60,8 @@ describe("concernsSwitzerland", () => {
 });
 
 it("les titres des replis reprennent ceux des blocs", () => {
-  expect(fr.prepare.organisation.routes).toBe(frRoutes.title);
-  expect(fr.prepare.organisation.closures).toBe(frTraces.closuresTitle);
-  expect(fr.prepare.organisation.zones).toBe("Zones protégées");
+  expect(organisationTexts.routes).toBe(frRoutes.title);
+  expect(organisationTexts.closures).toBe(frTraces.closuresTitle);
+  expect(organisationTexts.zones).toBe("Zones protégées");
   expect(frZones.prep.none).toBe("Les zones protégées se cherchent le long d’une trace. Sans trace, rien n’est cherché : ça ne veut pas dire qu’il n’y a ni zone ni règle.");
 });

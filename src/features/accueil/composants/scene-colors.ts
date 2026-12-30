@@ -1,4 +1,5 @@
-import { ACTIVE_DIRECTION, nightPalette } from "@/ui/styles/tokens";
+import { nightPalette } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "@/ui/styles/tokens";
 
 /** Couleurs de la scène de nuit : encre et rouge des tokens, lumières froides propres à l'illustration. */
 export function sceneColors() {

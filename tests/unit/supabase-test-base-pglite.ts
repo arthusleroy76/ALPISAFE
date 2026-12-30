@@ -37,8 +37,14 @@ const DROITS_PAR_DEFAUT = `
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 `;
 
+/**
+ * Écrite mais appliquée nulle part : le contrôle et la remise à zéro du projet de test ne la couvrent pas encore.
+ * Ses essais sont dans `refuges-avis-base.test.ts`. À retirer d'ici le jour où elle est appliquée.
+ */
+const NON_APPLIQUEES = ["20261230000000_refuges_avis.sql"];
+
 export const MIGRATIONS = readdirSync("supabase/migrations")
-  .filter((name) => name.endsWith(".sql"))
+  .filter((name) => name.endsWith(".sql") && !NON_APPLIQUEES.includes(name))
   .sort()
   .map((name) => `supabase/migrations/${name}`);
 

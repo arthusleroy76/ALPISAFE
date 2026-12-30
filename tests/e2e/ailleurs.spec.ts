@@ -27,7 +27,7 @@ test("« Ailleurs pour ta sortie » : replié, des liens sortants, rien n'est en
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await expect(block.getByRole("link", { name: "camptocamp", exact: true })).toHaveAttribute("href", /^https:\/\/www\.camptocamp\.org\/outings\?bbox=\d+,\d+,\d+,\d+$/);
   await expect(block).toContainText("Rien ne part avant ton clic");
-  await expect(block).toContainText("Chaque lien s’ouvre dans un nouvel onglet.");
+  await expect(block).toContainText("Ils s’ouvrent dans un nouvel onglet.");
   await expect(block.getByRole("link", { name: "MétéoSuisse" })).toHaveCount(0);
   expect(network.requests.filter((r) => /meteoblue|refuges\.info\/nav|cartes\.gouv/.test(r.url))).toEqual([]);
 

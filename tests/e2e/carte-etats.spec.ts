@@ -43,21 +43,21 @@ test("trois états : même centre, zoom, mode et trace après agrandir, masquer 
   await expect(explorer(page)).toHaveAttribute("data-map", "large");
   await expect(explorer(page)).toHaveAttribute("data-panel", "closed");
   await expect(page.locator(".panel")).toBeHidden();
-  await expect(button(page, "Revenir à la préparation")).toBeFocused();
+  await expect(button(page, "Réduire la carte")).toBeFocused();
   await expectSameFraming(page, before);
 
-  await button(page, "Revenir à la préparation").click();
+  await button(page, "Réduire la carte").click();
   await expect(explorer(page)).toHaveAttribute("data-map", "side");
   await expect(page.locator(".panel")).toBeVisible();
   await expect(button(page, "Agrandir la carte")).toBeFocused();
 
   await button(page, "Masquer la carte").click();
   await expect(explorer(page)).toHaveAttribute("data-map", "hidden");
-  await expect(button(page, "Rouvrir la carte")).toBeFocused();
+  await expect(button(page, "Afficher la carte")).toBeFocused();
   expect(await page.locator(".map-area").evaluate((element) => (element as HTMLElement).inert)).toBe(true);
   expect(Math.round(await panelWidth(page))).toBe(1280);
 
-  await button(page, "Rouvrir la carte").click();
+  await button(page, "Afficher la carte").click();
   await expect(explorer(page)).toHaveAttribute("data-map", "side");
   await expect(button(page, "Masquer la carte")).toBeFocused();
   expect(await page.locator(".map-area").evaluate((element) => (element as HTMLElement).inert)).toBe(false);
@@ -91,30 +91,24 @@ test("les paragraphes d'un panneau large gardent une longueur de ligne lisible",
   expect(widest).toBeLessThanOrEqual(76);
 });
 
-test("Équipe et Fiche masquent la carte par défaut ; la rouvrir vaut pour toutes les étapes", async ({ page }) => {
+test("sans choix, la carte est là à toutes les étapes, Équipe et Fiche comprises", async ({ page }) => {
   await openOuting(page);
-  await expect(explorer(page)).toHaveAttribute("data-map", "side");
-  await goToStep(page, "Équipe");
-  await expect(explorer(page)).toHaveAttribute("data-map", "hidden");
-  await expect(button(page, "Rouvrir la carte")).toBeVisible();
-  await button(page, "Rouvrir la carte").click();
-  await expect(explorer(page)).toHaveAttribute("data-map", "side");
-  await goToStep(page, "Fiche");
-  await expect(explorer(page)).toHaveAttribute("data-map", "side");
-  await expect(button(page, "Masquer la carte")).toBeVisible();
+  for (const step of ["Équipe", "Fiche"]) {
+    await goToStep(page, step);
+    await expect(explorer(page)).toHaveAttribute("data-map", "side");
+  }
 });
 
-test("à la Fiche sans choix, la carte est masquée puis se rouvre au clavier", async ({ page }) => {
+test("la carte se masque et s'affiche au clavier", async ({ page }) => {
   await openOuting(page);
   await goToStep(page, "Fiche");
-  await expect(explorer(page)).toHaveAttribute("data-map", "hidden");
-  await button(page, "Rouvrir la carte").focus();
+  await button(page, "Masquer la carte").focus();
   await page.keyboard.press("Enter");
+  await expect(explorer(page)).toHaveAttribute("data-map", "hidden");
+  await expect(button(page, "Afficher la carte")).toBeFocused();
+  await page.keyboard.press("Space");
   await expect(explorer(page)).toHaveAttribute("data-map", "side");
   await expect(button(page, "Masquer la carte")).toBeFocused();
-  await page.keyboard.press("Space");
-  await expect(explorer(page)).toHaveAttribute("data-map", "hidden");
-  await expect(button(page, "Rouvrir la carte")).toBeFocused();
 });
 
 test("la position de lecture est rendue au retour de la carte agrandie et à l'onglet", async ({ page }) => {
@@ -127,7 +121,7 @@ test("la position de lecture est rendue au retour de la carte agrandie et à l'o
   await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBe(120);
   await page.waitForTimeout(150);
   await button(page, "Agrandir la carte").click();
-  await button(page, "Revenir à la préparation").click();
+  await button(page, "Réduire la carte").click();
   await expect.poll(() => content.evaluate((element) => Math.round(element.scrollTop))).toBe(120);
   // Une autre vue commence en haut, et la première garde sa place.
   await openExplorer(page);
@@ -170,7 +164,7 @@ test.describe("mouvement réduit", () => {
     await expect.poll(async () => Math.round(await panelWidth(page))).toBe(1280);
     // Les animations ramenées à 0,01 ms peuvent encore figurer dans la liste un instant : seules comptent celles qui durent.
     expect(await page.evaluate(() => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 1).length)).toBe(0);
-    await button(page, "Rouvrir la carte").click();
+    await button(page, "Afficher la carte").click();
     // Carte rouverte à côté : le panneau de travail reprend 40 % de la largeur, d'un coup.
     await expect.poll(async () => Math.round(await panelWidth(page))).toBe(512);
     await button(page, "Agrandir la carte").click();
@@ -192,7 +186,7 @@ test("carte agrandie : l'alerte de la sortie reste lisible, et « Voir le détai
   await page.getByRole("button", { name: "Agrandir la carte" }).click();
   // Rien n'a été demandé : le bandeau ne prétend rien.
   await expect(strip).toHaveCount(0);
-  await page.getByRole("button", { name: "Revenir à la préparation" }).click();
+  await page.getByRole("button", { name: "Réduire la carte" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await page.getByRole("button", { name: "Demander la prévision" }).click();
   await expect(page.getByTestId("weather-alerts")).toContainText("hors de la prévision");

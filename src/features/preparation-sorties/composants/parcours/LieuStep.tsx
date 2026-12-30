@@ -21,6 +21,7 @@ import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { routeFileName } from "@/shared/validation/links";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { traceSearch } from "@/shared/i18n/fr-recherche";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { providers } from "@/shared/providers";
@@ -29,23 +30,24 @@ import { LieuActivity, routeNotice } from "./LieuActivity";
 import { LieuDate } from "./LieuDate";
 import { LieuMap, written, type Spot } from "./LieuMap";
 import { useChoosePlace, useParcours, useStepVisit } from "./PrepContext";
-import { RouteRatings } from "./RouteRatings";
 import { TrackStatus } from "./TrackStatus";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { useTrackRead } from "./useTrack";
 import { buildProfile, nearestSample, type ProfileSample } from "@/shared/trace/profile";
 import { Fusion } from "@/ui/composants/Fusion";
+import { More } from "@/ui/composants/More";
 import { deferred } from "@/ui/composants/deferred";
 
-const t = fr.prepare.place;
+const t = placeTexts;
 const RESUME_SHOWN = 3;
-/** Chiffres et profil de la trace : leur code n'arrive qu'avec elle. */
+/** Chiffres, profil et cotations de la trace : leur code n'arrive qu'avec elle. */
 const trackBlock = deferred(() => import("./TrackBlock"), null);
 const compareBlock = deferred(() => import("./TrackCompare"), null);
 /** Le filtre et la liste de la zone : leur code n'arrive qu'avec une recherche. */
 const zoneList = deferred(() => import("./ZoneList"), null);
 const NO_SAMPLES: ProfileSample[] = [];
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
+const SENT_TO = { c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled };
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
 const sourceNames = ({ asked, missing, busy, officialAsked = [] }: RoutesList) =>
   (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source): string => fr.routes.sources[source]).concat(officialAsked).join(", ").replace(/, ([^,]*)$/, " et $1");
@@ -56,7 +58,7 @@ function Resume({ current }: { current: string | null }) {
   const others = outings.filter((outing) => outing.id !== current);
   if (!others.length) return null;
   const open = others.filter((outing) => outing.status !== "faite" && outing.status !== "annulee").slice(0, RESUME_SHOWN);
-  const all = <p className="prep-links"><Link href="/fr/sorties" prefetch={false}>{t.allOutings}</Link></p>;
+  const all = <p className="prep-links"><Link className="link-action" href="/fr/sorties" prefetch={false}>{t.allOutings}</Link></p>;
   // Rien à reprendre : pas de titre au-dessus d'une liste vide.
   if (!open.length) return all;
   const line = (outing: SavedOuting) => {
@@ -330,10 +332,10 @@ function Body({ head }: { head: ReactNode }) {
               {ROUTES_ENABLED && !outing.main && <button type="button" className="button button-quiet button-petit" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
             </div>
             <LieuActivity key={`activite-${outing.id}`} outing={outing} notice={notice} onNotice={setNotice} />
-            <RouteRatings outing={outing} />
+            {blocks.module && <blocks.module.RouteRatings outing={outing} />}
           </>
         )}
-        {ROUTES_ENABLED && <p className="hint">{t.sent({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled })}</p>}
+        {ROUTES_ENABLED && <p className="hint">{t.sentLead(SENT_TO)} <More label={t.sentLabel}>{t.sent(SENT_TO)}</More></p>}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch

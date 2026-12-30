@@ -61,7 +61,7 @@ export function WeatherTimeline({ day, forecast, window, passage, pick, onHour }
   return (
     <section className="wx-level stack" aria-labelledby="wx-compare-title" data-testid="weather-timeline">
       <h3 id="wx-compare-title" className="wx-title">{fr.weather.levels.compare}</h3>
-      <p className="hint">{texts.hint} <More label="Lecture de la frise">{texts.hintKeys} {texts.gustsScale(`${formatWhole(top)} km/h`)}</More></p>
+      <p className="hint">{texts.hint} <More label="Lecture de la frise">{texts.hintDetail} {texts.hintKeys} {texts.gustsScale(`${formatWhole(top)} km/h`)}</More></p>
       <fieldset className="wx-frise">
         <legend>{texts.legend(day.label)}</legend>
         <div ref={scroller} className="wx-scroll">

@@ -27,8 +27,7 @@ export const frPages = {
     map: {
       summary: "La carte",
       title: "Contours de 1973 et de 2023",
-      intro: "La carte et ses contours ne se chargent que si tu la demandes : les contours seuls pèsent environ 2,6 Mo avant compression. Ensuite, le nom d’un glacier dans le tableau la cadre sur lui.",
-      show: "Afficher la carte",
+      intro: "Contours : environ 2,6 Mo à charger. Un nom du tableau cadre la carte sur son glacier.",
       noScript: "La carte demande JavaScript. Le tableau reste lisible sans elle.",
       loading: "Chargement de la carte…",
       failed: "La carte ne se charge pas. Vérifie ta connexion, puis réessaie. Le tableau reste lisible sans elle.",

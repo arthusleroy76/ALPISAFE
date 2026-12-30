@@ -1,4 +1,5 @@
 /** Ce que le parcours guidé ajoute à une sortie : types, lecture défensive et clés. Conception : docs/refonte/2026-12-23-parcours-guide-design.md. */
+import { STRUCTURE_ID } from "@/features/refuges/logique/favoris";
 import { groupField, type Group } from "@/features/preparation-sorties/logique/groupe/group";
 import { dangerNotesField, type DangerNotes } from "@/features/preparation-sorties/logique/dangers/notes";
 import { rescueField, type Rescue } from "@/features/preparation-sorties/logique/secours/contact";
@@ -45,7 +46,11 @@ export type TerrainNote = { id: string; kind: "terrain" | "perso"; text: string;
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
 export type Booking = (typeof BOOKINGS)[number];
 /** `planned` à `null` : pas répondu. « Non » est une réponse. `bookedHut` : le nom pour lequel la demande a été notée. */
-export type Night = { planned: boolean | null; hut: string; booking: Booking; bookedFor: string; bookedHut: string };
+export type Night = {
+  planned: boolean | null; hut: string; booking: Booking; bookedFor: string; bookedHut: string;
+  /** La fiche du catalogue, quand le refuge y a été choisi. */
+  hutId?: string;
+};
 
 export const SLOT_IDS = ["nuit", "matin", "apres-midi", "soir"] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
@@ -217,7 +222,8 @@ function readNight(value: unknown): Night {
   const data = record(value);
   const hut = text(data?.hut, HUT_MAX);
   const booking = oneOf(BOOKINGS, data?.booking) ?? "a-faire";
-  return { planned: typeof data?.planned === "boolean" ? data.planned : null, hut, booking, bookedFor: day(data?.bookedFor), bookedHut: text(data?.bookedHut ?? (booking === "a-faire" ? "" : hut), HUT_MAX) };
+  const hutId = typeof data?.hutId === "string" && STRUCTURE_ID.test(data.hutId) ? data.hutId : null;
+  return { planned: typeof data?.planned === "boolean" ? data.planned : null, hut, booking, bookedFor: day(data?.bookedFor), bookedHut: text(data?.bookedHut ?? (booking === "a-faire" ? "" : hut), HUT_MAX), ...(hutId && { hutId }) };
 }
 
 const readSteps = (value: unknown) => [...new Set(list(value).flatMap((item) => oneOf(STEP_IDS, item) ?? []))];
@@ -296,7 +302,7 @@ export function stepContent({ prep, details, timing, planB }: SavedOuting, step:
     case "conditions": return terrain.length ? terrain.map((n) => [n.id, n.kind, n.text, n.observedOn, n.area, n.source, ...(n.signs.length ? [n.signs] : [])]) : null;
     case "organisation":
       return access.trim() || night.planned !== null || night.hut.trim() || night.booking !== "a-faire" || details.participants.length || timing.start
-        ? [access, night.planned, night.hut, night.booking, night.bookedFor, details.participants, timing.start]
+        ? [access, night.planned, night.hut, night.booking, night.bookedFor, details.participants, timing.start, ...(night.hutId ? [night.hutId] : [])]
         : null;
     // Les décisions ne s'ajoutent que quand il y en a : l'empreinte d'une ancienne sortie ne change pas.
     case "repli": return triggers.trim() || planB.note.trim() || planB.limit || prep?.decisions
