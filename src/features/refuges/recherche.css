@@ -4,3 +4,17 @@
 .page-text .recherche li { margin: 0; }
 .recherche-resultats button { display: grid; width: 100%; min-height: 44px; padding: .4rem .8rem; border: 0; border-radius: .75rem; background: var(--as-surface-alt); color: var(--as-ink); text-align: left; font: 400 1rem var(--as-font-text); overflow-wrap: anywhere; }
 .recherche-resultats button span { font-size: .82rem; }
+
+/* Préparer, « Nuit en refuge ? » : les favoris en raccourci, la recherche, puis la fiche du refuge choisi. */
+.night-favorites { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.night-favorites > span { flex-basis: 100%; }
+.night-catalogue, .night-info { justify-self: stretch; min-width: 0; }
+.night-catalogue summary { display: flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 500; cursor: pointer; }
+.night-catalogue summary::after { content: "+"; }
+.night-catalogue[open] summary::after { content: "−"; }
+.night-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; justify-items: start; padding: .75rem; border-radius: 1rem; background: var(--as-surface-alt); overflow-wrap: anywhere; }
+.night-name { display: grid; }
+.night-facts { display: grid; gap: .5rem; margin: 0; }
+.night-facts dt { font-size: .82rem; color: var(--as-ink-muted); }
+.night-facts dd { display: grid; margin: 0; }
+.night-facts small { font-size: .78rem; color: var(--as-ink-muted); }

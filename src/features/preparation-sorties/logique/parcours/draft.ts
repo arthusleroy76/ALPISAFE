@@ -300,10 +300,15 @@ export function restoreNote(outing: SavedOuting, note: TerrainNote, at: number, 
   return list.length || !basis ? next : sweep(withBasis(next, { ...prepOf(next).basis, conditions: basis }));
 }
 
-/** Un autre refuge n'a pas la réservation du premier. */
-export function chooseHut(outing: SavedOuting, hut: string): SavedOuting {
+/** Un autre refuge n'a pas la réservation du premier. Deux fiches de même nom sont deux refuges. */
+export function chooseHut(outing: SavedOuting, hut: string, hutId?: string): SavedOuting {
   const { night } = prepOf(outing);
-  return night.hut === hut ? outing : withContent(outing, "organisation", { prep: { night: { ...night, hut, booking: "a-faire", bookedFor: "" } } });
+  const same = night.hut === hut && (!hutId || !night.hutId || hutId === night.hutId);
+  if (same && (!hutId || night.hutId === hutId)) return outing;
+  const rest: Partial<typeof night> = { ...night };
+  delete rest.hutId;
+  const next = { ...(rest as typeof night), hut, ...(hutId && { hutId }) };
+  return withContent(outing, "organisation", { prep: { night: same ? next : { ...next, booking: "a-faire", bookedFor: "" } } });
 }
 
 /** « Reprendre cette sortie » : seul l'état change, la date et la période restent. */
