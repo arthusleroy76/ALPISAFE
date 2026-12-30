@@ -1,4 +1,4 @@
-/** Textes de « Reste à voir », sur « Mes sorties ». */
+/** Textes de « Reste à voir », sur « Mes préparations ». */
 export const frReste = {
   title: "Reste à voir",
   none: "Aucune prévision ni bulletin gardés.",

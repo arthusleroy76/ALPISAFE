@@ -124,7 +124,7 @@ test("sans activité, le rappel demande l'activité ; une période donne sa sais
 test("la déclaration retire la coche « J'ai vérifié »", async ({ page }) => {
   await seed(page, { details: { participants: ["Sam Fictif"] } });
   const steps = page.getByRole("navigation", { name: "Étapes de la préparation" });
-  const check = page.getByRole("checkbox", { name: "Organisation : j’ai vérifié" });
+  const check = page.getByRole("checkbox", { name: "Organisation : je valide" });
   await steps.getByRole("link", { name: /^Relire/ }).click();
   await check.check();
   await steps.getByRole("link", { name: /^Organisation/ }).click();

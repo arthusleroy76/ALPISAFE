@@ -22,6 +22,8 @@ export function toSave(track: LoadedTrack, outing: OutingState, id: string, now 
     status: outing.status,
     done: outing.done,
     ...(outing.from && { from: outing.from }),
+    ...(outing.editedAt && { editedAt: outing.editedAt }),
+    ...(outing.recordedAt && { recordedAt: outing.recordedAt }),
     main: { fileName: track.fileName, text: track.text, demo: track.demo },
     variant: variant ? { fileName: variant.fileName, text: variant.text, demo: variant.demo, prep: variant.prep, rating: variant.rating } : null,
     timing: outing.timing,
@@ -75,7 +77,7 @@ export function whenSaved(savedAt: string, now = new Date()): string {
 }
 
 const trackTexts = (outing: SavedOuting) => [outing.main?.text ?? null, outing.variant?.text ?? null];
-const content = (outing: SavedOuting) => ({ ...outing, savedAt: "" });
+const content = (outing: SavedOuting) => ({ ...outing, savedAt: "", editedAt: undefined, recordedAt: undefined });
 
 /**
  * Ce que l'écran reprend de la version gardée, sans perdre ce qui a été saisi depuis `before`. Un tracé changé ailleurs

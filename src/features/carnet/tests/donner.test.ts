@@ -56,7 +56,7 @@ describe("donner une préparation", () => {
     expect(text).not.toContain('"done":true');
     expect(text).not.toContain('"origine"');
   });
-  it("garde la préparation et la trace, et arrive dans « Un jour » chez le destinataire", () => {
+  it("garde la préparation et la trace, et arrive sans date chez le destinataire", () => {
     const read = readCopy((writeGiven(full(), "neuf", now)).text);
     expect(read).toMatchObject({ status: "ok", given: true, unreadable: 0 });
     if (read.status !== "ok") return;

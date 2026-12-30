@@ -145,7 +145,7 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   await expect(banner(page)).toHaveCount(0);
   await page.goto("/fr/hors-ligne");
   await expect(banner(page)).toBeVisible();
-  // « Voir » mène à la sortie concernée, sur « Mes sorties ».
+  // « Voir » mène à la sortie concernée, sur « Mes préparations ».
   await banner(page).getByRole("link", { name: "Voir" }).click();
   await expect(page).toHaveURL(/\/fr\/sorties\?suivi=/);
   await expect(alerts(page)).toBeInViewport();
@@ -268,7 +268,7 @@ async function followAndWait(page: Page, id: string, title: string) {
 }
 const row = (page: Page, id: string) => page.locator(`#sortie-${id}`);
 
-test.describe("depuis « Mes sorties »", () => {
+test.describe("depuis « Mes préparations »", () => {
   test("le bouton est là sans ouvrir « Plus », et l'écran dit quel point est comparé", async ({ page, network }) => {
     await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
     await seed(page, [
@@ -365,7 +365,7 @@ test.describe("depuis « Mes sorties »", () => {
     await expect(row(page, "b").getByTestId("follow-point")).toContainText("La trace est illisible");
     await stopButton(page, "Trace abîmée").focus();
     await page.keyboard.press("Enter");
-    await expect(row(page, "b").getByRole("link", { name: "Trace abîmée" })).toBeFocused();
+    await expect(row(page, "b").getByRole("link", { name: "Trace abîmée", exact: true })).toBeFocused();
     expect(await kept(page)).toEqual({});
   });
 
@@ -390,7 +390,7 @@ test.describe("depuis « Mes sorties »", () => {
     await stopButton(page, "Hier").click();
     await expect(stopButton(page, "Hier")).toHaveCount(0);
     await expect(followButton(page, "Hier")).toHaveCount(0);
-    await expect(row(page, "a").getByRole("link", { name: "Hier" })).toBeFocused();
+    await expect(row(page, "a").getByRole("link", { name: "Hier", exact: true })).toBeFocused();
   });
 
   test("à 412 px, un titre long ne fait pas défiler en largeur", async ({ page }) => {

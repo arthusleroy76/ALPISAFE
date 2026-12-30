@@ -1,9 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { countdown } from "@/features/carnet/logique/classement";
 import { remainingLine } from "@/features/carnet/logique/reste";
+import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
+import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
+import { modifiedAt } from "@/features/preparation-sorties/logique/sortie/record";
+import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { frCarnet as t } from "@/shared/i18n/fr-carnet";
 import { CarnetAlert } from "./CarnetAlert";
 import { LazyCarnetFollow } from "./LazyCarnetFollow";
 import { DoneNote } from "./DoneNote";
@@ -12,20 +18,47 @@ import { OutingActions } from "./OutingActions";
 import { whenLine, whereLine } from "./outing-text";
 import type { CarnetActions } from "./useCarnet";
 
-/** Une sortie du carnet : son nom mène à la préparation, ou à la relecture une fois faite. */
-export function OutingRow({ outing, today, actions, past, upcoming }: { outing: SavedOuting; today: string; actions: CarnetActions; past?: boolean; upcoming?: boolean }) {
+/** Chargé à l'ouverture : les lecteurs de bulletins et de prévisions ne pèsent pas sur la liste. */
+const ToSeeList = dynamic(() => import("./ToSeeList").catch(() => ({ default: () => null })), { loading: () => null });
+const LINKS = ["meteo", "conditions", "relire"] as const;
+
+/** Ce qu'il reste à voir de la prochaine sortie, replié sous sa ligne. */
+function NextDetails({ outing }: { outing: SavedOuting }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="carnet-next" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{t.toSee}</summary>
+      {open && <ToSeeList outing={outing} />}
+      <p className="carnet-actions">
+        {LINKS.map((step) => <Link key={step} className="button button-quiet button-petit" href={prepHref(step, outing.id)} prefetch={false}>{t.links[step]}</Link>)}
+      </p>
+    </details>
+  );
+}
+
+type Props = { outing: SavedOuting; today: string; actions: CarnetActions; past?: boolean; upcoming?: boolean; next?: boolean };
+
+/** Une préparation : son nom et « Rouvrir » mènent à la dernière étape ouverte, ou à la relecture une fois faite. */
+export function OutingRow({ outing, today, actions, past, upcoming, next }: Props) {
   const done = outing.status === "faite";
-  const when = whenLine(outing);
-  const where = whereLine(outing);
-  const left = upcoming ? remainingLine(outing) : "";
+  const state = done ? "faite" : outing.status === "annulee" ? "annulee" : outing.recordedAt ? "enregistree" : "brouillon";
+  const href = prepHref(done ? "relire" : (outing.prep?.step ?? "lieu"), outing.id);
+  const facts = [whereLine(outing), whenLine(outing)].filter(Boolean).join(" · ");
+  const left = next ? countdown(outing, today) : null;
+  const toSee = upcoming ? remainingLine(outing) : "";
   return (
     <li id={`sortie-${outing.id}`} className="carnet-row">
-      <Link className="carnet-name" href={prepHref(done ? "relire" : (outing.prep?.step ?? "lieu"), outing.id)} prefetch={false}>{outing.title}</Link>
-      {when && <p className="carnet-meta">{when}</p>}
-      {where && <p className="carnet-meta">{where}</p>}
-      {left && <p className="carnet-meta">{left}</p>}
-      <OutingActions outing={outing} today={today} actions={actions} past={past} />
+      <h2 className="carnet-title"><Link className="carnet-name" href={href} prefetch={false}>{outing.title}</Link></h2>
+      <p className="carnet-meta"><strong className="carnet-state">{t.states[state]}</strong>{facts && ` · ${facts}`}</p>
+      <p className="carnet-meta">{t.modified(momentText(Date.parse(modifiedAt(outing))))}</p>
+      {next && <p className="carnet-soon">{t.next}{left && ` · ${left.kind === "dans" ? t.countdown.dans(left.days) : t.countdown[left.kind]}`}</p>}
+      {past && <p className="carnet-soon">{t.past}</p>}
+      {toSee && <p className="carnet-meta">{toSee}</p>}
       <CarnetAlert outing={outing} />
+      <OutingActions outing={outing} today={today} actions={actions} past={past}>
+        <Link className="button button-primary button-petit" data-tone="valide" href={href} prefetch={false} aria-label={t.answer(t.reopen, outing.title)}>{t.reopen}</Link>
+      </OutingActions>
+      {next && <NextDetails outing={outing} />}
       <LazyCarnetFollow outing={outing} past={past} />
       {done && <DoneNote title={outing.title} note={outing.done?.note ?? ""} save={(note) => actions.note(outing.id, note)} />}
       {done && <DoneReport outing={outing} save={(patch) => actions.report(outing.id, patch)} />}

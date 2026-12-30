@@ -8,8 +8,12 @@ function blankPrep({ place, access, night, triggers }: Prep): Prep {
 
 export function startAgain(outing: SavedOuting, id: string, now: Date): SavedOuting {
   const { details, checklist, prep } = outing;
+  // Un brouillon neuf : ni la date de modification ni l'enregistrement de l'autre.
+  const kept = { ...outing };
+  delete kept.editedAt;
+  delete kept.recordedAt;
   return {
-    ...outing,
+    ...kept,
     id,
     ...(outing.done && { from: outing.id }),
     savedAt: now.toISOString(),

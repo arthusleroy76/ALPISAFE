@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { mergeOutings, sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
 import { keepPrivate, withoutPrivate } from "@/features/preparation-sorties/logique/sortie/on-device";
+import { stampEdit } from "@/features/preparation-sorties/logique/sortie/record";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 
 /**
@@ -104,9 +105,10 @@ export async function writeOuting(mine: SavedOuting, base: SavedOuting | null): 
         if (base && request.result === undefined) return;
         try {
           const now = new Date().toISOString();
-          const stored = base && readSavedOuting(request.result);
+          const stored = readSavedOuting(request.result);
           // Sans base, cet écran n'a pas lu la version gardée (compte, fichier) : ce que l'appareil garde reste.
-          written = base && stored ? mergeOutings(base, mine, stored, now) : { ...keepPrivate(mine, readSavedOuting(request.result)), savedAt: now };
+          const next = base && stored ? mergeOutings(base, mine, stored, now) : { ...keepPrivate(mine, stored), savedAt: now };
+          written = stampEdit(stored, mine, next);
           store.put(written);
         } catch (error) {
           failure = error;

@@ -50,6 +50,7 @@ export function usePreparation(id: string | null) {
     setWriting((n) => n - 1);
     setFailed(result.failed);
     if (current.current) show(current.current.id);
+    return !result.failed;
   }, [show]);
 
   const reread = useCallback(async () => {
