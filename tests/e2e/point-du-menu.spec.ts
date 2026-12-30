@@ -14,6 +14,8 @@ const gap = (page: Page) => page.evaluate(() => {
 const settled = async (page: Page) => {
   await expect(dot(page)).toBeVisible();
   await expect.poll(async () => (await gap(page)).x).toBeLessThan(1);
+  // Bien placé, il s'écrase encore un instant à l'atterrissage : sa taille se lit après.
+  await expect.poll(() => dot(page).evaluate((el) => el.getAnimations().length)).toBe(0);
   const { rise, size } = await gap(page);
   expect(size).toBeGreaterThanOrEqual(6);
   expect(size).toBeLessThanOrEqual(8);

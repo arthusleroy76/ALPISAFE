@@ -9,12 +9,17 @@ export function BoutonsLiquides() {
     let debrancher: (() => void) | undefined;
     let parti = false;
     const attente = new AbortController();
-    document.addEventListener("pointerover", (premier) => {
-      if (premier.pointerType === "touch") return;
-      attente.abort();
+    let demande = false;
+    let dernier: PointerEvent;
+    // Le pointeur peut s'arrêter sur un bouton avant l'arrivée du script : on lui donne le dernier passage, pas le premier.
+    document.addEventListener("pointerover", (event) => {
+      dernier = event;
+      if (demande || event.pointerType === "touch") return;
+      demande = true;
       void import("./boutons-liquides").then((module) => {
-        if (!parti) debrancher = module.brancher(premier);
-      }).catch(() => {}); // Hors ligne : les boutons gardent leur survol simple.
+        attente.abort();
+        if (!parti) debrancher = module.brancher(dernier);
+      }).catch(() => attente.abort()); // Hors ligne : les boutons gardent leur survol simple.
     }, { signal: attente.signal, passive: true });
     return () => {
       parti = true;
