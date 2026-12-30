@@ -64,7 +64,8 @@ export function BulletinCrossing({ track, avalanche, euregio, italyAran, onPorti
     const { crossTrackWithBulletins } = await import("@/features/meteo-avalanches/avalanches/donnees/bulletin-crossing");
     const answer = await crossTrackWithBulletins(gpx, track.stats.distanceM, sources, providers.terrain);
     if (live.current !== gpx) return;
-    setDone(answer);
+    // Le SLF et l'Euregio sont demandés quelle que soit la trace : seules les sources appelées parce qu'elle y passe sont dites sans bulletin.
+    setDone({ ...answer, idle: answer.idle.filter((name) => south.read.includes(name)) });
     onPortions(answer.result.status === "ok" ? answer.result.portions.map((portion) => portion.points) : []);
     setStep("idle");
   };

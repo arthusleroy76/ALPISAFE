@@ -157,7 +157,8 @@ test("trace en Lombardie : AINEVA est croisé ; sans réponse, il est nommé à 
   network.down.delete("italie-aran");
   await crossing(page).getByRole("button", { name: "Réessayer" }).click();
   await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
-  await expect(crossing(page)).toContainText("Sans bulletin en cours sur ta trace : SLF (Suisse), Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie, AINEVA (ARPA Lombardia, CC BY 4.0).");
+  // Le SLF et l'Euregio sont demandés pour toute trace : les nommer ici n'apprendrait rien.
+  await expect(crossing(page)).toContainText("Sans bulletin en cours sur ta trace : AINEVA (ARPA Lombardia, CC BY 4.0).");
   await expect(crossing(page)).not.toContainText("Sans réponse");
   expect(network.requests.filter((r) => r.url.endsWith("/api/avalanche/it?region=IT-25"))).toHaveLength(2);
   expect(network.requests.some((r) => r.url.includes("/api/avalanche/aran"))).toBe(false);
