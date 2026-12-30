@@ -12,6 +12,7 @@ import { closuresNear, entersSwitzerland, parseClosures, periodState, type Closu
 import { routesDisclosure } from "@/features/itineraires/logique/disclosure";
 import { applyFilters, filterOptions, NO_FILTERS } from "@/features/itineraires/logique/filters";
 import { lengthOf } from "@/features/itineraires/logique/route-compare";
+import { GRADE_ORDER } from "@/features/itineraires/logique/scale-order";
 import { parseSwissRoute } from "@/features/itineraires/logique/swiss";
 import { routeWarning } from "@/features/itineraires/logique/warning";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
@@ -85,8 +86,8 @@ describe("B. cotations d'OpenStreetMap", () => {
   const list = ["freeride", "novice", "expert", "easy", "extreme", "advanced", "intermediate", "red"].map((value, i) => route(i + 1, value));
 
   it("range les pistes dans l'ordre du wiki, et compte les valeurs hors liste comme non cotées", () => {
-    expect(filterOptions(list).scales[0].values).toEqual(["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"]);
-    const out = applyFilters(list, { ...NO_FILTERS, scale, gradeFrom: "intermediate" });
+    expect(filterOptions(list, GRADE_ORDER).scales[0].values).toEqual(["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"]);
+    const out = applyFilters(list, { ...NO_FILTERS, scale, gradeFrom: "intermediate" }, GRADE_ORDER);
     expect(out.shown.map((r) => r.grades[0].value).sort()).toEqual(["advanced", "expert", "extreme", "freeride", "intermediate"]);
     expect(out.missing.grade).toBe(1);
   });

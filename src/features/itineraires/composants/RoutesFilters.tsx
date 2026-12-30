@@ -2,6 +2,7 @@
 
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { filterOptions, NO_FILTERS, type Criterion, type Filtered, type Range, type RouteFilters } from "@/features/itineraires/logique/filters";
+import { GRADE_ORDER } from "@/features/itineraires/logique/scale-order";
 import { fr } from "@/shared/i18n/fr";
 import { frTraces } from "@/shared/i18n/fr-traces";
 
@@ -39,7 +40,7 @@ export function Bounds({ minLabel, maxLabel, value, seen, onChange, step = 50 }:
 export function RoutesFilters({ routes, filters, result, open, onToggle, onChange }: {
   routes: RouteSummary[]; filters: RouteFilters; result: Filtered<RouteSummary>; open: boolean; onToggle: () => void; onChange: (next: RouteFilters) => void;
 }) {
-  const options = filterOptions(routes);
+  const options = filterOptions(routes, GRADE_ORDER);
   const set = (change: Partial<RouteFilters>) => onChange({ ...filters, ...change });
   const values = options.scales.find((item) => item.scale === filters.scale)?.values ?? [];
   const lacks = (criterion: Criterion) => (criterion === "grade" ? f.lacks.grade(filters.scale) : f.lacks[criterion as Exclude<Criterion, "grade" | "length">]);

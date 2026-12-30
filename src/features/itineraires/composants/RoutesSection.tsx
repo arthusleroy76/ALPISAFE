@@ -10,6 +10,7 @@ import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSumm
 import { activityIconOf } from "@/features/itineraires/logique/activity-icon";
 import { applyFilters } from "@/features/itineraires/logique/filters";
 import { lengthOf, MAX_COMPARED, MIN_COMPARED, routeKey } from "@/features/itineraires/logique/route-compare";
+import { GRADE_ORDER } from "@/features/itineraires/logique/scale-order";
 import { outingsUrlOf, pageUrlOf, SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
 import { osmSearches } from "@/features/itineraires/logique/osm";
 import { skitourOn } from "@/features/itineraires/logique/skitour";
@@ -286,7 +287,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
   const searched = search.step === "found" ? [...search.answer.asked.map((source) => frTraces.searched[source]), ...(search.answer.officialAsked ?? []).filter((name) => !silent.includes(name))].join(", ") : "";
   const refreshing = search.step === "found" && !!search.refreshing;
   const all = search.step === "found" ? search.answer.routes : [];
-  const filtered = applyFilters(all, routes.filters);
+  const filtered = applyFilters(all, routes.filters, GRADE_ORDER);
   /** Itinéraire dont on vient de fermer la fiche : le clavier y revient. */
   const returnTo = useRef<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
