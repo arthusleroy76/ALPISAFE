@@ -29,7 +29,6 @@ import { LieuActivity, routeNotice } from "./LieuActivity";
 import { LieuDate } from "./LieuDate";
 import { LieuMap, written, type Spot } from "./LieuMap";
 import { useChoosePlace, useParcours, useStepVisit } from "./PrepContext";
-import { RouteRatings } from "./RouteRatings";
 import { TrackStatus } from "./TrackStatus";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { useTrackRead } from "./useTrack";
@@ -40,7 +39,7 @@ import { deferred } from "@/ui/composants/deferred";
 
 const t = fr.prepare.place;
 const RESUME_SHOWN = 3;
-/** Chiffres et profil de la trace : leur code n'arrive qu'avec elle. */
+/** Chiffres, profil et cotations de la trace : leur code n'arrive qu'avec elle. */
 const trackBlock = deferred(() => import("./TrackBlock"), null);
 /** Le filtre et la liste de la zone : leur code n'arrive qu'avec une recherche. */
 const zoneList = deferred(() => import("./ZoneList"), null);
@@ -326,7 +325,7 @@ function Body({ head }: { head: ReactNode }) {
               {ROUTES_ENABLED && !outing.main && <button type="button" className="button button-quiet button-petit" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
             </div>
             <LieuActivity key={`activite-${outing.id}`} outing={outing} notice={notice} onNotice={setNotice} />
-            <RouteRatings outing={outing} />
+            {blocks.module && <blocks.module.RouteRatings outing={outing} />}
           </>
         )}
         {ROUTES_ENABLED && <p className="hint">{t.sentLead(SENT_TO)} <More label={t.sentLabel}>{t.sent(SENT_TO)}</More></p>}
