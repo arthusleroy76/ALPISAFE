@@ -61,7 +61,12 @@ export const fr = {
       zone: "Rechercher dans cette zone",
       zoneTitle: "Itinéraires de la zone",
       zoneAsking: "Recherche en cours…",
-      /** Avant le geste : à qui part le rectangle. */
+      /** Avant le geste : tous ceux qui reçoivent la recherche. Le détail est dans la bulle. */
+      sentLead: ({ c2c, osm, ch, paca, hg }: { c2c: boolean; osm: boolean; ch: boolean; paca?: boolean; hg?: boolean }) => {
+        const some = [ch && "geo.admin.ch", paca && "DataSud", hg && "le Département de la Haute-Garonne"].filter(Boolean).join(", ");
+        return `Qui reçoit ta recherche : ${[c2c && "camptocamp", osm && "OpenStreetMap", "IGN ou Photon"].filter(Boolean).join(", ")}${some && ` et, selon la zone, ${some}`}.`;
+      },
+      sentLabel: "Ce qui part",
       sent: ({ c2c, osm, ch, paca, hg }: { c2c: boolean; osm: boolean; ch: boolean; paca?: boolean; hg?: boolean }) =>
         `Autour d’un point : un rectangle part à ${[c2c && "camptocamp", osm && "OpenStreetMap"].filter(Boolean).join(" et ")}, par notre serveur${paca || hg ? `, et, quand il touche leur zone, à ${[paca && "DataSud (Chemins des Parcs)", hg && "au Département de la Haute-Garonne"].filter(Boolean).join(" et ")}` : ""}${ch ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}. Par nom : le texte tapé part à l’IGN ou à Photon${c2c ? " et à camptocamp" : ""}.`,
       swissCut: (total: number, received: number) => `La Suisse à pied : ${total} itinéraires dans la zone, ${received} reçus.`,

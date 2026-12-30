@@ -138,7 +138,10 @@ test("zone chargée : copies masquées et coupes dites, dans l'Explorer et dans 
   await expect(section(page).getByText("1 tracé OpenStreetMap recopié de camptocamp est masqué.")).toBeVisible();
 
   await page.goto("/fr/preparer");
+  await expect(page.getByText(/^Qui reçoit ta recherche : .*geo\.admin\.ch/)).toBeVisible();
+  await page.getByRole("button", { name: "Ce qui part : plus d’infos" }).click();
   await expect(page.getByText("Autour d’un point : un rectangle part à")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Alpes valaisannes" }).click();
   await page.getByRole("button", { name: /^Itinéraires autour de/ }).click();
   await expect(page.getByText("60 itinéraires dans la zone, 50 reçus.")).toBeVisible();

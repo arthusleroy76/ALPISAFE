@@ -35,6 +35,7 @@ import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { useTrackRead } from "./useTrack";
 import { buildProfile, nearestSample, type ProfileSample } from "@/shared/trace/profile";
 import { Fusion } from "@/ui/composants/Fusion";
+import { More } from "@/ui/composants/More";
 import { deferred } from "@/ui/composants/deferred";
 
 const t = fr.prepare.place;
@@ -45,6 +46,7 @@ const trackBlock = deferred(() => import("./TrackBlock"), null);
 const zoneList = deferred(() => import("./ZoneList"), null);
 const NO_SAMPLES: ProfileSample[] = [];
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
+const SENT_TO = { c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled };
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
 const sourceNames = ({ asked, missing, busy, officialAsked = [] }: RoutesList) =>
   (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source): string => fr.routes.sources[source]).concat(officialAsked).join(", ").replace(/, ([^,]*)$/, " et $1");
@@ -327,7 +329,7 @@ function Body({ head }: { head: ReactNode }) {
             <RouteRatings outing={outing} />
           </>
         )}
-        {ROUTES_ENABLED && <p className="hint">{t.sent({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled })}</p>}
+        {ROUTES_ENABLED && <p className="hint">{t.sentLead(SENT_TO)} <More label={t.sentLabel}>{t.sent(SENT_TO)}</More></p>}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch
