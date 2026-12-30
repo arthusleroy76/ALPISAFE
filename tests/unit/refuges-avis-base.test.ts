@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDatabase, type Caller } from "./refuges-gardiens-pglite";
 
@@ -187,6 +188,27 @@ describe("avis partagés (migration non appliquée)", () => {
     await call(bo, "refuge_avis_signaler", id);
     await publish(ana, { comment: "Autre texte" });
     expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{ id, retour: "Autre texte", signalements: 1 }]);
+  });
+
+  it("fige le texte signalé : l'administration le reçoit même après réécriture, à côté du texte courant", async () => {
+    await publish(ana, { rating: 1, access: "Accès signalé.", comment: "Texte signalé." });
+    const [{ id }] = (await listed()).avis;
+    await call(bo, "refuge_avis_signaler", id);
+    await publish(ana, { rating: 5, comment: "Autre texte" });
+    expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{
+      id, note: 5, retour: "Autre texte", signalements: 1,
+      textes_signales: [{ note: 1, acces: "Accès signalé.", retour: "Texte signalé." }],
+    }]);
+  });
+
+  it("la migration se rejoue, y compris sur des signalements sans copie du texte", async () => {
+    await publish(ana);
+    const [{ id }] = (await listed()).avis;
+    await call(bo, "refuge_avis_signaler", id);
+    await base.db.exec("alter table public.refuge_avis_signalements drop column note, drop column acces, drop column retour");
+    await base.db.exec(readFileSync(MIGRATIONS[1], "utf8"));
+    await base.db.exec(readFileSync(MIGRATIONS[1], "utf8"));
+    expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{ id, signalements: 1 }]);
   });
 
   it("un signalement écarté laisse l'avis ; l'auteur peut supprimer le sien", async () => {

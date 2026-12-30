@@ -40,6 +40,11 @@ create table if not exists public.refuge_avis_signalements (
   primary key (avis_id, user_id)
 );
 
+-- Ce que l'avis disait au moment du signalement : l'auteur peut republier, l'administration juge sur la copie.
+alter table public.refuge_avis_signalements add column if not exists note integer;
+alter table public.refuge_avis_signalements add column if not exists acces text;
+alter table public.refuge_avis_signalements add column if not exists retour text;
+
 create table if not exists public.refuge_avis_envois (
   user_id uuid not null references auth.users (id) on delete cascade,
   le timestamptz not null default clock_timestamp()
@@ -222,8 +227,8 @@ begin
         where s.user_id = v_user and s.le > clock_timestamp() - interval '1 hour') >= 20 then
     raise exception using errcode = 'P0001', message = 'refuge_frequence';
   end if;
-  insert into public.refuge_avis_signalements (avis_id, user_id)
-  select a.id, v_user from public.refuge_avis as a where a.id = p_avis and a.retire_le is null and a.supprime_le is null
+  insert into public.refuge_avis_signalements (avis_id, user_id, note, acces, retour)
+  select a.id, v_user, a.note, a.acces, a.retour from public.refuge_avis as a where a.id = p_avis and a.retire_le is null and a.supprime_le is null
   on conflict do nothing;
 end;
 $$;
@@ -239,9 +244,11 @@ begin
   return (
     select coalesce(jsonb_agg(jsonb_build_object(
         'id', c.id, 'structure', c.structure, 'note', c.note, 'visite', c.visite, 'etat_constate', c.etat_constate,
-        'acces', c.acces, 'retour', c.retour, 'supprime', c.supprime_le is not null, 'signalements', c.signalements) order by c.signalements desc, c.visite desc, c.id), '[]'::jsonb)
+        'acces', c.acces, 'retour', c.retour, 'supprime', c.supprime_le is not null, 'signalements', c.signalements, 'textes_signales', c.textes_signales) order by c.signalements desc, c.visite desc, c.id), '[]'::jsonb)
     from (
-      select a.id, a.structure, a.note, a.visite, a.etat_constate, a.acces, a.retour, a.supprime_le, count(*) as signalements
+      select a.id, a.structure, a.note, a.visite, a.etat_constate, a.acces, a.retour, a.supprime_le, count(*) as signalements,
+        coalesce(jsonb_agg(distinct jsonb_build_object('note', s.note, 'acces', s.acces, 'retour', s.retour))
+          filter (where s.note is not null), '[]'::jsonb) as textes_signales
       from public.refuge_avis as a join public.refuge_avis_signalements as s on s.avis_id = a.id
       where a.retire_le is null
       group by a.id
