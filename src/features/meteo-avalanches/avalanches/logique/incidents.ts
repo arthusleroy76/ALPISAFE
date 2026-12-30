@@ -81,14 +81,23 @@ function triggerOf(value: unknown): Incident["trigger"] {
 
 export const fitsOnMap = ({ locationAccuracyM }: Pick<Incident, "locationAccuracyM">) => locationAccuracyM === null || locationAccuracyM <= MAX_POSITION_M;
 
-/** `null` : la réponse n'a pas la forme attendue. Un événement sans date ou sans position est écarté. */
-export function parseIncidents(raw: unknown, region: IncidentRegion, since: number): Incident[] | null {
+export type IncidentBatch = { incidents: Incident[]; dropped: number };
+
+/**
+ * `null` : la réponse n'a pas la forme attendue. `dropped` : signalements écartés faute d'identifiant, de date ou
+ * de position lisible ; un signalement hors de la période lue n'est pas compté dedans, ce n'est pas un signalement écarté.
+ */
+export function parseIncidents(raw: unknown, region: IncidentRegion, since: number): IncidentBatch | null {
   if (!Array.isArray(raw)) return null;
   let readable = 0;
+  let dropped = 0;
   const incidents = list(raw).flatMap((event) => {
     const data = object(event.publicData);
     const [id, at, lat, lng] = [text(event.id), time(data.dateTime), number(data.latitude), number(data.longitude)];
-    if (!id || at === null || lat === null || lng === null) return [];
+    if (!id || at === null || lat === null || lng === null) {
+      dropped += 1;
+      return [];
+    }
     readable += 1;
     if (at < since) return [];
     const aspect = text(data.startZoneAspect);
@@ -104,7 +113,7 @@ export function parseIncidents(raw: unknown, region: IncidentRegion, since: numb
     }];
   }).sort((a, b) => b.at - a.at);
   // Des événements dont aucun ne se lit : le format a changé, ce n'est pas une liste vide.
-  return raw.length > 0 && readable === 0 ? null : incidents;
+  return raw.length > 0 && readable === 0 ? null : { incidents, dropped };
 }
 
 const distance = (from: Point, to: Point) => haversineM({ lat: from.lat, lon: from.lng }, { lat: to.lat, lon: to.lng });

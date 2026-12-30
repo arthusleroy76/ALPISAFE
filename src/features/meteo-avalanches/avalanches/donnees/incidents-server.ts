@@ -6,7 +6,7 @@ import { incidentsSince, parseIncidents, seasonYear, type Incident, type Inciden
 import { providers } from "@/shared/providers";
 import { siteConfig } from "@/shared/seo/site";
 
-export type IncidentAnswer = { status: "ok"; incidents: Incident[]; receivedAt: number } | { status: "failed" };
+export type IncidentAnswer = { status: "ok"; incidents: Incident[]; dropped: number; receivedAt: number } | { status: "failed" };
 
 const KEEP_MS = 30 * 60_000;
 const RETRY_MS = 60_000;
@@ -21,8 +21,8 @@ export function createIncidentSource({ url, fetcher = fetch, now = Date.now }: O
       const response = await fetcher(`${url}?region=${region}&seasonYear=${seasonYear(at)}`, {
         cache: "no-store", signal: AbortSignal.timeout(15_000), headers: { "user-agent": `AlpiSafe (+${siteConfig.url})` },
       });
-      const incidents = response.ok ? parseIncidents(await response.json(), region, incidentsSince(at)) : null;
-      if (incidents) return { status: "ok", incidents, receivedAt: now() };
+      const batch = response.ok ? parseIncidents(await response.json(), region, incidentsSince(at)) : null;
+      if (batch) return { status: "ok", incidents: batch.incidents, dropped: batch.dropped, receivedAt: now() };
       console.warn(`Avalanches signalées (${region}) illisibles`, response.status);
     } catch (error) {
       console.warn(`Avalanches signalées (${region}) injoignables`, error);

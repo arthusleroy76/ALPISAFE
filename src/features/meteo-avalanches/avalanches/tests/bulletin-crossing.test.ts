@@ -109,7 +109,7 @@ describe("croisement trace et bulletin", () => {
   });
   it("limite de la forêt : rien n'est mis en évidence et c'est dit", () => {
     const b = bulletin([problem({ aspects: ["O"], elevationRange: { lower: null, upper: null, treeline: true } })]);
-    expect(crossTrack([line], slopeToward("west"), sources(b), NOW)).toMatchObject({ status: "ok", portions: [], treelineOnly: true });
+    expect(crossTrack([line], slopeToward("west"), sources(b), NOW)).toMatchObject({ status: "ok", portions: [], treelineHit: true });
   });
   it("bulletin sans orientation : le dit", () => {
     const b = bulletin([problem({ aspects: [] })]);

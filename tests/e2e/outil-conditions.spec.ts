@@ -255,6 +255,46 @@ test("repère de gel : tableau du modèle étiqueté, altitude retenue, limites,
   expect(url.searchParams.get("elevation")).toBe("2200");
 });
 
+test("repère de gel : une tranche sans donnée ne compte ni comme froide ni dans le total", async ({ page }) => {
+  // Heure gelée, pile sur une heure ronde : les tranches de 24 h du calcul tombent sur des heures entières connues.
+  const fixedAt = Date.UTC(2027, 0, 15, 12, 0, 0);
+  await page.clock.setFixedTime(new Date(fixedAt));
+  await page.route("https://api.open-meteo.com/**", (route) => {
+    const url = new URL(route.request().url());
+    if (!url.searchParams.has("past_days")) return route.fallback();
+    const end = fixedAt / 1000 + 24 * 3600;
+    const times = Array.from({ length: 192 }, (_, i) => end - (192 - i) * 3600);
+    // La tranche de 24 h la plus ancienne (indices 1 à 24, juste après le point exclu par la borne du calcul) manque complètement.
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { elevation: 2150, hourly_units: { time: "unixtime", temperature_2m: "°C" }, hourly: { time: times, temperature_2m: times.map((_, i) => (i >= 1 && i <= 24 ? null : i % 24 < 12 ? -6 : 1)) } },
+    });
+  });
+  await chooseStart(page);
+  await page.getByRole("button", { name: "Calculer le repère de gel" }).click();
+  const result = page.getByTestId("frost-result");
+  await expect(result.locator("tbody tr", { hasText: "–" })).toHaveCount(1);
+  await expect(result).toContainText("Tranches de 24 h où le maximum du modèle reste sous 0 °C : 0 sur 6.");
+});
+
+test("repère de gel : aucune tranche connue, le total ne s'écrit pas « 0 sur 0 »", async ({ page }) => {
+  await page.route("https://api.open-meteo.com/**", (route) => {
+    const url = new URL(route.request().url());
+    if (!url.searchParams.has("past_days")) return route.fallback();
+    const end = Math.floor(Date.now() / 3_600_000) * 3600 + 24 * 3600;
+    const times = Array.from({ length: 192 }, (_, i) => end - (192 - i) * 3600);
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { elevation: 2150, hourly_units: { time: "unixtime", temperature_2m: "°C" }, hourly: { time: times, temperature_2m: times.map(() => null) } },
+    });
+  });
+  await chooseStart(page);
+  await page.getByRole("button", { name: "Calculer le repère de gel" }).click();
+  const result = page.getByTestId("frost-result");
+  await expect(result).toContainText("Aucune tranche de 24 h n’a de maximum connu sur ces sept jours.");
+  await expect(result).not.toContainText("sur 0.");
+});
+
 test("repère de gel : service occupé ou en panne, aucun repère inventé", async ({ page, network }) => {
   await chooseStart(page);
   // La météo est une page du site : plus un onglet des outils de la carte.
@@ -355,12 +395,23 @@ test("en Autriche, une panne se dit avec la bonne préposition, et l'arrivée de
   await expect(page.getByTestId("hydro-section").getByRole("status")).toHaveText("Réponses affichées ci-dessous. Sans réponse : Autriche.");
 });
 
+test("en Suisse : la hauteur n'est jamais montrée, son absence ne redit pas la note du débit manquant", async ({ page }) => {
+  await relays(page, { ch: { json: abroad({}) } });
+  await chooseAbroad(page, 46.02, 7.75);
+  await search(page);
+  const swiss = page.getByTestId("hydro-list-ch");
+  await expect(swiss).toContainText("débit seul");
+  await expect(swiss).toContainText("3,58 m³/s");
+  await expect(swiss).not.toContainText("ne veut pas dire une eau basse");
+});
+
 test("en Suisse : débit seul, et pourquoi ; unité non établie : aucune valeur", async ({ page }) => {
   await relays(page, { ch: { json: abroad({ label: "Station sans unité", flow: null, unverified: { measuredAt: hours(0.5) } }) } });
   await chooseAbroad(page, 46.02, 7.75);
   await search(page);
   const swiss = page.getByTestId("hydro-list-ch");
   await expect(swiss).toContainText("débit seul");
+  await expect(swiss).toContainText("ne veut pas dire une eau basse");
   await expect(swiss).toContainText("Débit : valeur non affichée, AlpiSafe n’a pas pu établir comment la lire pour cette station.");
   await expect(swiss).not.toContainText(/m³\/s|\d l\/s/);
   const sheet = swiss.getByRole("link", { name: /Station sans unité/ });

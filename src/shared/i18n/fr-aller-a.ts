@@ -32,6 +32,7 @@ export const frAllerA = {
     "/fr/compte": { title: "Compte", words: ["connexion", "mot de passe", "inscription"] },
     "/fr/sources": { title: "Sources", words: ["données", "licence", "crédits"] },
     "/fr/securite": { title: "Sécurité et limites", words: ["confidentialité", "secours", "112", "vie privée"] },
+    "/fr/comment-c-est-fait": { title: "Comment c’est fait", words: ["calcul", "fiabilité", "correction", "signaler une erreur", "contact", "IA"] },
     "/fr/mentions-legales": { title: "Mentions légales", words: ["éditeur", "hébergeur"] },
     "/fr/outils/gpx": { words: ["trace", "fichier", "dénivelé", "profil", "distance"] },
     "/fr/outils/meteo-montagne": { words: ["prévision", "neige"] },

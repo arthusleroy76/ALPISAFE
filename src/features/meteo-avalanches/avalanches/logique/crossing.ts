@@ -31,11 +31,11 @@ export function terrainAt(sampleAt: (at: LatLon) => number | null, { lat, lon }:
 }
 
 export type Portion = { points: Array<[number, number]>; fromM: number; toM: number; problems: string[] };
-export type UsedBulletin = { id: string; source: string; publishedAt: number | null; regions: string[] };
+export type UsedBulletin = { id: string; source: string; publishedAt: number | null; writtenAt: number | null; regions: string[] };
 export type Crossing =
   | { status: "no-bulletin" | "unreadable" }
   | { status: "no-aspect"; used: UsedBulletin[] }
-  | { status: "ok"; portions: Portion[]; used: UsedBulletin[]; altitudeMissing: boolean; treelineHit: boolean; treelineOnly: boolean };
+  | { status: "ok"; portions: Portion[]; used: UsedBulletin[]; altitudeMissing: boolean; treelineHit: boolean };
 
 /** `declared` : source sans contour (bulletin français par massif) ; le massif a été choisi par la personne, il vaut pour les points qu'aucune autre source ne couvre. */
 export type BulletinSource = { name: string; bulletins: Bulletin[]; declared?: boolean };
@@ -52,7 +52,7 @@ export function crossTrack(segments: LatLon[][], sampleAt: (at: LatLon) => numbe
     for (const { name, bulletins, declared } of sources) {
       const bulletin = declared ? (bulletins[0] ?? null) : bulletinAt(bulletins, { lat: point.lat, lng: point.lon });
       if (!bulletin || bulletinState(bulletin, now) !== "valable") continue;
-      const info = used.get(`${name}/${bulletin.id}`) ?? { id: bulletin.id, source: name, publishedAt: bulletin.publishedAt, regions: bulletin.regions };
+      const info = used.get(`${name}/${bulletin.id}`) ?? { id: bulletin.id, source: name, publishedAt: bulletin.publishedAt, writtenAt: bulletin.writtenAt ?? null, regions: bulletin.regions };
       used.set(`${name}/${bulletin.id}`, info);
       return bulletin.problems.filter((problem) => problem.aspects.length > 0).map((problem) => ({ problem, bulletin: info }));
     }
@@ -103,5 +103,5 @@ export function crossTrack(segments: LatLon[][], sampleAt: (at: LatLon) => numbe
   if (used.size === 0) return { status: "no-bulletin" };
   if (!anyAspect) return { status: "no-aspect", used: [...used.values()] };
   if (readable === 0) return { status: "unreadable" };
-  return { status: "ok", portions, used: [...used.values()], altitudeMissing, treelineHit, treelineOnly: treelineHit && portions.length === 0 };
+  return { status: "ok", portions, used: [...used.values()], altitudeMissing, treelineHit };
 }

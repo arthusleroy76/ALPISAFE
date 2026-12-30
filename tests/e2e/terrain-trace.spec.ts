@@ -94,7 +94,7 @@ test("portions raides, glacier et bulletin lus au clic, gardés avec la sortie e
   await steps(page).getByRole("link", { name: /^Relire/ }).click();
   const filled = page.getByRole("region", { name: "Renseigné" });
   await expect(filled).toContainText("1 portion à 30° ou plus");
-  await expect(filled).toContainText("Contour de glacier ou de névé traversé : Glacier fictif.");
+  await expect(filled).toContainText("Contour de glacier ou de névé traversé : Glacier fictif (IGN, BD TOPO®, fiche modifiée en 2024, année du relevé non publiée).");
 });
 
 test("IGN en panne : dit que les contours ne sont pas lus, les pentes restent", async ({ page }) => {

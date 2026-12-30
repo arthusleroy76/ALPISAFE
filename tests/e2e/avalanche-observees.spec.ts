@@ -103,6 +103,25 @@ test("région sans rien de publié (Trentin) : la phrase le dit sans conclure", 
   await expect(block(page)).toContainText(`Rien de publié par le service (Trentin) dans cette source depuis le 1er octobre. ${NOT_SAID}`);
 });
 
+test("des signalements écartés faute de position ou de date lisible : dit, jamais « aucune » toute seule", async ({ page }) => {
+  // Le point touche aussi le Haut-Adige voisin : seule la région du Trentin écarte des signalements.
+  await page.route("**/api/avalanche/observations*", (route) => {
+    const dropped = new URL(route.request().url()).searchParams.get("region") === "IT-32-TN" ? 2 : 0;
+    return route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [], dropped } });
+  });
+  await placeAt(page, "Pic Fictif du Trentin", 46.07, 11.12);
+  await block(page).locator("summary").first().click();
+  await expect(block(page)).toContainText("2 signalements sans position ou sans date lisible ne sont pas montrés.");
+  await expect(block(page)).not.toContainText(/Rien de publié|Aucune/);
+});
+
+test("ancien cache sans le champ des écartés : se lit sans erreur, comme avant", async ({ page }) => {
+  await page.route("**/api/avalanche/observations*", (route) => route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [] } }));
+  await placeAt(page, "Pic Fictif du Trentin", 46.07, 11.12);
+  await block(page).locator("summary").first().click();
+  await expect(block(page)).toContainText(`Rien de publié par le service (Trentin) dans cette source depuis le 1er octobre. ${NOT_SAID}`);
+});
+
 test("hors des quatre régions (Mont-Blanc) : aucun bloc", async ({ page }) => {
   await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
   await expect(page.getByTestId("past-avalanches")).toBeVisible();
@@ -224,6 +243,17 @@ test("carte : relais en panne, rien n’est dit « vide », et un déplacement r
   network.down.delete("incidents");
   await page.getByRole("button", { name: "Zoomer", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Liste lue le" })).toContainText(`Rien de publié dans cette source pour les régions à l’écran depuis le 1er octobre. ${NOT_SAID}`);
+});
+
+test("carte : signalements écartés faute de position ou de date lisible, jamais « vide » toute seule", async ({ page }) => {
+  await page.route("**/api/avalanche/observations?region=IT-32-BZ", (route) => route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [], dropped: 3 } }));
+  await openMap(page);
+  await atOrtles(page);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  const status = page.getByRole("status").filter({ hasText: /Liste lue le/ });
+  await expect(status).toContainText("3 signalements sans position ou sans date lisible ne sont pas montrés.");
+  await expect(status).not.toContainText("Rien de publié");
 });
 
 test("carte : deux repères serrés, toucher le disque de l’un ouvre bien le sien", async ({ page }) => {

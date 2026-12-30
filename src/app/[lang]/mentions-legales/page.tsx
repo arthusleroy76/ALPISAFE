@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CONTACT } from "@/shared/contact";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
@@ -9,9 +10,6 @@ export const metadata: Metadata = pageMetadata({
   title: "Mentions légales",
   description: "Qui publie AlpiSafe, comment le contacter et qui héberge le site.",
 });
-
-/** Adresse provisoire, donnée par la personne le 14/12/2026 en attendant une adresse dédiée. */
-const CONTACT = "arthusleroy76@gmail.com";
 
 export default function LegalPage() {
   return (

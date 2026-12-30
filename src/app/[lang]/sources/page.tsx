@@ -11,6 +11,7 @@ import { SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
 import { skitourOn } from "@/features/itineraires/logique/skitour";
 import { frSkitour } from "@/shared/i18n/fr-skitour";
 import { fr } from "@/shared/i18n/fr";
+import { frCommentCEstFait } from "@/shared/i18n/fr-comment-c-est-fait";
 import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
 import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
 import { navarreEnabled } from "@/features/routes-et-cols/donnees/navarre-server";
@@ -282,6 +283,7 @@ export default function SourcesPage() {
         <h2 id="branche">Pas encore branché</h2>
         <p>Pentes publiées par un institut hors de France, mesures de stations, cartes météo animées, radar, {COVERED_AVALANCHE.length ? `bulletins d’avalanche hors ${COVERED_AVALANCHE.join(", ")}` : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}{providers.refuges.enabled && providers.routes.osm.enabled ? "périodes d’ouverture vérifiées des refuges (seule la période déclarée dans OpenStreetMap est lue), tarifs des refuges" : "périodes d’ouverture et tarifs des refuges"}, {providers.routes.ch.enabled ? "fermetures autres que celles transmises à Suisse Rando pour les chemins de randonnée suisses" : "fermetures"} et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
         </section>
+        <p><Link href="/fr/comment-c-est-fait" prefetch={false}>{frCommentCEstFait.elsewhere}</Link></p>
       </TextPage>
       <SiteFooter />
     </>

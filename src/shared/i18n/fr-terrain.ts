@@ -31,13 +31,15 @@ export const frTerrain = {
   slopesFailed: "Pentes non lues : le relief n’a pas répondu.",
   slopesTooWide: "Pentes non lues : la trace couvre une zone trop étendue pour être lue d’un coup.",
   slopesSource: (stepM: number, pixelM: number) => `Modèle de terrain Mapterhorn, sans date publiée : un point tous les ${stepM} m, pixel d’environ ${pixelM} m. La pente est lue sur environ 30 m : un ressaut plus court est lissé, et un passage court et raide peut manquer.`,
+  slopesSourceShort: "Relief Mapterhorn, sans date publiée : un passage court et raide peut manquer.",
   credit: "Sources du relief (nouvel onglet)",
 
   glaciers: "Glaciers traversés",
   sourceName: { ign: "IGN, BD TOPO®", suisse: "GLAMOS, inventaire suisse", "haut-adige": "province de Bolzano, inventaire du Haut-Adige" },
   outline: (source: "ign" | "suisse" | "haut-adige", year: number | null) => {
     if (source === "ign") return `IGN, BD TOPO®, ${year ? `fiche modifiée en ${year}, ` : ""}année du relevé non publiée`;
-    return `${source === "suisse" ? `GLAMOS, relevé en ${year}` : "province de Bolzano, relevé en 2016 et 2017"}, contour simplifié à 25 m`;
+    if (source === "haut-adige") return "province de Bolzano, relevé en 2016 et 2017, contour simplifié à 25 m";
+    return `GLAMOS, ${year ? `relevé en ${year}` : "année du relevé inconnue"}, contour simplifié à 25 m`;
   },
   contour: (source: "ign" | "suisse" | "haut-adige") => (source === "ign" ? "un contour de glacier ou de névé" : "un contour de glacier"),
   crossed: (contour: string, name: string, outline: string, where: string, total: string) => `Ta trace traverse ${contour}${name ? `, ${name}` : ""} (${outline}) : ${where}, ${total} au total.`,

@@ -11,7 +11,7 @@ import file from "./fixtures/incidents-fictif.json";
 
 const NOW = Date.parse("2026-12-27T10:00:00Z");
 const SINCE = Date.parse("2026-10-01T00:00:00Z");
-const read = () => parseIncidents(file.events, "AT-07", incidentsSince(NOW))!;
+const read = () => parseIncidents(file.events, "AT-07", incidentsSince(NOW))!.incidents;
 const point = { lat: 47.1, lng: 11.1 };
 const plain = (text: string) => text.replace(/\s/g, " ");
 
@@ -39,8 +39,22 @@ describe("lecture des avalanches signalées", () => {
     expect(parseIncidents({ message: "Bad Request" }, "AT-07", 0)).toBeNull();
     // Champs renommés : plus aucun événement lisible, c'est un échec et non « rien de publié ».
     expect(parseIncidents([{ id: "x", publicData: { date: "2026-12-01", lat: 47 } }], "AT-07", SINCE)).toBeNull();
-    expect(parseIncidents([], "AT-07", SINCE)).toEqual([]);
-    expect(parseIncidents([{ id: "x", publicData: { dateTime: "2026-09-01T00:00:00Z", latitude: 47, longitude: 11 } }], "AT-07", SINCE)).toEqual([]);
+    expect(parseIncidents([], "AT-07", SINCE)).toEqual({ incidents: [], dropped: 0 });
+    // Hors période lue (avant le début de saison) : écarté sans être compté comme illisible.
+    expect(parseIncidents([{ id: "x", publicData: { dateTime: "2026-09-01T00:00:00Z", latitude: 47, longitude: 11 } }], "AT-07", SINCE)).toEqual({ incidents: [], dropped: 0 });
+  });
+
+  it("signalement sans identifiant, date ou position lisible : écarté et compté à part, jamais confondu avec « hors période »", () => {
+    const events = [
+      { id: "x", publicData: { dateTime: "2026-12-01T00:00:00Z", latitude: 47, longitude: 11 } },
+      { id: "", publicData: { dateTime: "2026-12-01T00:00:00Z", latitude: 47, longitude: 11 } },
+      { id: "y", publicData: { latitude: 47, longitude: 11 } },
+      { id: "z", publicData: { dateTime: "2026-12-01T00:00:00Z", longitude: 11 } },
+      { id: "w", publicData: { dateTime: "2026-09-01T00:00:00Z", latitude: 47, longitude: 11 } },
+    ];
+    const batch = parseIncidents(events, "AT-07", SINCE)!;
+    expect(batch.incidents.map((i) => i.id)).toEqual(["x"]);
+    expect(batch.dropped).toBe(3);
   });
 
   it("lit déclenchement, distance, statut de la fiche et précisions, sans inventer d'inconnu", () => {
@@ -118,7 +132,7 @@ describe("lecture des avalanches signalées", () => {
   });
 
   it("déclenchement lu dans la valeur brute : texte libre, inconnu, absent", () => {
-    const trigger = (value: unknown) => parseIncidents([{ id: "x", publicData: { dateTime: "2026-12-01T00:00:00Z", latitude: 47, longitude: 11, trigger: value } }], "AT-07", SINCE)![0].trigger;
+    const trigger = (value: unknown) => parseIncidents([{ id: "x", publicData: { dateTime: "2026-12-01T00:00:00Z", latitude: 47, longitude: 11, trigger: value } }], "AT-07", SINCE)!.incidents[0].trigger;
     expect(["natural", "person", "explosives", "vehicle", "texte libre fictif", "unknown", undefined].map(trigger)).toEqual(["spontane", "humain", "explosif", "engin", "autre", null, null]);
   });
 

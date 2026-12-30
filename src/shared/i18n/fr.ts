@@ -542,7 +542,7 @@ export const fr = {
     kept: "Noté dans ma sortie",
     keepFull: "Ta sortie compte déjà 20 refuges notés : retires-en un avant d’en ajouter.",
     keptTitle: "Refuges et abris notés",
-    keptIntro: "Les refuges notés dans ta sortie : leurs faits sont copiés le jour où tu les notes, et peuvent avoir changé depuis.",
+    keptIntro: "Les refuges notés dans ta sortie : leurs faits viennent de refuges.info, copiés le jour où tu les notes, et peuvent avoir changé depuis.",
     keptNone: "Aucun refuge noté. Cherche un refuge dans « Lieux et couches » ou à l’étape Organisation de « Préparer », puis touche « Noter dans ma sortie ».",
     keptDay: (date: string) => `copié le ${date}`,
     keptCheck: "Ouverture, réservation et état se vérifient auprès du refuge : un refuge noté ici n’est pas un refuge ouvert.",

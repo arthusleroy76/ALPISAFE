@@ -47,7 +47,7 @@ export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (na
           <ul className="prep-list">
             {search.answer.huts.slice(0, SHOWN).map((hut) => {
               const facts = `${prefix}${hut.id}`;
-              const line = [hut.kind, hut.altitude !== null && formatElevation(hut.altitude), t.distance(hut.distanceM < 100 ? t.closer : formatDistance(hut.distanceM), along), hut.state && fr.refuges.state(hut.state)].filter(Boolean).join(" · ");
+              const line = [hut.kind, hut.altitude !== null ? formatElevation(hut.altitude) : fr.refuges.noAltitude, t.distance(hut.distanceM < 100 ? t.closer : formatDistance(hut.distanceM), along), hut.state ? fr.refuges.state(hut.state) : fr.refuges.noState].filter(Boolean).join(" · ");
               return (
                 <li key={hut.id}>
                   {onPick ? (

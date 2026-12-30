@@ -7,6 +7,9 @@ import type { Ski } from "./useSki";
 
 const OSM = "https://www.openstreetmap.org";
 const pistesCount = (n: number) => (n === 0 ? "aucune piste de ski alpin dessinée" : n === 1 ? "1 piste de ski alpin" : `${n} pistes de ski alpin`);
+const DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** « 6 novembre 2020 », `null` pour une date absente. */
+const modifiedDay = (date: string | null) => (date ? DAY.format(new Date(`${date}T00:00:00Z`)) : null);
 
 /** Domaines skiables d'OpenStreetMap autour du centre de la carte, à la demande. */
 export function SkiSection({ ski, center, onShow }: { ski: Ski; center: { lat: number; lng: number }; onShow: (area: SkiArea) => void }) {
@@ -15,7 +18,7 @@ export function SkiSection({ ski, center, onShow }: { ski: Ski; center: { lat: n
     <>
       <p className="hint">
         Domaines et pistes de ski alpin dessinés dans OpenStreetMap, dans un rectangle de 10 km autour du centre de la carte.
-        {" "}<More>Quand tu lances la recherche, ce rectangle part chez Overpass (le service qui lit OpenStreetMap), jamais ta trace. Rien n’est gardé après la page.</More>
+        {" "}<More>Quand tu lances la recherche, ce rectangle part chez Overpass (le service qui lit OpenStreetMap), jamais ta trace. Le relais d’AlpiSafe garde la réponse 15 minutes ; rien d’autre n’est gardé après la page.</More>
       </p>
       <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void ski.find({ lat: center.lat, lng: center.lng })}>
         Chercher autour du centre de la carte
@@ -35,9 +38,11 @@ export function SkiSection({ ski, center, onShow }: { ski: Ski; center: { lat: n
             <ul className="stack" aria-label="Domaines trouvés">
               {search.list.answer.areas.map((area) => {
                 const name = area.name ?? "Domaine sans nom";
+                const modified = modifiedDay(area.modified);
                 return (
                   <li key={`${area.type}-${area.id}`}>
                     <strong>{name}</strong> · son centre à {formatDistance(area.distanceKm * 1000)} du centre de la carte
+                    {" · "}{modified ? `objet modifié le ${modified}` : "date de modification inconnue"}
                     <br />
                     <button type="button" className="button button-quiet" onClick={() => onShow(area)} aria-label={`Montrer ${name} sur la carte`}>Montrer sur la carte</button>
                     {" "}<a href={`${OSM}/${area.type}/${area.id}`} target="_blank" rel="noopener">Voir dans OpenStreetMap</a>

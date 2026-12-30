@@ -115,6 +115,13 @@ describe("la mise en regard", () => {
     expect(rows["role-alerte"]).toMatchObject({ missing: null, noted: ["L’alerte : Alex"] });
   });
 
+  it("dit que dénivelé et point haut portent sur une trace aux altitudes incomplètes", () => {
+    const partialGpx = `<gpx version="1.1" creator="fictif" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="45.9" lon="6.9"><ele>1000</ele></trkpt><trkpt lat="45.91" lon="6.9"></trkpt><trkpt lat="45.92" lon="6.9"><ele>2400</ele></trkpt></trkseg></trk></gpx>`;
+    const rows = rowsOf({ ...draft(), main: { ...main, text: partialGpx } });
+    expect(rows.climb.course).toContain("altitude incomplète");
+    expect(rows.altitude.course).toContain("altitude incomplète");
+  });
+
   it("ne compare pas une cotation d'un autre référentiel", () => {
     const outing = withPerson(draft(), "Alex", { scale: "ffme-global", grade: "AD" });
     expect(rowsOf(outing).grade.noted[0]).toContain("autre référentiel : non comparée");

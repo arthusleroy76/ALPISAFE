@@ -29,6 +29,7 @@ export const frConditions = {
     notAsked: "Aucune demande envoyée, l’explication est ci-dessous.",
     measuredBefore: "Ta sortie est prévue après ces mesures : d’ici là, l’eau peut monter ou baisser.",
     swissFlowOnly: "En Suisse, AlpiSafe montre le débit seul : le niveau publié est l’altitude de la surface de l’eau, pas une hauteur d’eau.",
+    missingAbroad: "Une station sans hauteur ou sans débit affiché ici ne veut pas dire une eau basse : la source ne publie pas toujours les deux mesures.",
     unverifiedUnit: "Débit : valeur non affichée, AlpiSafe n’a pas pu établir comment la lire pour cette station.",
     place: (km: string, river: string | null) => `À ${km} km du départ${river ? ` · ${river}` : ""}`,
     reading: (kind: string, value: string, moment: string, method: string | null) => `${kind} : ${value}, mesure du ${moment}${method ? ` (${method.toLowerCase()})` : ""}`,
@@ -114,6 +115,7 @@ export const frConditions = {
     incomplete: "Valeurs manquantes dans cette tranche.",
     summary72: (below: number, known: number) => `Sur les 72 dernières heures du modèle : ${below} heures sous 0 °C sur ${known} heures connues.`,
     summaryDays: (days: number, total: number) => `Tranches de 24 h où le maximum du modèle reste sous 0 °C : ${days} sur ${total}.`,
+    summaryDaysUnknown: "Aucune tranche de 24 h n’a de maximum connu sur ces sept jours.",
     asked: (moment: string) => `Calculé le ${moment} (heure de Paris), modèle DWD ICON d’Open-Meteo, valeurs arrondies. Une maille de plusieurs kilomètres, pas une cascade ni un versant précis.`,
     limitsTitle: "Ce que ce repère ne dit pas",
     limits: [

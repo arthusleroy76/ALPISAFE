@@ -29,6 +29,7 @@ test("à la demande seulement, sans envoyer le point : un point côté Tyrol, Ha
   await expect(bulletin).toContainText("au-dessus de 2000 m");
   await expect(bulletin).toContainText("N, NE");
   await expect(bulletin).toContainText("Activité fictive du bulletin de l’Euregio.");
+  await expect(bulletin).toContainText("Publié le");
   await expect(bulletin).toContainText("Valable du");
   await expect(bulletin).toContainText("pas d’une pente");
   await expect(bulletin.getByRole("link", { name: "Lire le bulletin officiel" })).toHaveAttribute("href", "https://avalanche.report");

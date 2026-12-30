@@ -54,11 +54,11 @@ function nearest(markers: Iterable<{ element: HTMLElement; incident: Incident }>
   return best?.incident;
 }
 
-type Read = Partial<Record<IncidentRegion, { incidents: Incident[]; receivedAt: number }>>;
+type Read = Partial<Record<IncidentRegion, { incidents: Incident[]; dropped: number; receivedAt: number }>>;
 
-/** Les régions lues de cette réponse, chacune avec son heure de lecture. */
-const kept = (regions: IncidentRegion[], { incidents, receivedAt, failed }: IncidentReading): Read =>
-  Object.fromEntries(regions.filter((region) => !failed.includes(region)).map((region) => [region, { incidents: incidents.filter((i) => i.region === region), receivedAt: receivedAt! }]));
+/** Les régions lues de cette réponse, chacune avec son heure de lecture. `dropped` : compté pour la région demandée, une seule à la fois ici. */
+const kept = (regions: IncidentRegion[], { incidents, dropped, receivedAt, failed }: IncidentReading): Read =>
+  Object.fromEntries(regions.filter((region) => !failed.includes(region)).map((region) => [region, { incidents: incidents.filter((i) => i.region === region), dropped, receivedAt: receivedAt! }]));
 
 type Props = {
   api: RefObject<MapApi | null>; view: MapView; onStatus: (status: string) => void;
@@ -158,12 +158,15 @@ function statusWords(inView: IncidentRegion[], read: Read, failed: IncidentRegio
   const incidents = loaded.flatMap((region) => region.incidents);
   const posed = incidents.filter(fitsOnMap).length;
   const empty = inView.filter((region) => read[region]?.incidents.length === 0);
+  const dropped = loaded.reduce((sum, region) => sum + (region.dropped ?? 0), 0);
+  const droppedLine = dropped > 0 && t.dropped(dropped);
   return [
     down.length > 0 && t.failed(areas(down)),
     posed > 0 && t.layer.shown(posed),
     incidents.length > posed && t.layer.imprecise(incidents.length - posed),
-    // Une région manque : rien n’est dit « vide ».
-    down.length === 0 && (incidents.length === 0 ? t.layer.none(incidentsSince(Date.now())) : empty.length > 0 && t.layer.noneFor(areas(empty))),
+    // Une région manque : rien n’est dit « vide ». Des signalements écartés : jamais « aucune » toute seule.
+    down.length === 0 && (incidents.length === 0 ? (droppedLine || t.layer.none(incidentsSince(Date.now()))) : empty.length > 0 && t.layer.noneFor(areas(empty))),
+    incidents.length > 0 && droppedLine,
     loaded.length > 0 && t.received(Math.min(...loaded.map((region) => region.receivedAt))),
   ].filter(Boolean).join(" ");
 }

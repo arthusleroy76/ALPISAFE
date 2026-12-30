@@ -35,6 +35,8 @@ export default function ObservedAvalanches({ point }: { point: Point }) {
   const partial = !!shown && shown.failed.length > 0;
   const areas = shown?.failed.map((id) => INCIDENT_REGIONS[id].area).join(", ");
   const emptyRegion = !!shown && !partial && !shown.incidents.some((incident) => incident.region === region);
+  // Des signalements écartés faute de position ou de date lisible : jamais « aucune » tout seul à la place.
+  const droppedNote = shown && shown.dropped > 0 ? <p>{t.dropped(shown.dropped)}</p> : null;
 
   return (
     <details className="prep-hourly" data-testid="observed-avalanches" onToggle={(event) => { if (event.currentTarget.open && !reading) void ask(); }}>
@@ -50,10 +52,11 @@ export default function ObservedAvalanches({ point }: { point: Point }) {
                 <button type="button" className="button button-quiet" onClick={retry}>{t.retry}</button>
               </>
             )}
-            {emptyRegion && <p>{t.noneInRegion(INCIDENT_REGIONS[region].area, from)}</p>}
+            {emptyRegion && !droppedNote && <p>{t.noneInRegion(INCIDENT_REGIONS[region].area, from)}</p>}
             {near.length > 0
               ? <IncidentList incidents={near} now={shown.at} partial={partial} withRegion={regions.length > 1} />
-              : !partial && !emptyRegion && <p>{t.none(from)}</p>}
+              : !partial && !emptyRegion && !droppedNote && <p>{t.none(from)}</p>}
+            {droppedNote}
           </>
         )}
         <IncidentCredit regions={regions} />

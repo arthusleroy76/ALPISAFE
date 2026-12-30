@@ -18,6 +18,8 @@ export type Ring = Array<[number, number]>;
 export type Bulletin = {
   id: string; publishedAt: number | null; validFrom: number; validTo: number; nextUpdate: number | null;
   regions: string[]; ratings: Rating[]; problems: Problem[];
+  /** Date de rédaction, quand la source la donne à part de la diffusion (facultatif : seul le BRA français la distingue). */
+  writtenAt?: number | null;
   /** Points saillants publiés avant le détail (facultatif : le SLF n'en a pas dans cette source). */
   summary?: string;
   /** Textes publiés en plus, dans l'ordre de parution. */
