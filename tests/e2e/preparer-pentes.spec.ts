@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, type Network } from "./support";
 
 const igns = (network: Network) => network.requests.filter((r) => r.url.includes("SLOPES.MOUNTAIN"));
-const map = (page: Page) => page.locator(".prep-map");
+const map = (page: Page) => page.locator(".prep-map:visible");
 const button = (page: Page) => page.getByRole("button", { name: "Pentes", exact: true });
 const notice = (page: Page) => page.getByTestId("slopes-notice");
 const key = (page: Page) => page.getByTestId("slopes-key");
@@ -134,7 +134,7 @@ test("au clavier, et retour sur la page sans message de panne périmé", async (
   await expect(button(page)).toHaveAttribute("aria-pressed", "true");
   await expect(notice(page)).toContainText("n’ont pas chargé");
 
-  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(page).toHaveURL(/\/preparer\/meteo/);
   network.down.delete("slopes");
   const before = igns(network).length;

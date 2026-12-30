@@ -28,7 +28,7 @@ export const snowTexts = {
   missing: "n. f.",
   absent: "non fourni",
   absentFeminine: "non fournie",
-  intro: "Deux sources séparées : un calcul de modèle et des mesures sur le terrain. Elles ne sont ni moyennées ni comparées, et chaque valeur dit ce qu’elle est.",
+  intro: "Calcul de modèle et mesures de terrain, à part : ni moyennés ni comparés.",
   /** Bloc de la page Météo : la neige d'un lieu, sans étages d'altitude. */
   page: {
     intro: {

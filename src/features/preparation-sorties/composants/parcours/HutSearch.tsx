@@ -9,12 +9,13 @@ import { HUT_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { providers } from "@/shared/providers";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { useParcours } from "./PrepContext";
 import "./huts.css";
 
-const t = fr.prepare.organisation;
+const t = organisationTexts;
 const SHOWN = 8;
 
 /**

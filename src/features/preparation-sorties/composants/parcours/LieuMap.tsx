@@ -4,16 +4,17 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { MapApi, MapView } from "@/features/carte/composants/MapCanvas";
+import { MapBar, mapData, useMapFrame } from "@/features/carte/composants/MapFrame";
 import { slopesLayer, slopesShown } from "@/features/carte/logique/slopes-choice";
 import { framingChanged } from "@/features/carte/logique/zone";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { providers } from "@/shared/providers";
 import { deferred } from "@/ui/composants/deferred";
 import { usePrepMap } from "./usePrepMap";
 
-const t = fr.prepare.place;
+const t = placeTexts;
 const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{t.mapLoading}</p> });
 
 const NONE: never[] = [];
@@ -45,7 +46,9 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   const side = useMedia(SIDE_PANEL);
   // Carte étroite : les sources se replient derrière « i » pour ne pas couvrir l'échelle.
   const narrow = !useMedia("(min-width: 1200px)");
-  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked } = usePrepMap(outing, side ? PANEL_PX : 0);
+  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief } = usePrepMap(outing, side ? PANEL_PX : 0);
+  const frame = useRef<HTMLDivElement>(null);
+  const { size, setSize } = useMapFrame(frame);
   const [from, setFrom] = useState<MapView>(view);
   /** Vrai tant que le prochain mouvement vient du site : un geste sur la carte l'annule. */
   const own = useRef(true);
@@ -128,18 +131,23 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
 
   return (
     <>
-    <div className="prep-map" role="region" aria-label={t.mapLabel} data-status={status} onPointerDownCapture={userMoves} onWheelCapture={userMoves} onKeyDownCapture={userMoves}>
+    <div ref={frame} className="prep-map" role="region" aria-label={t.mapLabel} data-status={status} data-map-size={size} {...mapData({ view, mode: relief.mode })} onPointerDownCapture={userMoves} onWheelCapture={userMoves} onKeyDownCapture={userMoves}>
       {status === "no-webgl" ? (
         <p className="prep-map-fallback">{t.noWebgl}</p>
       ) : (
         <MapCanvas
-          styleInput={input} initialView={initialView} rotation={false} cursor={cursor} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
-          onApi={mapApi} onStatus={setStatus} onView={moved} onTile={noop} onDataError={noop} onOverlayError={(id) => id === layer && setFailed(true)} onWeatherError={noop}
+          styleInput={input} initialView={initialView} rotation={relief.mode === "3d"} cursor={cursor} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
+          onApi={mapApi} onStatus={setStatus} onView={moved} onTile={relief.onTile} onDataError={noop} onOverlayError={(id) => id === layer && setFailed(true)} onWeatherError={noop}
           watch={source} onWatch={(seen, loading) => setLoaded(loading ? null : seen)}
           onTrackPoint={report} drawing={false} onPick={touch} compactCredit={narrow}
         />
       )}
-      {status === "ready" && (
+      {status !== "no-webgl" && (
+        <div className="prep-barre">
+          <MapBar size={size} onSize={setSize} options={{ api, ready: status === "ready", view, mode: relief.mode, onMode: relief.choose, refused: relief.refused, home }} />
+        </div>
+      )}
+      {status === "ready" && size !== "hidden" && (
         <>
           <div className="prep-zoom">
             <button type="button" className="button button-rond map-control" onClick={() => { own.current = false; api.current?.zoomBy(1); }} aria-label={t.zoomIn}><Icon name="plus" /></button>

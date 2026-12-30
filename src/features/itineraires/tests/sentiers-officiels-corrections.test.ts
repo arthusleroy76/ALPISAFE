@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chainLines } from "@/features/itineraires/logique/chain";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { cleanHtml, groupHgRecords, officialTouched, parseHgRoute, parseNavarre, navarreSummaries, parsePacaList, parsePacaRoute } from "@/features/itineraires/logique/official";
 import { officialCredits } from "@/features/itineraires/logique/official-sets";
 import { modifiedLabel } from "@/features/itineraires/logique/routes";
@@ -226,5 +227,10 @@ describe("attribution partout", () => {
     expect(only.sent).not.toContain("GR 11");
     expect(only.sent).toContain("zone");
     expect(only.guarantee).not.toContain("officiel");
+  });
+  it("« Lieu et date » nomme à l'écran tous ceux qui reçoivent la recherche, et eux seuls", () => {
+    const { sentLead } = placeTexts;
+    expect(sentLead({ c2c: true, osm: true, ch: true, paca: true, hg: true })).toBe("Qui reçoit ta recherche : camptocamp, OpenStreetMap, IGN ou Photon et, selon la zone, geo.admin.ch, DataSud, le Département de la Haute-Garonne.");
+    expect(sentLead({ c2c: false, osm: true, ch: false })).toBe("Qui reçoit ta recherche : OpenStreetMap, IGN ou Photon.");
   });
 });

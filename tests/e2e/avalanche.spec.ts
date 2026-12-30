@@ -91,5 +91,5 @@ test("les pages disent ce qui est branché, relayé sans le point", async ({ pag
   await page.goto("/fr/securite");
   await expect(page.getByRole("article")).toContainText("Ils ne couvrent pas tous les massifs : là où rien n’est fourni, lis le bulletin du service officiel du pays.");
   await page.goto("/fr");
-  await expect(page.locator("#contenu")).toContainText("les bulletins d’avalanche ne couvrent pas tous les massifs");
+  await expect(page.getByRole("link", { name: "Lire le bulletin d’avalanche" })).toHaveAttribute("href", "/fr/meteo/avalanche");
 });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { useCoverage } from "@/features/meteo-avalanches/avalanches/composants/useCoverage";
 import { useWeather, type Weather } from "@/features/meteo-avalanches/meteo/composants/useWeather";
 import type { PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
@@ -17,9 +18,12 @@ export const useMeteo = () => useContext(Context)!;
 const PAGES = Object.values(t.pages);
 
 /** Le lieu et la prévision vivent ici : ils survivent au changement de catégorie. Rien n'est gardé après la page. */
-export function MeteoShell({ children, webcams, maps }: { children: ReactNode; webcams: boolean; maps: boolean }) {
+export function MeteoShell({ children, webcams, maps, bera }: { children: ReactNode; webcams: boolean; maps: boolean; bera: boolean }) {
   const [place, setPlace] = useState<MeteoPlace | null>(null);
   const weather = useWeather();
+  const { coverage } = useCoverage(place);
+  // Un lieu suivi par un autre service (SLF, Euregio, AINEVA, Aran) n’ouvre pas le BERA : l’entrée ne l’annonce plus.
+  const opensBera = bera && (!place || coverage?.source === "france");
   const pathname = usePathname();
   const page = PAGES.find((item) => item.path === pathname) ?? t.pages.meteo;
   const title = useRef<HTMLHeadingElement>(null);
@@ -42,7 +46,7 @@ export function MeteoShell({ children, webcams, maps }: { children: ReactNode; w
           <PlacePicker key={place ? pathname : ""} place={place} onPick={choose} titleRef={title} />
           <nav className="meteo-categories" aria-label={t.categories}>
             {PAGES.filter((item) => (webcams || item !== t.pages.webcams) && (maps || item !== t.pages.cartes)).map((item) => (
-              <Link key={item.path} href={item.path} aria-current={item.path === pathname ? "page" : undefined}>{item.nav}</Link>
+              <Link key={item.path} href={item.path} aria-current={item.path === pathname ? "page" : undefined}>{item === t.pages.avalanche && opensBera ? <span>{item.nav} <small>{t.bera}</small></span> : item.nav}</Link>
             ))}
           </nav>
           {children}

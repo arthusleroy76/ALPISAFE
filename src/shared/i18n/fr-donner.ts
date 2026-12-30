@@ -3,7 +3,7 @@ export const frDonner = {
   give: "Donner la préparation",
   giveFor: (title: string) => `Donner la préparation : ${title}`,
   holds: "Le fichier emporte le nom, la trace, l’accès, le repli, les listes, les pauses, les heures de départ et l’heure limite : relis-les avant de l’envoyer. Il ne porte ni les prénoms du groupe, ni la date, ni la réservation, ni les cases cochées, ni les notes, ni tes vitesses, ni les refuges notés.",
-  given: "Fichier prêt. Qui le reçoit le reprend dans « Mes sorties ».",
+  given: "Fichier prêt. Qui le reçoit le reprend dans « Mes préparations ».",
   failed: "La préparation n’a pas pu être mise en fichier. Rien n’a changé.",
   received: "Préparation écrite par quelqu’un d’autre. AlpiSafe ne l’a pas vérifiée. Le tracé, les horaires, le demi-tour et le sac sont à revoir pour ta date et pour ton groupe. Météo, bulletins et réservation n’y sont pas : lis-les toi-même.",
   agenda: "Ajouter à mon agenda",

@@ -5,7 +5,8 @@ import { DEFAULT_LAYERS } from "@/features/carte/style/layers";
 import { buildStyle, type StyleInput } from "@/features/carte/style/style";
 import { createProviders } from "@/shared/providers";
 import { browserOrigins } from "@/shared/securite/csp";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { getDirection } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "@/ui/styles/tokens";
 
 const providers = createProviders({});
 const chamonix = { lng: 6.87, lat: 45.92 };

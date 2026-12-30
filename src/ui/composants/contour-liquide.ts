@@ -80,16 +80,6 @@ export function contour({ l, h, x, y, force = 0, serre = 0, vague = 0, phase = 0
   });
 }
 
-/** Le même contour rentré de `e` pixels, pour le trait. */
-export function rentrer(points: Point[], e: number): Point[] {
-  return points.map(([x, y], i) => {
-    const [ax, ay] = points[(i + points.length - 1) % points.length];
-    const [bx, by] = points[(i + 1) % points.length];
-    const n = Math.hypot(bx - ax, by - ay) || 1;
-    return [x - ((by - ay) / n) * e, y + ((bx - ax) / n) * e];
-  });
-}
-
 /** Courbe fermée lissée (Catmull-Rom écrite en Bézier), à mettre dans `path()`. */
 export function chemin(points: Point[]): string {
   const n = points.length;

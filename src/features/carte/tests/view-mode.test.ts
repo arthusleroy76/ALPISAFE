@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialViewState, setTerrainStatus, switchMode } from "@/features/carte/logique/view-mode";
+import { initialViewState, setTerrainStatus, startPitch, switchMode } from "@/features/carte/logique/view-mode";
 
 describe("switchMode", () => {
   it("passe en 3D avec une inclinaison par défaut en gardant le cap", () => {
@@ -34,5 +34,15 @@ describe("switchMode", () => {
     expect(down.camera).toEqual({ pitch: 0, bearing: 0 });
     const up = setTerrainStatus(down.state, "ok");
     expect(switchMode(up.state, "3d", { pitch: 0, bearing: 0 }).camera).toEqual({ pitch: 55, bearing: 10 });
+  });
+});
+
+describe("startPitch", () => {
+  it("reste à plat sans relief, même si une inclinaison a été gardée", () => {
+    expect(startPitch(false, 62)).toBe(0);
+  });
+  it("reprend l'inclinaison gardée en 3D, sinon celle par défaut", () => {
+    expect(startPitch(true, 40)).toBe(40);
+    expect(startPitch(true, undefined)).toBe(62);
   });
 });

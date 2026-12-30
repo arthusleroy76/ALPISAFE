@@ -210,6 +210,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Avalanche en France, état des lieux fait le 24/12/2026** (`avalanche-france-couverture.md`) : bulletin lu pour 35 massifs sur 36 (rien pour l'Andorre), champs du bulletin non affichés, sources vérifiées. **Reste** : le choix de la personne, puis un lot par branche ; les massifs des Pyrénées et de Corse absents de la liste « Ou un massif » ; l'Andorre à retirer ou à relier.
 
+**BERA nommé dans le bulletin français le 30/12/2026** (demande de la personne, branche `meteo/bera-indique`, pas en ligne) : « BERA, bulletin d'estimation du risque d'avalanche » sous les degrés, « Météo-France (BERA) » en source sur la page Avalanche, dans la préparation, la relecture et le carnet. La source ne change pas : c'était déjà le BERA, par l'API de Météo-France.
+
 **Avalanches passées faites le 26/12/2026** (proposition 5, PR 106, en ligne le 27/12/2026) : bloc replié sur la page Avalanche et groupe dans « Ailleurs pour ta sortie », des liens seulement : CLPA et EPA (INRAE, Alpes et Pyrénées), ANENA (France). **Reste** : vérifier que le tableau de la saison de l'ANENA passe à 2026-2027 ; une reprise des données demanderait un accord écrit.
 
 **Bulletin français complet fait le 24/12/2026** (lot 1 ; conception `superpowers/specs/2026-12-24-bulletin-francais-complet-design.md`) : situations avalancheuses, neige fraîche, épaisseur hors-piste, qualité de la neige, météo du bulletin et sept derniers jours affichés. Lecture contrôlée sur les 35 XML du 23/12/2026. **Reste** : rendu à vérifier sur un vrai téléphone ; extrait de la sortie et fiche imprimée inchangés ; correspondance des codes de situation à confirmer par Météo-France.
@@ -218,6 +220,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 **Alertes, lot 4, version locale faite le 22/12/2026** (suivre une sortie gardée sur l'appareil ; à chaque ouverture du site, AlpiSafe dit si un bulletin SLF, Euregio et, depuis le 30/12/2026, AINEVA ou du Val d’Aran a été republié pour le départ ou si la prévision du jour de la sortie a bougé au-delà de seuils réglables ; au plus une alerte par jour, arrêt en un clic, rien en arrière-plan ; conception `superpowers/specs/2026-12-22-alertes-locales-design.md`). **Reste** : envoi par e-mail et suivi d'appareil à appareil quand les comptes ouvriront (la fonction `checkFollow` est pure et réutilisable côté serveur), **bulletin Météo-France ajouté le 22/12/2026** (massif choisi à côté du suivi, gardé sur l'appareil dans l'entrée de suivi, pas dans la sortie ; une hausse ou une baisse du niveau du jour de la sortie est un changement, mêmes limites : une alerte par jour, comparaison au plus toutes les 30 min ; sans clé, hors saison ou sans date de sortie, rien n'est comparé ; essai avec une vraie clé non fait). **Remis dans la refonte le 22/12/2026** : « Suivre les changements » est une action discrète à côté de « Supprimer » (une seule action principale, « Ouvrir »), l'avis de suivi tient en deux lignes et ce qui est comparé, ce qui part et les seuils sont repliés sous « Ce qui est comparé et ce qui part » ; l'alerte dit « depuis ta dernière visite » une fois par sortie, une ligne par changement (source, date de publication ou heure de la demande en « le JJ/MM/AAAA à HH h MM »), lignes limitées à 46 rem ; « isotherme 0 °C maximal » accordé. **Place et lien remis le 23/12/2026** : bandeau d'une ligne (40 px au lieu de 180 à 323 px, rien sur l'accueil), détail et bouton « Ouvrir cette sortie » à côté de chaque sortie gardée.
 
 **Suivre depuis « Mes sorties », fait le 30/12/2026** (bouton et détail sur `/fr/sorties`, « Voir » y mène, sortie sans trace suivie au lieu choisi, comparaison qui repart sans alerte quand le point ou la date changent ; conception `superpowers/specs/2026-12-30-suivre-depuis-sorties-design.md`). **Reste** : essai sur de vrais téléphones ; l’aide du massif Météo-France se répète sous chaque sortie suivie ; « Ne plus suivre » apparaît deux fois sous une sortie qui a une alerte.
+
+**Goutte du parcours, étapes validées et « Mes préparations », fait le 30/12/2026** (lot C de `superpowers/specs/2026-12-30-peaufinage-design.md`) : goutte qui suit les pointillés, « Valider et continuer », « Enregistrer ma préparation » à « Relire », `/fr/sorties` en une seule liste triée par dernière modification du contenu (`editedAt`, `recordedAt`, facultatifs). **Reste** : essai sur de vrais téléphones et sur Safari ; rendu à valider par la personne.
 
 **Programme à donner au groupe, lot 11, version sans compte faite le 26/12/2026** (bloc « Donner le programme » sur « Relire », page `/fr/programme` ; le programme est écrit dans le lien, rien sur un serveur ; conception `superpowers/specs/2026-12-26-programme-a-partager-design.md`). **Reste** : lever la protection Vercel du site (par la personne), sinon le destinataire voit une page de connexion ; essai sur de vrais téléphones et de vraies messageries ; lien qu'on éteint, avec les comptes ; relire les numéros de secours une fois par an.
 
@@ -299,3 +303,35 @@ Fait : pilules liquides, trois tons, fusion des groupes à bascule, « i » d'in
 30/12/2026, à la demande de la personne : couleur selon le sens (vert, rouge, orange) sur tous les boutons d'action, et resserrement sur le pointeur à l'appui (conception `docs/superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`).
 
 Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.
+
+## Peaufinage, lot A : accueil, point du menu, boutons (30/12/2026)
+
+Fait : accueil sur un écran, point au-dessus de l'entrée courante, boutons sans contour, soulignement réservé aux phrases et aux sources. Reste : validation du rendu par la personne ; essai sur Safari, Firefox et de vrais appareils ; les textes des autres écrans relèvent du lot E.
+
+## Cadre des cartes et « Options de carte » (30/12/2026)
+
+Fait, branche `carte/options-et-cadre` : toutes les cartes sont affichées d’office, s’agrandissent, se masquent et se réaffichent sans perdre cadrage ni tracé ; menu « Options de carte » (2D/3D, caméra, remise à zéro) sur chacune ; la petite carte du parcours s’ouvre à toutes les étapes ; la carte des glaciers suisses ne demande plus de clic (ses contours, environ 2,6 Mo avant compression, partent avec la page).
+
+Reste : essai sur un vrai téléphone (gestes à deux doigts, carte agrandie, 3D) et sur Safari et Firefox ; poids de la carte des glaciers à regarder avec la personne ; traductions des commandes de carte du catalogue à relire par une personne qui parle la langue avant d’ouvrir ces langues.
+
+## Peaufinage, lot D : favoris, avis datés et « Nuit en refuge ? » (30/12/2026)
+
+Branche `refuges/favoris-et-avis`. Favoris et avis restent sur l'appareil (`alpisafe:refuges-favoris`, `alpisafe:refuges-avis`). Les retours de visite ont leur bloc après les sources et ne changent aucun état. À l'étape Organisation, « Nuit en refuge ? » déplie le choix du refuge et ce que le catalogue en sait, avec source et date ; la sortie garde l'identifiant de la fiche (`night.hutId`, facultatif).
+
+Avis partagés : éteints (`NEXT_PUBLIC_REFUGES_AVIS`, avec comptes et catalogue). Migration `supabase/migrations/20261230000000_refuges_avis.sql`, **appliquée nulle part**, essayée en PGlite seulement.
+
+Règles de la base (corrigées après relecture) : supprimer garde la ligne et ses signalements, hors de toute lecture publique, texte vidé sans signalement en cours ; 20 envois par heure comptés à part ; un avis retiré ferme ce refuge à son compte ; moyenne et total sur le dernier avis de chaque compte. Le texte signalé est copié au moment du signalement et rendu à l’administration, même si l’auteur republie ensuite (30/12/2026). Limite : un second signalement du même compte, après une réécriture, ne copie pas le nouveau texte.
+
+**Condition avant d'allumer l'interrupteur** : un écran d'administration des signalements. Les fonctions SQL existent (`refuge_avis_admin_signales`, `refuge_avis_admin_decider`), aucun écran ne les appelle : un avis signalé ne serait lu par personne.
+
+**Reste avant d'allumer** : les mêmes conditions que le réseau gardiens (offre, DPA, confidentialité, qui doit citer les avis) ; appliquer la migration au projet de test, puis la retirer de `NON_APPLIQUEES` (`tests/unit/supabase-test-base-pglite.ts`) et l'ajouter à `controle-apres-migration.sql` et `remise-a-zero.sql`.
+
+**Reste aussi** : essai avec un lecteur d'écran et sur un vrai téléphone ; relecture des mots en anglais, italien, espagnol et allemand. Un refuge choisi par la recherche refuges.info ne donne qu'un nom : sa fiche se choisit dans les favoris, le catalogue ou la liste autour du tracé.
+
+## Peaufinage, lot E : textes épurés (30/12/2026)
+
+Fait : phrases raccourcies ou passées en bulle, actions isolées sans soulignement, contours de texte remplis (`refonte/2026-12-30-inventaire-textes.md`). **Reste** : rendu à valider par la personne ; essai sur de vrais téléphones et Safari ; refuges et poids du sac non relus.
+
+## Peaufinage, lot F : poids des objets du sac (reporté le 30/12/2026)
+
+Reporté à la demande de la personne : rien n’est en ligne. Écran commencé et 116 références relevées sur la branche locale `sortie/catalogue-du-sac` ; prompt de reprise hors dépôt, `ALPISAFE-prompt-sac.md`. **À décider avant** : les marques dont les conditions demandent un accord écrit.

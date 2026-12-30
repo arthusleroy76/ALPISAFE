@@ -113,22 +113,15 @@ export default function OutilMeteoPage() {
             {providers.rainviewer.enabled && <li>RainViewer : radar des précipitations.</li>}
             {providers.eumetview.enabled && <li>EUMETSAT (Meteosat), CC BY 4.0 : images satellite des nuages.</li>}
           </ul>
-          <p>
-            <Link href="/fr/meteo">{t.carteLink}</Link>
-            {" · "}
-            <Link href="/fr/sources">{t.sourcesLink}</Link>
-            {" · "}
-            <Link href="/fr/securite">{t.securiteLink}</Link>
-            {" · "}
-            <Link href="/fr/outils/gpx">{t.gpxLink}</Link>
+          <p className="liens">
+            <Link className="button button-quiet button-petit" href="/fr/meteo">{t.carteLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/sources">{t.sourcesLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/securite">{t.securiteLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/outils/gpx">{t.gpxLink}</Link>
             {providers.refuges.enabled && (
-              <>
-                {" · "}
-                <Link href="/fr/outils/refuges">{t.refugesLink}</Link>
-              </>
+              <Link className="button button-quiet button-petit" href="/fr/outils/refuges">{t.refugesLink}</Link>
             )}
-            {" · "}
-            <Link href="/fr/outils/sac-et-checklist">{t.sacLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/outils/sac-et-checklist">{t.sacLink}</Link>
           </p>
         </section>
       </TextPage>

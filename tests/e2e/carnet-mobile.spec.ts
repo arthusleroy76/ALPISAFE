@@ -21,17 +21,17 @@ test("au doigt : cibles de 44 px, noms longs sans débordement, et une date pass
   }
   expect(await overflow()).toBeLessThanOrEqual(0);
   await page.getByRole("button", { name: "Faite : Course passée" }).tap();
-  await expect(page.getByRole("heading", { name: "Faites (2)" })).toBeVisible();
+  await expect(page.locator("#sortie-b .carnet-state")).toHaveText("Faite");
 });
 
-test("au doigt : « Plus » reste à côté du nom, les trois réponses sur une ligne, et le nom tient à ses faits", async ({ page }) => {
+test("au doigt : « Rouvrir » et « Plus » sur une ligne, les trois réponses aussi, et le nom tient à ses faits", async ({ page }) => {
   await seed(page, [outing({ id: "a", title: "Passée", date: day(-2) }), outing({ id: "b", title: "Souhaitée" })]);
   const box = async (name: string, role: "button" | "link" = "button") => (await page.getByRole(role, { name, exact: true }).boundingBox())!;
   const middle = ({ y, height }: { y: number; height: number }) => y + height / 2;
   for (const width of [360, 412]) {
     await page.setViewportSize({ width, height: 800 });
     for (const title of ["Passée", "Souhaitée"]) {
-      expect(Math.abs(middle(await box(`Plus : ${title}`)) - middle(await box(title, "link"))), `${title}, ${width} px`).toBeLessThan(4);
+      expect(Math.abs(middle(await box(`Plus : ${title}`)) - middle(await box(`Rouvrir : ${title}`, "link"))), `${title}, ${width} px`).toBeLessThan(4);
     }
     const [done, later, off] = [await box("Faite : Passée"), await box("Reportée : Passée"), await box("Annulée : Passée")];
     expect([later.y, off.y], `${width} px`).toEqual([done.y, done.y]);

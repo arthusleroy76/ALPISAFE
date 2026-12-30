@@ -146,7 +146,7 @@ export function ForecastView() {
       {shown ? <DayView shown={shown} place={place} /> : (
         <div className="prep-ask">
           <button type="button" className="button button-primary" disabled={weather.step === "asking"} onClick={() => void weather.ask(point)}>{t.read}</button>
-          <p className="hint">{fr.weather.sent}</p>
+          <p className="hint">{fr.weather.sentShort}</p>
         </div>
       )}
       <details className="prep-hourly" data-testid="weather-sites" onToggle={(event) => event.currentTarget.open && setSitesOpened(true)}>

@@ -84,7 +84,7 @@ export function AllerAButton({ texts, webcams }: { texts: Texts; webcams: boolea
         key={String(home)}
         ref={button}
         type="button"
-        className={home ? "aller-a-open" : "button button-rond aller-a-open"}
+        className="button button-rond aller-a-open"
         aria-haspopup="dialog"
         aria-keyshortcuts={slash ? "Control+K Meta+K /" : "Control+K Meta+K"}
         onPointerEnter={preload}

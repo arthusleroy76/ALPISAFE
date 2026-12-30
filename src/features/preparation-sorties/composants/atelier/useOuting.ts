@@ -29,10 +29,13 @@ export type OutingState = {
   opened: number;
   /** Où en est le projet : en préparation, reporté, annulé ou fait. */
   status: OutingStatus;
-  /** Noté depuis « Mes sorties » : la carte le transporte sans y toucher. */
+  /** Noté depuis « Mes préparations » : la carte le transporte sans y toucher. */
   done: Done | null;
   /** La sortie faite dont celle-ci repart : transportée de même. */
   from?: string;
+  /** Transportés sans y toucher, comme le reste : voir `record.ts`. */
+  editedAt?: string;
+  recordedAt?: string;
   timing: Timing;
   checkpoints: Checkpoint[];
   /** Repères du fichier trop éloignés de la trace pour avoir une heure de passage. */
@@ -65,8 +68,8 @@ let openings = 0;
 
 /** Ce que la carte reprend d'une sortie gardée ; la variante, à relire du fichier, est ajoutée par l'appelant. */
 export function stateOfSaved(saved: SavedOuting) {
-  const { title, status, done, from, timing, checkpoints, tooFar, planB, rating, details, checklist, pack, huts, nights, dayStarts, prep } = saved;
-  return { title, savedId: saved.id, base: saved, status, done, from, timing, checkpoints, tooFar, planB, rating, details, checklist, pack, huts, nights, dayStarts, prep };
+  const { title, status, done, from, editedAt, recordedAt, timing, checkpoints, tooFar, planB, rating, details, checklist, pack, huts, nights, dayStarts, prep } = saved;
+  return { title, savedId: saved.id, base: saved, status, done, from, editedAt, recordedAt, timing, checkpoints, tooFar, planB, rating, details, checklist, pack, huts, nights, dayStarts, prep };
 }
 
 /** Tout ce que la personne prépare autour de la trace affichée. */

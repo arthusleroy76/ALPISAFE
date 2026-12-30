@@ -6,6 +6,8 @@ export type ViewState = { mode: ViewMode; last3d: Orientation | null; terrainSta
 export type ViewChange = { state: ViewState; camera: Orientation; terrain: boolean };
 
 export const DEFAULT_3D_PITCH = 62;
+/** Inclinaison d'une carte reconstruite : sans relief elle reste à plat, même si la 3D en avait gardé une. */
+export const startPitch = (terrain: boolean, kept: number | undefined) => (terrain ? (kept ?? DEFAULT_3D_PITCH) : 0);
 const FLAT: Orientation = { pitch: 0, bearing: 0 };
 
 export function initialViewState(): ViewState {

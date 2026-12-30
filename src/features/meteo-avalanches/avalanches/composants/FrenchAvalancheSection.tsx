@@ -45,6 +45,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
       </dl>
       {bulletin.warning && <p role="alert" className="notice notice-warn"><strong>Avis de Météo-France : {bulletin.warning}</strong></p>}
       {levels.map((level, i) => <LevelLine key={i} {...level} />)}
+      <p className="hint">BERA, bulletin d’estimation du risque d’avalanche</p>
       {bulletin.summary && <p>{bulletin.summary}</p>}
       <p className="notice notice-warn">{frAvalanche.avalancheFr.regional}</p>
       <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />
@@ -105,9 +106,9 @@ export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin d
       {answer?.status === "none" && <p role="status" className="notice notice-warn">{frAvalanche.avalancheFr.none}</p>}
       {state === "expire" && <p role="status" className="notice notice-warn">{frAvalanche.avalancheFr.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
       {bulletin && state === "valable" && <Valid bulletin={bulletin} />}
-      <p><a href={OFFICIAL_BRA} rel="noopener">Lire le bulletin officiel sur meteofrance.com</a></p>
+      <p><a href={OFFICIAL_BRA} rel="noopener">Lire le BERA sur meteofrance.com</a></p>
       <p className="hint">
-        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>,{" "}
+        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France (BERA)</a>,{" "}
         <span className="tip-end">
           <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
           {!(bulletin && state === "valable") && <> <More label="Présentation du bulletin">{presented}</More></>}

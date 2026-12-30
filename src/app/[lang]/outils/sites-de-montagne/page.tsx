@@ -57,12 +57,10 @@ export default function SitesDeMontagnePage() {
               <p className="sites-empty" data-empty={COUNTRIES.filter((country) => !sites.some((site) => site.countries.includes(country))).join(" ")}>{t.empty}</p>
             </section>
           ))}
-          <p>
-            <Link href="/fr/outils">{t.links.outils}</Link>
-            {" · "}
-            <Link href="/fr/sources">{t.links.sources}</Link>
-            {" · "}
-            <Link href="/fr/securite">{t.links.securite}</Link>
+          <p className="liens">
+            <Link className="button button-quiet button-petit" href="/fr/outils">{t.links.outils}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/sources">{t.links.sources}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/securite">{t.links.securite}</Link>
           </p>
         </div>
       </TextPage>

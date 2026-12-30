@@ -15,7 +15,8 @@
 @media (max-width: 560px) { .prep-kit section:has(.reminder-lines) .fields { grid-template-columns: 1fr; } }
 /* « Qui porte quoi » : sous la ligne, sur toute sa largeur. */
 .prep-holders { grid-column: 1 / -1; margin: -.5rem 0 0 2.05rem; }
-.prep-holders summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: .875rem; text-decoration: underline; text-underline-offset: .2em; }
+.prep-holders summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: .875rem; font-weight: 600; }
+.prep-holders summary::marker { color: var(--as-ink-muted); }
 .prep-holders fieldset { display: flex; flex-wrap: wrap; gap: 0 1rem; margin: 0; padding: 0; border: 0; }
 .prep-holders label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
 .prep-carried { display: grid; gap: .5rem; margin: 0; }

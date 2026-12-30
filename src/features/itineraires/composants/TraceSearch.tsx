@@ -9,6 +9,7 @@ import { activityIconOf } from "@/features/itineraires/logique/activity-icon";
 import type { Place, SearchSource } from "@/shared/recherche-lieux/places";
 import { formatElevation } from "@/shared/trace/format";
 import { fr } from "@/shared/i18n/fr";
+import { searchTexts } from "@/shared/i18n/fr-lieux";
 import { routeFacts, traceSearch as t } from "@/shared/i18n/fr-recherche";
 import { providers } from "@/shared/providers";
 import { SEARCH_SOURCES, type PlaceSearch } from "@/shared/recherche-lieux/usePlaceSearch";
@@ -45,7 +46,7 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
   const places = found?.places.status === "ok" ? found.places.places : null;
   const routes = found?.routes?.status === "ok" ? found.routes.routes : null;
   const input = <input id={fieldId} type="search" enterKeyHint="search" autoComplete="off" maxLength={200} placeholder={placeholder} value={search.input} onChange={(event) => search.setInput(event.target.value)} />;
-  const help = <More>{fr.search.sent[source](C2C_ENABLED)}</More>;
+  const help = <More>{searchTexts.sent[source](C2C_ENABLED)}</More>;
 
   return (
     <form className="search stack trace-search" role="search" onSubmit={(event) => { event.preventDefault(); void search.search(); }}>
@@ -67,19 +68,19 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
         <button type="submit" className="button button-primary" disabled={state.step === "searching"}>{t.submit}</button>
       </div>
       {!helpBeside && help}
-      {state.step === "refused" && <p role="alert" className="field-error">{fr.search.refused[state.problem]}</p>}
-      <p role="status" className="hint">{state.step === "searching" && fr.search.searching}</p>
+      {state.step === "refused" && <p role="alert" className="field-error">{searchTexts.refused[state.problem]}</p>}
+      <p role="status" className="hint">{state.step === "searching" && searchTexts.searching}</p>
       {found && (
         <>
           <section aria-labelledby="trace-search-routes" className="stack results">
             <h3 id="trace-search-routes">{t.routes}</h3>
             {found.routes === null && <p className="hint">{t.noRoutesByName}</p>}
-            {found.routes && found.routes.status !== "ok" && <p role="alert" className="notice notice-warn">{fr.search.routes[found.routes.status]}</p>}
+            {found.routes && found.routes.status !== "ok" && <p role="alert" className="notice notice-warn">{searchTexts.routes[found.routes.status]}</p>}
             {routes && (
               <>
-                <p role="status" className="hint">{routes.length ? fr.search.routes.found(routes.length) : fr.search.routes.nothing(found.query)}</p>
+                <p role="status" className="hint">{routes.length ? searchTexts.routes.found(routes.length) : searchTexts.routes.nothing(found.query)}</p>
                 {routes.length > 0 && (
-                  <ul className="places result-rows" aria-label={fr.search.routes.list}>
+                  <ul className="places result-rows" aria-label={searchTexts.routes.list}>
                     {routes.map((route) => (
                       <li key={route.id}>
                         <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => onPickRoute(route)}>
@@ -91,7 +92,7 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
                     ))}
                   </ul>
                 )}
-                <p className="hint">{fr.search.routes.credit}</p>
+                <p className="hint">{searchTexts.routes.credit}</p>
               </>
             )}
           </section>
@@ -102,16 +103,16 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
                 <span className="hint" aria-hidden="true">{t.placesFrom}</span>
                 <Segmented<SearchSource>
                   legend={t.placesFrom} value={search.source} onChange={search.chooseSource}
-                  options={SEARCH_SOURCES.map((value) => ({ value, label: fr.search.sources[value] }))}
+                  options={SEARCH_SOURCES.map((value) => ({ value, label: searchTexts.sources[value] }))}
                 />
                 <More label={t.placesFrom}>{t.placesFromNote}</More>
               </div>
             )}
-            {found.places.status !== "ok" && <p role="alert" className="notice notice-warn">{fr.search[found.places.status]}</p>}
-            {found.places.status === "ok" && found.places.missing && <p role="alert" className="notice notice-warn">{fr.search.partial[found.places.missing]}</p>}
+            {found.places.status !== "ok" && <p role="alert" className="notice notice-warn">{searchTexts[found.places.status]}</p>}
+            {found.places.status === "ok" && found.places.missing && <p role="alert" className="notice notice-warn">{searchTexts.partial[found.places.missing]}</p>}
             {places && (
               <>
-                <p role="status" className="hint">{places.length ? fr.search.found(places.length) : fr.search.nothing[source](found.query)}</p>
+                <p role="status" className="hint">{places.length ? searchTexts.found(places.length) : searchTexts.nothing[source](found.query)}</p>
                 {places.length > 0 && (
                   <ul className="places result-rows" aria-label={t.places}>
                     {places.map((place) => (
@@ -124,7 +125,7 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
                     ))}
                   </ul>
                 )}
-                <p className="hint">{fr.search.credit[source]}</p>
+                <p className="hint">{searchTexts.credit[source]}</p>
               </>
             )}
           </section>

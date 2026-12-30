@@ -1,7 +1,23 @@
-/** Cadrage de la caméra de l'accueil (les vues de chaque étape sont dans `journey.ts`). */
+/** Cadrage de la caméra de l'accueil : une vue, que la main peut tourner. */
 import { surfaceHeightAt, type Relief } from "./relief";
 
 export type Pose = { azimuth: number; elevation: number; distance: number; target: [number, number, number] };
+
+export type Stop = {
+  /** Part du fil rouge dessinée, de 0 à 1 : le point est à son bout. */
+  along: number;
+  /** Cible de la caméra : 0 = centre du massif, 1 = le point rouge. */
+  follow: number;
+  /** Angles en degrés (azimut 0 = caméra au sud, 90 = à l'est), distance en kilomètres. */
+  azimuth: number;
+  elevation: number;
+  distance: number;
+  /** Décalage horizontal de la scène sur grand écran, en part de la largeur : l'inverse du côté du texte. */
+  shift: number;
+};
+
+/** La page tient sur un écran : la trace entière, le massif à droite du titre. */
+export const HOME_VIEW: Stop = { along: 1, follow: 0.15, azimuth: 92, elevation: 44, distance: 34, shift: 0.18 };
 
 /** Rotation maximale du relief à la main, en degrés. */
 export const MAX_TURN = 40;
@@ -30,7 +46,7 @@ export function verticalFov(aspect: number): number {
 
 export const portraitDistance = (aspect: number) => (aspect >= 1 ? 1 : Math.min(1.35, aspect ** -0.35));
 
-/** Caméra d'une étape : où elle regarde et d'où, point rouge en `head`, tournée à la main de `turn` et `tilt` degrés. */
+/** Caméra d'une vue : où elle regarde et d'où, point rouge en `head`, tournée à la main de `turn` et `tilt` degrés. */
 export function stopCamera(
   stop: { follow: number; azimuth: number; elevation: number; distance: number },
   head: [number, number, number],
@@ -55,4 +71,15 @@ export function inSight(relief: Relief, from: [number, number, number], to: [num
     if (y < ((surfaceHeightAt(relief, u, v) - relief.min) / 1000) * exaggeration) return false;
   }
   return true;
+}
+
+/**
+ * Ressort amorti sans rebond : la valeur rejoint son but en partant en douceur, et le mouvement est le même à toute
+ * cadence d'images. Rend la nouvelle valeur et sa vitesse.
+ */
+export function glide(value: number, speed: number, goal: number, seconds: number, rate = 4): [number, number] {
+  const decay = Math.exp(-rate * seconds);
+  const gap = value - goal;
+  const push = (speed + rate * gap) * seconds;
+  return [goal + (gap + push) * decay, (speed - rate * push) * decay];
 }

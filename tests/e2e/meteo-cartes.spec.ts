@@ -97,6 +97,30 @@ test("prévision DWD : heure demandée, « Image suivante » au clavier, puis ch
   await expect(bar(page)).toHaveCount(0);
 });
 
+test("carte agrandie : la barre de temps reste visible et utilisable ; masquée, elle part avec la carte", async ({ page }) => {
+  await open(page);
+  await choice(page).selectOption({ label: "Pluie prévue" });
+  await expect(bar(page)).toBeVisible();
+  const before = await validity(page).textContent();
+  await page.getByRole("button", { name: "Agrandir la carte", exact: true }).click();
+  expect(await isUncovered(bar(page).getByRole("button", { name: "Lecture" }))).toBe(true);
+  await bar(page).getByRole("button", { name: "Image suivante" }).click();
+  await expect(validity(page)).not.toHaveText(before!);
+  const viewport = page.viewportSize()!;
+  const [canvas, times] = [(await map(page).boundingBox())!, (await bar(page).boundingBox())!];
+  expect(times.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
+  expect(times.y + times.height).toBeLessThanOrEqual(viewport.height);
+  expect(canvas.height).toBeGreaterThan(viewport.height / 3);
+  await page.getByRole("button", { name: "Réduire la carte", exact: true }).click();
+  await bar(page).getByRole("button", { name: "Lecture" }).click();
+  await page.getByRole("button", { name: "Masquer la carte", exact: true }).click();
+  await expect(bar(page)).toBeHidden();
+  await page.getByRole("button", { name: "Afficher la carte", exact: true }).click();
+  await expect(bar(page)).toBeVisible();
+  // La lecture s'arrête avec la carte : « Pause » n'était plus à portée.
+  await expect(bar(page).getByRole("button", { name: "Lecture" })).toHaveAttribute("aria-pressed", "false");
+});
+
 test("neige vue du satellite : un jour, pas une heure", async ({ page, network }) => {
   await open(page);
   await choice(page).selectOption({ label: "Neige vue du satellite" });

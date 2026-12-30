@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mergeOutings, sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
+import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
 import { keepPrivate, withoutPrivate } from "@/features/preparation-sorties/logique/sortie/on-device";
+import { alreadyKept, stampEdit } from "@/features/preparation-sorties/logique/sortie/record";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 
 /**
@@ -104,9 +105,10 @@ export async function writeOuting(mine: SavedOuting, base: SavedOuting | null): 
         if (base && request.result === undefined) return;
         try {
           const now = new Date().toISOString();
-          const stored = base && readSavedOuting(request.result);
+          const stored = readSavedOuting(request.result);
           // Sans base, cet écran n'a pas lu la version gardée (compte, fichier) : ce que l'appareil garde reste.
-          written = base && stored ? mergeOutings(base, mine, stored, now) : { ...keepPrivate(mine, readSavedOuting(request.result)), savedAt: now };
+          const next = base && stored ? mergeOutings(base, mine, stored, now) : { ...keepPrivate(mine, stored), savedAt: now };
+          written = stampEdit(stored, mine, next);
           store.put(written);
         } catch (error) {
           failure = error;
@@ -148,7 +150,7 @@ export async function restoreOutings(outings: SavedOuting[]): Promise<Restored> 
         }
         // Une version gardée illisible ne s'écrase pas sans le dire.
         const stored = readSavedOuting(raw);
-        if (stored && sameContent(withoutPrivate(stored), withoutPrivate(outing))) result.same += 1;
+        if (stored && alreadyKept(withoutPrivate(stored), withoutPrivate(outing))) result.same += 1;
         else result.conflicts.push({ file: outing, kept: stored });
       }
     };

@@ -121,8 +121,12 @@ function mergeDone(base: Done | null, mine: Done | null, stored: Done | null): D
 /** Une version telle qu'elle se relit du stockage, pour comparer ce qui est comparable. */
 const asStored = (outing: SavedOuting) => readSavedOuting(outing) ?? outing;
 
-/** Deux versions qui ne diffèrent que par l'heure d'enregistrement. */
-export const sameContent = (a: SavedOuting, b: SavedOuting) => sameValue({ ...asStored(a), savedAt: "" }, { ...asStored(b), savedAt: "" });
+/** Deux versions qui ne diffèrent que par leurs heures. De la marque d'enregistrement, seule la présence compte. */
+const timeless = (outing: SavedOuting) => {
+  const stored = asStored(outing);
+  return { ...stored, savedAt: "", editedAt: undefined, recordedAt: stored.recordedAt ? "oui" : undefined };
+};
+export const sameContent = (a: SavedOuting, b: SavedOuting) => sameValue(timeless(a), timeless(b));
 
 /** Rend `mine` quand personne d'autre n'a écrit. `savedAt` est celui du moment de l'écriture. */
 export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: SavedOuting, savedAt: string): SavedOuting {

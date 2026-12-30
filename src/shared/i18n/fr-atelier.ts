@@ -107,7 +107,7 @@ export const frAtelier = {
     failed: "Enregistrement impossible : le navigateur a refusé (navigation privée, stockage plein ou refusé). Ta préparation reste à l’écran.",
     openReport: "Reporter ou annuler",
     reportTitle: "Reporter ou annuler",
-    reportNote: "Chaque choix enregistre ta préparation sur cet appareil : tu pourras la reprendre quand tu veux.",
+    reportNote: "Chaque choix est enregistré sur cet appareil.",
     newDateLabel: "Choisir une autre date",
     saveNewDate: "Enregistrer la nouvelle date",
     noDate: "Reporter sans date",
@@ -125,7 +125,7 @@ export const frAtelier = {
   },
   stages: {
     title: "Étapes par jour",
-    intro: "Choisis où tu dors : AlpiSafe coupe la trace à ces points de passage et calcule chaque journée d’après tes vitesses. Ajoute d’abord les points de passage dans « Points de passage ».",
+    intro: "Choisis où tu dors parmi tes points de passage, à ajouter d’abord dans « Points de passage ».",
     nightsLegend: (max: number) => `Nuits (${max} au plus, une par fin de journée)`,
     noPoints: "Aucun point de passage où dormir : ajoute-en d’abord.",
     full: (max: number) => `${max} nuits choisies : décoches-en une pour en choisir une autre.`,

@@ -1,12 +1,13 @@
 import { extremes, longDate, outingHours, outingWindow, phenomena, phenomenonText, shortHour, type DayView, type Extreme, type Notice, type Passage, type Total } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatAmount, formatMoment, formatWhole, roundPoint, type Day, type Hour } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fr } from "@/shared/i18n/fr";
+import { readFirstTexts } from "@/shared/i18n/fr-meteo-lecture";
 import type { ShownForecast } from "./useWeather";
 
 /** Le point haut de la trace : lu dans ses altitudes, jamais corrigé. */
 export type HighPoint = { lat: number; lng: number; ele: number };
 
-const texts = fr.weather.read;
+const texts = readFirstTexts;
 
 export function WeatherAlerts({ notices }: { notices: Notice[] }) {
   if (!notices.length) return null;

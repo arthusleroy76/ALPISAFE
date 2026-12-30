@@ -242,18 +242,20 @@ test("Itinéraire : horaire, passages, puis demi-tour avant les refuges et la va
   expect(order).toEqual(["Horaire estimé", "Jour et nuit", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
 });
 
-test("Équipe et Fiche : carte masquée, deux colonnes ; carte rouverte à côté, une colonne dans le panneau de travail", async ({ page }) => {
+test("Équipe et Fiche : carte masquée, deux colonnes ; carte affichée à côté, une colonne dans le panneau de travail", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Organisation" }).click();
   const columns = () => page.locator(".step-columns").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  // La carte est là d'office : c'est en la masquant que le panneau prend toute la largeur.
+  await page.getByRole("button", { name: "Masquer la carte" }).click();
   for (const step of ["Équipe", "Fiche"] as const) {
     await goToStep(page, step);
     await expect.poll(columns, { message: step }).toBe(2);
   }
   // Ce qui reste à vérifier se lit avant ce qui a changé.
   await expect(page.getByTestId("briefing").getByRole("heading", { level: 3 }).first()).toHaveText("À vérifier");
-  await page.getByRole("button", { name: "Rouvrir la carte" }).click();
+  await page.getByRole("button", { name: "Afficher la carte" }).click();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map", "side");
   await expect.poll(columns).toBe(1);
   expect(await page.evaluate(() => document.querySelector(".panel")!.scrollWidth - document.querySelector(".panel")!.clientWidth)).toBe(0);

@@ -157,6 +157,7 @@ export const frAdministration = {
       declaration_ajoutee: "Déclaration ajoutée",
       declaration_confirmee: "Déclaration reconfirmée",
       declaration_retiree: "Déclaration retirée",
+      avis_retire: "Avis de visite retiré",
       confirmation_retiree: "Reconfirmation annulée",
       declaration_remplacee: "Déclaration remplacée",
       declaration_acceptee: "Proposition acceptée",

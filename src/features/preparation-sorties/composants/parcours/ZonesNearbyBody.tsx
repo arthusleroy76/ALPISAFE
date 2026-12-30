@@ -6,7 +6,7 @@ import { useState } from "react";
 import ZonesSection from "@/features/zones-protegees/composants/ZonesSection";
 import { useZones } from "@/features/zones-protegees/composants/useZones";
 import type { Segments } from "@/features/zones-protegees/logique/geometry";
-import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { frZones } from "@/shared/i18n/fr-zones";
 import type { MapMark } from "./usePrepMap";
 
@@ -24,7 +24,7 @@ export default function ZonesNearbyBody({ segments, unreadable, placeHref, onMar
     return (
       <>
         <p>{unreadable ? frZones.prep.unreadable : frZones.prep.none}</p>
-        <p className="prep-links"><Link href={placeHref}>{fr.prepare.organisation.attachTrack}</Link></p>
+        <p className="prep-links"><Link href={placeHref}>{organisationTexts.attachTrack}</Link></p>
       </>
     );
   }

@@ -59,27 +59,23 @@ test.describe("sans JavaScript", () => {
 
 const YEAR_1973 = /1973 : vert, trait tireté/;
 const YEAR_2023 = /2023 : cyan, trait plein/;
-const show = (page: Page) => page.getByRole("button", { name: "Afficher la carte" });
 const map = (page: Page) => page.locator(".glacier-carte");
 const contours = (network: Network, year = "") => network.requests.filter(({ url }) => url.includes(`/data/climat/suisse-${year}`));
 const background = (network: Network) => network.requests.filter(({ url }) => url.includes("openfreemap"));
 
 async function showMap(page: Page) {
   await page.goto(PATH);
-  await show(page).click();
   await expect(map(page)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
 }
 
-test("rien ne part avant le clic : ni carte, ni contours", async ({ page, network }) => {
-  await page.goto(PATH);
-  await expect(show(page)).toBeEnabled();
-  await page.waitForTimeout(1000);
-  expect(contours(network)).toHaveLength(0);
-  expect(background(network)).toHaveLength(0);
-  await expect(page.locator(".maplibregl-map")).toHaveCount(0);
+test("la carte et les contours arrivent sans aucun geste, rien d'autre que le fond et le relief ne part", async ({ page, network }) => {
+  await showMap(page);
+  await expect.poll(() => contours(network).length).toBe(4);
+  expect(background(network).length).toBeGreaterThan(0);
+  expect(network.requests.filter(({ url }) => /dwd|rainviewer|eumetsat|earthdata|open-meteo|overpass/.test(url))).toHaveLength(0);
 });
 
-test("au clic, les deux contours sur les Alpes suisses, avec légende, source, limites et crédits", async ({ page, network }) => {
+test("les deux contours sur les Alpes suisses, avec légende, source, limites et crédits", async ({ page, network }) => {
   await showMap(page);
   // Chaque fichier est demandé par la page (pour dire l'attente et la panne), puis par la carte.
   await expect.poll(() => contours(network, "1973").length).toBe(2);
@@ -182,33 +178,31 @@ test("fond en panne : un texte, et Réessayer redemande les tuiles", async ({ pa
 test.describe("code de la carte", () => {
   test.use({ serviceWorkers: "block" });
 
-  /** Retient le code demandé après le chargement de la page, puis le refuse ou le laisse passer. */
+  /** Retient le seul morceau de code de la carte, demandé à l'arrivée, puis le refuse ou le laisse passer. */
   async function holdCode(page: Page) {
-    await page.goto(PATH);
-    await expect(show(page)).toBeEnabled();
-    await page.waitForLoadState("networkidle");
     let decide: (pass: boolean) => void = () => {};
     const decided = new Promise<boolean>((resolve) => (decide = resolve));
-    await page.route("**/_next/static/**", async (route) => ((await decided) ? route.fallback() : route.abort()));
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      const response = await route.fetch();
+      if (!(await response.text()).includes("glacier-carte") || (await decided)) return route.fulfill({ response });
+      return route.abort();
+    });
+    await page.goto(PATH);
     return decide;
   }
 
-  test("en panne : un texte, et le bouton garde le clavier", async ({ page }) => {
+  test("en panne : un texte et « Réessayer », qui garde le clavier", async ({ page }) => {
     const decide = await holdCode(page);
-    await show(page).press("Enter");
-    const button = page.locator("#carte button");
-    await expect(button).toBeFocused();
     decide(false);
     await expect(page.getByRole("alert").filter({ hasText: "La carte ne se charge pas" })).toBeVisible();
-    await expect(button).toBeFocused();
-    await page.unroute("**/_next/static/**");
+    const button = page.locator("#carte button");
+    await page.unroute("**/_next/static/**/*.js");
     await button.press("Enter");
     await expect(map(page)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
   });
 
-  test("arrivé tard, il ne reprend pas le clavier parti ailleurs", async ({ page }) => {
+  test("arrivée d'office, elle ne prend pas le clavier parti ailleurs", async ({ page }) => {
     const decide = await holdCode(page);
-    await show(page).press("Enter");
     const elsewhere = page.getByRole("link", { name: "Le tableau", exact: true });
     await elsewhere.focus();
     decide(true);
@@ -240,7 +234,6 @@ test("sans WebGL, un texte le dit et le tableau reste", async ({ page }) => {
     } as typeof original;
   });
   await page.goto(PATH);
-  await show(page).click();
   await expect(page.getByText("La carte ne s’affiche pas sur cet appareil")).toContainText("156 glaciers dont le front est mesuré");
   await expect(page.locator("table tbody tr")).toHaveCount(156);
 });

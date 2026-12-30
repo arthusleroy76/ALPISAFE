@@ -43,7 +43,7 @@ export default function SafetyPage() {
           )}
           <li>{fr.emergency112}</li>
         </ul>
-        <p><Link href="/fr/comment-c-est-fait" prefetch={false}>{frCommentCEstFait.elsewhere}</Link></p>
+        <p><Link className="button button-quiet button-petit" href="/fr/comment-c-est-fait" prefetch={false}>{frCommentCEstFait.elsewhere}</Link></p>
         </section>
         <section aria-labelledby="trace">
         <h2 id="trace">Ta trace GPX</h2>

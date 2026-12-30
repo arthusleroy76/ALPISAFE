@@ -9,10 +9,11 @@ import { setOf } from "@/features/itineraires/logique/official-sets";
 import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
 import { isRouteSource } from "@/shared/validation/links";
 import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { useParcours } from "./PrepContext";
 import { RouteCredit } from "./RouteCredit";
 
-const t = fr.prepare.place;
+const t = placeTexts;
 
 /** « Aucun tracé fourni » et « tracé contributif, à vérifier » restent deux états distincts. */
 export function TrackStatus({ outing, track }: { outing: SavedOuting; track: ParsedGpx | null }) {

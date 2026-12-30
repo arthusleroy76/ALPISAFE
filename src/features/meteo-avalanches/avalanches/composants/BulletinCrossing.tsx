@@ -79,7 +79,7 @@ export function BulletinCrossing({ track, avalanche, euregio, italyAran, onPorti
   const result = done?.result;
   return (
     <div className="stack" data-testid="bulletin-crossing">
-      <p className="hint">{t.hint}</p>
+      <p className="hint">{t.hint} <More label="Bulletins croisés">{t.how}</More></p>
       <div className="field">
         <label>
           <span>{t.massifLabel}</span>
