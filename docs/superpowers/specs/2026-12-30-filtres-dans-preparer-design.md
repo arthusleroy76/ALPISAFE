@@ -2,7 +2,7 @@
 
 ## Besoin
 
-Dans `/fr/preparer`, étape Lieu et date, la liste « Itinéraires de la zone » écrit la cotation de la source et se filtre (cotation d'abord, puis activité, dénivelé, altitude, longueur). L'ancienne carte `/fr/carte/outils` ne change pas.
+Dans `/fr/preparer`, étape Lieu et date, la liste « Itinéraires de la zone » écrit la cotation de la source et se filtre (cotation d'abord, puis activité, dénivelé, altitude, longueur). L'ancienne carte `/fr/carte/outils` garde son affichage et lit le même ordre des degrés.
 
 ## Choix
 
@@ -11,7 +11,7 @@ Dans `/fr/preparer`, étape Lieu et date, la liste « Itinéraires de la zone »
 - Une seule échelle est filtrée à la fois. Aucune conversion entre échelles, aucune cotation déduite, aucune couleur de danger.
 - Les échelles qui ne sont pas une difficulté (engagement, risques objectifs, équipement en place, expositions) sont rangées à part dans le choix.
 - Une valeur hors de la liste d'une échelle (ABO, « K2 » dans l'échelle OpenStreetMap) n'a pas de rang : elle compte comme non cotée.
-- L'ordre propre à Préparer passe par le paramètre `order` de `applyFilters` et `filterOptions`. Sans lui, l'ancienne carte lit comme avant.
+- L'ordre des degrés passe par le paramètre obligatoire `order` de `applyFilters` et `filterOptions` : Préparer et l'ancienne carte donnent `GRADE_ORDER`.
 - Code chargé avec la recherche seulement : `ZoneList.tsx`, `ZoneFilters.tsx`, `zone.css`, `itineraires/logique/scale-order.ts`, `shared/i18n/fr-filtres.ts`.
 
 ## Sources lues
@@ -25,4 +25,3 @@ Lues par `mountain-expert` le 30/12/2026 :
 ## Limites
 
 - Un itinéraire non reçu (liste coupée par la source ou par le plafond de 50 par source) n'est pas filtré.
-- L'ancienne carte garde l'ordre faux (ED4 à ED7 avant F, « Difficile » avant « Facile »).

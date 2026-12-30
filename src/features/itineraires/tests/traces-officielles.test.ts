@@ -7,6 +7,7 @@ import { applyFilters, filterOptions, NO_FILTERS } from "@/features/itineraires/
 import { overpassListQuery, overpassRouteQuery, osmSearches, parseOverpassList, parseOverpassRoute } from "@/features/itineraires/logique/osm";
 import { parseOverpassWay, parseOverpassWays } from "@/features/itineraires/logique/osm-ways";
 import { lengthOf } from "@/features/itineraires/logique/route-compare";
+import { GRADE_ORDER } from "@/features/itineraires/logique/scale-order";
 import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
 import { parseSwissDate, parseSwissList, parseSwissRoute } from "@/features/itineraires/logique/swiss";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
@@ -129,12 +130,12 @@ describe("filtre de longueur", () => {
   const list = [route(1, 3000), route(2, 8000), route(3, 15000), route(4)];
 
   it("propose la plage en km et compte à part les itinéraires sans longueur", () => {
-    expect(filterOptions(list).lengthKm).toEqual({ min: 3, max: 15 });
-    expect(filterOptions([route(4)]).lengthKm).toBeNull();
-    const out = applyFilters(list, { ...NO_FILTERS, lengthKm: { min: 5, max: 10 } });
+    expect(filterOptions(list, GRADE_ORDER).lengthKm).toEqual({ min: 3, max: 15 });
+    expect(filterOptions([route(4)], GRADE_ORDER).lengthKm).toBeNull();
+    const out = applyFilters(list, { ...NO_FILTERS, lengthKm: { min: 5, max: 10 } }, GRADE_ORDER);
     expect(out.shown.map((r) => r.id)).toEqual([2]);
     expect(out.missing.length).toBe(1);
-    expect(applyFilters(list, { ...NO_FILTERS, lengthKm: { min: null, max: 8 }, showMissing: { length: true } }).shown.map((r) => r.id)).toEqual([1, 2, 4]);
+    expect(applyFilters(list, { ...NO_FILTERS, lengthKm: { min: null, max: 8 }, showMissing: { length: true } }, GRADE_ORDER).shown.map((r) => r.id)).toEqual([1, 2, 4]);
   });
 });
 

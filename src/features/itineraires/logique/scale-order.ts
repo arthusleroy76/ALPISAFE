@@ -1,5 +1,5 @@
 /**
- * Échelles de cotation filtrables dans « Préparer », chacune avec son ordre propre : jamais de conversion entre elles.
+ * Échelles de cotation filtrables dans « Préparer » et sur l'ancienne carte, chacune avec son ordre propre : jamais de conversion entre elles.
  * À part de `grade-scales.ts` pour n'arriver qu'avec le filtre. Textes et ordres relus le 30/12/2026 (avis `mountain-expert`).
  */
 import type { GradeOrder } from "./filters";
