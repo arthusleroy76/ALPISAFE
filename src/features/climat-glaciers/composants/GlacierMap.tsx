@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import type { frPages } from "@/shared/i18n/fr-pages-outils";
 import { FRAME_EVENT, rowButtonId, type FramedGlacier } from "./frame-request";
-import { useHydrated } from "./useHydrated";
+import { useHydrated } from "@/shared/hooks/useHydrated";
 import type { GlacierMapViewProps } from "./GlacierMapView";
 
 export type GlacierMapTexts = (typeof frPages)["glaciersSuissesPage"]["map"];

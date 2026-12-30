@@ -25,6 +25,25 @@ async function setDay(page: Page, value: string) {
 }
 const weatherCalls = (requests: Array<{ url: string }>) => requests.filter(({ url }) => url.includes("open-meteo"));
 
+/** React ne révèle la barre du bas, envoyée à part, qu'à une image suivante : ici, bien après la lecture de l'adresse. */
+async function revealBarLate(page: Page) {
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => frame(callback), 1_000);
+  });
+}
+
+for (const path of ["/fr/preparer", "/fr/preparer/conditions"]) {
+  test(`barre révélée après la lecture de l’adresse : le navigateur reprend le HTML du serveur (${path})`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await revealBarLate(page);
+    await page.goto(path);
+    await expect(next(page)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
 test("secteur sans date, météo passée, date ajoutée, sortie retrouvée avec ce qui reste à vérifier", async ({ page }) => {
   await chooseMassif(page);
   await expect(page.getByText("Date pas encore fixée. Tu peux continuer et revenir à la météo plus tard.")).toBeVisible();
