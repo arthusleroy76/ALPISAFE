@@ -1,6 +1,6 @@
 # Boutons liquides (29/12/2026, rendu à valider par la personne)
 
-Le mouvement, les tons et la lueur décrits ici ont changé le 30/12/2026 : voir `2026-12-30-boutons-sens-pincement-design.md`. Les calques, la fusion, le « i » et « Aller à » restent valables.
+Les tons, la lueur et le mouvement à l'appui décrits ici ont changé le 30/12/2026 : voir `2026-12-30-boutons-sens-pincement-design.md`. Le contour qui suit le pointeur, les calques, la fusion, le « i » et « Aller à » restent valables.
 
 ## Demande
 Tous les boutons d'action deviennent des pilules liquides, jamais soulignées ni réduites à un cadre nu, dans la charte noir, os et braise. Trois tons rares : `data-tone="danger"` (action destructrice), `"valide"` (action faite ou validée, jamais « sûr » ni un feu vert sur une sortie), `"normal"` (action courante mise en avant). Deux références vidéo : des filtres à contour qui ondulent et fusionnent, et un bouton plein dont le contour suit le pointeur en une seule silhouette.

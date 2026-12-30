@@ -17,7 +17,7 @@ export default function CarnetFollow({ outing, past = false }: { outing: SavedOu
   return (
     <div className="carnet-follow">
       {past ? (
-        <button type="button" className="button button-quiet button-petit" aria-label={`${t.unfollow} : ${outing.title}`}
+        <button type="button" className="button button-quiet button-petit" data-tone="danger" aria-label={`${t.unfollow} : ${outing.title}`}
           onClick={() => keepKeyboard(outing.id, () => stopFollow(outing.id))}>{t.unfollow}</button>
       ) : (
         <FollowButton outing={outing} small />

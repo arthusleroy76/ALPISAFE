@@ -9,15 +9,15 @@ Relevé image par image (30 images par seconde) :
 - **appui** : le haut et le bas se pincent de 11 à 14 % chacun, à l'abscisse du pointeur, en 100 à 150 ms, et restent pincés tant qu'on appuie ;
 - **relâchement** : une petite onde part du pointeur vers les bouts et s'éteint en un tiers de seconde environ.
 
-Rien ne dépasse vers le pointeur : la pointe étirée du 29/12/2026 disparaît, avec son suivi hors du bouton.
+Après avoir vu ce rendu, la personne a demandé de garder la forme liquide du 29/12/2026 qui suit le curseur, avec le resserrement en plus. Le gonflement au survol de la vidéo n'est donc pas repris ; le pincement et l'onde le sont.
 
 ## Décidé pour le mouvement
-- `contour-liquide.ts` calcule un point tous les 5 px environ. Trois grandeurs : `gonfle`, `serre` et `onde`. Seule l'abscisse du pointeur compte.
+- `contour-liquide.ts` calcule un point tous les 5 px environ. Trois mouvements s'y ajoutent : la pointe vers le pointeur (`force`, survol), le pincement (`serre`, appui) et l'onde (`onde`, relâchement). La pointe se retire à mesure que le pincement vient.
 - Le pincement ne dépasse pas 6,5 px, pour ne pas toucher un libellé sur deux lignes.
 - Il remplace l'écrasement à 0,96, qui reste au doigt et au clavier.
 
 ## Sans surbrillance
-Demande de la personne en cours de lot : la lueur sous le curseur, le halo autour du bouton et le voile plus dense au survol sont retirés. Le jeton `halo` des tons disparaît, et le script ne suit plus que l'abscisse du pointeur. Le focus au clavier garde son anneau et son voile dense.
+Demande de la personne en cours de lot : la lueur sous le curseur, le halo autour du bouton et le voile plus dense au survol sont retirés. Le jeton `halo` des tons disparaît. Le focus au clavier garde son anneau et son voile dense.
 
 ## Décidé pour les couleurs
 - Règle et liste des actions : `docs/design-system.md`, section « Boutons ».

@@ -1,10 +1,10 @@
 /**
- * Boutons qui se déforment sous la souris ou le stylet : ils gonflent un peu au survol, se resserrent autour du pointeur à
+ * Boutons qui se déforment sous la souris ou le stylet : le contour suit le pointeur au survol, se resserre autour de lui à
  * l'appui, et une onde part vers les bouts au relâchement. Ce script ne pose qu'un attribut et des variables en ligne (React
  * réécrit le contenu des boutons, on n'y ajoute aucun nœud).
  */
 import { adopter } from "./adopter";
-import { chemin, contour, ONDE } from "./contour-liquide";
+import { chemin, contour, ONDE, PORTEE } from "./contour-liquide";
 
 const BOUTONS = ".button, .theme-toggle, .chip-button";
 const VARIABLES = ["--forme", "--liquide-fond"];
@@ -22,8 +22,8 @@ const CALQUES = `
 
 /** Ressort amorti : `v` la position, `dv` la vitesse. */
 type Ressort = { v: number; dv: number };
-/** `force` : 1 sous le pointeur. `serre` : 1 pendant l'appui. `onde` : secondes depuis le relâchement. */
-type Etat = { x: Ressort; force: Ressort; serre: Ressort; viseX: number; tient: boolean; appuie: boolean; onde: number };
+/** `force` : 1 sous le pointeur. `serre` : 1 pendant l'appui. `agite` : 1 quand le pointeur bouge. `onde` : secondes depuis le relâchement. */
+type Etat = { x: Ressort; y: Ressort; force: Ressort; serre: Ressort; viseX: number; viseY: number; agite: number; phase: number; tient: boolean; appuie: boolean; onde: number };
 
 function avancer(r: Ressort, vise: number, raideur: number, amorti: number, dt: number) {
   r.dv += ((vise - r.v) * raideur * raideur - r.dv * 2 * amorti * raideur) * dt;
@@ -59,7 +59,11 @@ export function brancher(premier?: PointerEvent): () => void {
 
   const dessiner = (bouton: HTMLElement, e: Etat) => {
     const { offsetWidth: l, offsetHeight: h } = bouton;
-    const dehors = contour({ l, h, x: e.x.v, gonfle: e.force.v * (1 - e.serre.v), serre: e.serre.v, onde: e.onde });
+    const rond = l <= h * 1.2;
+    const vague = bouton.matches(".button-primary") ? 0 : rond ? .4 : 1.2;
+    // À l'appui, la pointe se retire et laisse place au pincement. Un bouton rond suit à peine.
+    const suit = 1 - Math.min(Math.max(e.serre.v, 0), 1);
+    const dehors = contour({ l, h, x: e.x.v, y: e.y.v, force: e.force.v * suit * (rond ? .4 : 1), serre: e.serre.v, vague: vague * e.agite * suit, phase: e.phase, onde: e.onde });
     bouton.style.setProperty("--forme", `path("${chemin(dehors)}")`);
   };
 
@@ -76,13 +80,16 @@ export function brancher(premier?: PointerEvent): () => void {
       const appui = e.appuie ? 1 : 0;
       // Deux pas par image : le ressort reste stable même quand le navigateur saute des images.
       for (let i = 0; i < 2; i++) {
-        avancer(e.force, vise, 18, .5, dt / 2);
+        avancer(e.force, vise, 18, .34, dt / 2);
         avancer(e.serre, appui, 34, .55, dt / 2);
         avancer(e.x, e.viseX, 30, .7, dt / 2);
+        avancer(e.y, e.viseY, 30, .7, dt / 2);
       }
       e.onde = Math.min(e.onde + dt, ONDE);
+      e.agite = Math.max(0, e.agite - dt / .9);
+      e.phase += dt * 6;
       const calmes = [[e.force, vise], [e.serre, appui]] as const;
-      const pose = e.onde === ONDE && calmes.every(([r, but]) => Math.abs(r.v - but) < .01 && Math.abs(r.dv) < .1) && Math.abs(e.x.v - e.viseX) < .5 && Math.abs(e.x.dv) < 4;
+      const pose = e.onde === ONDE && calmes.every(([r, but]) => Math.abs(r.v - but) < .01 && Math.abs(r.dv) < .1) && Math.hypot(e.x.v - e.viseX, e.y.v - e.viseY) < .5 && Math.hypot(e.x.dv, e.y.dv) < 4 && !e.agite;
       if (pose && !e.tient) ranger(bouton);
       else {
         dessiner(bouton, e);
@@ -120,12 +127,25 @@ export function brancher(premier?: PointerEvent): () => void {
     if (event.pointerType === "touch" || calme.matches || force.matches) return toutRanger();
     let vise = event.target instanceof Element ? event.target.closest<HTMLElement>(BOUTONS) : null;
     if (vise && (eteint(vise) || vise.matches(":focus-visible"))) vise = null;
-    for (const [bouton, e] of gouttes) if (bouton !== vise) Object.assign(e, { tient: false, appuie: false });
+    for (const [bouton, e] of gouttes) {
+      if (!e.tient || bouton === vise) continue;
+      e.appuie = false;
+      // Hors de tout bouton, la pointe suit encore un peu le pointeur.
+      const cadre = bouton.getBoundingClientRect();
+      const x = event.clientX - cadre.left;
+      const y = event.clientY - cadre.top;
+      const r = Math.min(cadre.width, cadre.height) / 2;
+      const ecart = Math.hypot(x - Math.min(Math.max(x, r), cadre.width - r), y - Math.min(Math.max(y, r), cadre.height - r)) - r;
+      if (vise || ecart > PORTEE) e.tient = false;
+      else Object.assign(e, { viseX: x, viseY: y, agite: 1 });
+    }
     if (vise) {
-      const x = event.clientX - vise.getBoundingClientRect().left;
+      const cadre = vise.getBoundingClientRect();
+      const x = event.clientX - cadre.left;
+      const y = event.clientY - cadre.top;
       let e = gouttes.get(vise);
       if (!e) {
-        e = { x: { v: x, dv: 0 }, force: { v: 0, dv: 0 }, serre: { v: 0, dv: 0 }, viseX: x, tient: true, appuie: false, onde: ONDE };
+        e = { x: { v: x, dv: 0 }, y: { v: y, dv: 0 }, force: { v: 0, dv: 0 }, serre: { v: 0, dv: 0 }, viseX: x, viseY: y, agite: 1, phase: 0, tient: true, appuie: false, onde: ONDE };
         gouttes.set(vise, e);
         peindre(vise);
         vise.setAttribute("data-liquide", "plein");
@@ -133,7 +153,7 @@ export function brancher(premier?: PointerEvent): () => void {
         tailles.observe(vise);
         roles.observe(vise, { attributeFilter: ["class", "data-tone", "aria-pressed", "aria-disabled", "disabled"] });
       }
-      Object.assign(e, { viseX: x, tient: true });
+      Object.assign(e, { viseX: x, viseY: y, tient: true, agite: 1 });
     }
     reveiller();
   };
@@ -141,7 +161,10 @@ export function brancher(premier?: PointerEvent): () => void {
   const appuyer = (event: PointerEvent) => {
     if (event.button !== 0) return;
     bouge(event);
-    for (const e of gouttes.values()) if (e.tient) e.appuie = true;
+    // La pointe peut tenir hors du bouton : seul celui qui reçoit l'appui se resserre.
+    const vise = event.target instanceof Element ? event.target.closest<HTMLElement>(BOUTONS) : null;
+    const e = vise && gouttes.get(vise);
+    if (e?.tient) e.appuie = true;
     reveiller();
   };
 
