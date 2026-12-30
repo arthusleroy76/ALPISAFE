@@ -233,11 +233,11 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   const styleInput = useMemo(
     () => ({
       palette: getDirection(ACTIVE_DIRECTION)[theme], basemap: "topo-alpes" as const, terrain: threeD,
-      providers: { ...providers, terrain: { ...providers.terrain, enabled: providers.terrain.enabled && !relief.terrainDown, attribution: providers.terrain.attribution.replace(/^Relief : /, frame.reliefCredit) } },
+      providers: { ...providers, terrain: { ...providers.terrain, attribution: providers.terrain.attribution.replace(/^Relief : /, frame.reliefCredit) } },
       layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE, structures: true,
       names: { language: locale, tag: LOCALE_TAGS[locale], spots: frame.mapSpots },
     }),
-    [theme, locale, frame, threeD, relief.terrainDown],
+    [theme, locale, frame, threeD],
   );
   const marked = useMemo(() => (point ? { lng: point.lng, lat: point.lat, name: point.name ?? refugeLabels.unnamed(point.category) } : null), [point, refugeLabels]);
   const me = useMemo(() => (position ? { ...position, name: t.you } : null), [position, t]);

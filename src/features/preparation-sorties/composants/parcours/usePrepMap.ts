@@ -105,10 +105,10 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const styleInput = useMemo(
     () => ({
       palette: getDirection(ACTIVE_DIRECTION)[theme],
-      providers: relief.terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers,
-      basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE,
+      // Relief en panne : la carte repasse à plat, mais le fournisseur reste, pour que les pentes le disent et le redemandent.
+      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE,
     }),
-    [theme, basemap, segments, waypoints, threeD, relief.terrainDown],
+    [theme, basemap, segments, waypoints, threeD],
   );
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
 

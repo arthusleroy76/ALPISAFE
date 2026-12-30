@@ -52,3 +52,7 @@
 .prep-mini-slot:has([data-map-size="large"]) { position: static; }
 /* Un rappel qui ne se touche pas n'est pas cerné. */
 .map-options .chip, .overlay-status > .chip { border-color: transparent; }
+@media (max-width: 399px) {
+  .overlay-top .map-menu-button > span { display: none; }
+  .overlay-top .map-menu-button { width: 44px; padding-inline: 0; }
+}

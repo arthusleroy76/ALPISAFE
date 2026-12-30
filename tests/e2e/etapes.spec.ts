@@ -242,11 +242,13 @@ test("Itinéraire : horaire, passages, puis demi-tour avant les refuges et la va
   expect(order).toEqual(["Horaire estimé", "Jour et nuit", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
 });
 
-test("Équipe et Fiche : carte masquée, deux colonnes ; carte rouverte à côté, une colonne dans le panneau de travail", async ({ page }) => {
+test("Équipe et Fiche : carte masquée, deux colonnes ; carte affichée à côté, une colonne dans le panneau de travail", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Organisation" }).click();
   const columns = () => page.locator(".step-columns").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  // La carte est là d'office : c'est en la masquant que le panneau prend toute la largeur.
+  await page.getByRole("button", { name: "Masquer la carte" }).click();
   for (const step of ["Équipe", "Fiche"] as const) {
     await goToStep(page, step);
     await expect.poll(columns, { message: step }).toBe(2);

@@ -155,7 +155,7 @@ test("« Voir sur la carte » : ouvre la carte masquée, pose le parking ou l'ar
   await seed(page);
   const map = page.locator(".prep-mini-map");
   await map.getByRole("button", { name: "Masquer" }).click();
-  await expect(map.locator(".prep-map")).toHaveCount(0);
+  await expect(map.locator(".prep-map")).toBeHidden();
   await summary(page).click();
   await search(page).click();
   await expect(unmark(page)).toHaveCount(0);
