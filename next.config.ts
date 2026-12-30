@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
   env: { SKITOUR_ON: process.env.SKITOUR_API_KEY?.trim() ? "true" : "" },
   cacheComponents: true,
   partialPrefetching: true,
+  // Le cache de Turbopack, gardé d'un build à l'autre, a servi une ancienne feuille de style avec le nouveau code
+  // (en ligne le 30/12/2026, et sur une machine avant) : chaque build repart de zéro.
+  experimental: { turbopackFileSystemCacheForBuild: false },
   poweredByHeader: false,
   // Une seule version de chaque page : toujours sous le préfixe de langue.
   async redirects() {
