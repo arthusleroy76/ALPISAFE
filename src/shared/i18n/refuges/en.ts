@@ -335,6 +335,7 @@ export const en: RefugesWords = {
       pitchMore: "Tilt more",
       pitchLess: "Tilt less",
       pitchOff: "Available in 3D.",
+      missing: "These settings could not be loaded. Check your connection.",
       reset: "Reset the framing",
       points: ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"],
     },

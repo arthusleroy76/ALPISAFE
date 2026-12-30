@@ -336,6 +336,7 @@ export const de: RefugesWords = {
       pitchMore: "Stärker neigen",
       pitchLess: "Aufrichten",
       pitchOff: "Nur in 3D.",
+      missing: "Diese Einstellungen konnten nicht geladen werden. Prüfe deine Verbindung.",
       reset: "Ausschnitt zurücksetzen",
       points: ["Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"],
     },

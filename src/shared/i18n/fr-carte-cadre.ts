@@ -24,6 +24,7 @@ export const mapFrameTexts = {
   pitchMore: "Incliner davantage",
   pitchLess: "Redresser la vue",
   pitchOff: "Active en 3D.",
+  missing: "Ces réglages n’ont pas pu être chargés. Vérifie ta connexion.",
   reset: "Remettre le cadrage à zéro",
   /** Du nord, dans le sens des aiguilles d’une montre. */
   points: ["Nord", "Nord-est", "Est", "Sud-est", "Sud", "Sud-ouest", "Ouest", "Nord-ouest"] as readonly string[],
