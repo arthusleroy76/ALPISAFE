@@ -181,7 +181,7 @@ test("supprimée dans un autre onglet, l'enregistrement depuis la carte n'écrit
   expect(await stored(page)).toEqual([]);
 });
 
-test("une sortie suivie dont la trace a été retirée garde l'arrêt du suivi", async ({ page }) => {
+test("une sortie suivie dont la trace a été retirée se suit au lieu noté, et peut s'arrêter", async ({ page }) => {
   const name = await tracked(page);
   await toTools(page);
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
@@ -195,7 +195,9 @@ test("une sortie suivie dont la trace a été retirée garde l'arrêt du suivi",
   await expect.poll(async () => (await stored(page) as unknown as { main: unknown }[])[0].main).toBeNull();
   await toTools(page);
   await page.getByRole("tab", { name: "Organisation" }).click();
-  await expect(page.getByText("Sans tracé, le suivi n’observe plus rien.")).toBeVisible();
+  // Le lieu noté à l'import reste : c'est lui qui est comparé, et l'écran le dit. Sans date, la météo ne l’est pas.
+  const point = page.getByTestId("follow-point");
+  await expect(point).toContainText("Sans trace, le bulletin SLF, Euregio, AINEVA ou Val d’Aran est suivi en un seul point");
   await page.getByRole("button", { name: `Ne plus suivre : ${name}` }).click();
-  await expect(page.getByText("Sans tracé, le suivi n’observe plus rien.")).toHaveCount(0);
+  await expect(point).toHaveCount(0);
 });

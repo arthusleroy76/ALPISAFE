@@ -18,7 +18,9 @@ const ARAN = [42.7, 0.8] as const;
 const LOMBARDY_SOURCE = "AINEVA (ARPA Lombardia, CC BY 4.0)";
 const ARAN_SOURCE = "Val d’Aran (Lauegi, Conselh Generau d’Aran, CC BY 4.0)";
 
-async function observe([lat, lon]: readonly [number, number], down = "") {
+const placed = (lat: number, lng: number) => ({ id: "a", title: "Sortie fictive", details: { date: "" }, prep: { place: { lat, lng } } }) as unknown as SavedOuting;
+
+async function observe([lat, lon]: readonly [number, number], down = "", build = outing) {
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (url: string) => {
     asked.push(url);
@@ -27,7 +29,7 @@ async function observe([lat, lon]: readonly [number, number], down = "") {
       : new Response(JSON.stringify({ status: "ok", receivedAt: 1, bulletins: [bulletin(lat, lon)] }));
   });
   const { observeOuting } = await import("@/features/alertes/donnees/follow-observe");
-  return { observation: await observeOuting(outing(lat, lon)), asked };
+  return { observation: await observeOuting(build(lat, lon)), asked };
 }
 
 afterEach(() => {
@@ -49,6 +51,11 @@ describe("observeOuting, Italie et Val d’Aran", () => {
     const { observation, asked } = await observe(ARAN);
     expect(asked).toContain("/api/avalanche/aran");
     expect(observation.bulletins[ARAN_SOURCE]).toBe(100);
+  });
+
+  it("suit la même source au lieu choisi quand la sortie n’a pas de trace", async () => {
+    const { observation } = await observe(LOMBARDY, "", placed);
+    expect(observation.bulletins[LOMBARDY_SOURCE]).toBe(100);
   });
 
   it("une panne laisse la source inconnue, pas « sans bulletin »", async () => {

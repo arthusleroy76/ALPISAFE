@@ -1,15 +1,15 @@
 "use client";
 
 import type { Change, FollowEntry } from "@/features/alertes/logique/follow-entry";
-import { frCompte } from "@/shared/i18n/fr-compte";
+import { frAlertes as t } from "@/shared/i18n/fr-alertes";
 
-const t = frCompte.alerts;
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });
 const hourFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const dayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const figure = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
-export const at = (time: number) => `le ${dateFormat.format(time)} à ${hourFormat.format(time).replace(":", " h ")}`;
+export const moment = (time: number) => `${dateFormat.format(time)} à ${hourFormat.format(time).replace(":", " h ")}`;
+export const at = (time: number) => `le ${moment(time)}`;
 
 function describe(change: Change): string {
   if (change.kind === "bulletin") {
