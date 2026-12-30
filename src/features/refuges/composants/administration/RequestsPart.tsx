@@ -114,7 +114,7 @@ function Request({ item, catalogue, busy, sending, onDecide }: {
           {reason.trim() && <p>{r.reason(reason.trim())}</p>}
           <div className="radm-actions">
             <button type="button" className="button button-primary" data-tone="valide" disabled={busy || held} onClick={() => { summary.current?.focus(); onDecide(item, true, decision(true)); }}>{sending ? t.grants.sending : r.confirm}</button>
-            <button type="button" className="button" disabled={busy} onClick={() => { edited.current = true; setReviewing(false); }}>{t.grants.edit}</button>
+            <button type="button" className="button" data-tone="moyen" disabled={busy} onClick={() => { edited.current = true; setReviewing(false); }}>{t.grants.edit}</button>
           </div>
         </div>
       ) : (
@@ -134,8 +134,8 @@ function Request({ item, catalogue, busy, sending, onDecide }: {
           </label>
           <p className="hint" id={`${title}-help`}>{r.reasonHelp}</p>
           <div className="radm-actions">
-            <button ref={accept} type="button" className="button button-primary" disabled={busy || held || !catalogue.ready} onClick={review}>{t.pending.accept}</button>
-            <button type="button" className="button" disabled={busy} onClick={() => onDecide(item, false, decision(false))}>{t.pending.refuse}</button>
+            <button ref={accept} type="button" className="button button-primary" data-tone="valide" disabled={busy || held || !catalogue.ready} onClick={review}>{t.pending.accept}</button>
+            <button type="button" className="button" data-tone="danger" disabled={busy} onClick={() => onDecide(item, false, decision(false))}>{t.pending.refuse}</button>
           </div>
         </>
       )}

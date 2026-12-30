@@ -81,7 +81,7 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
                 <input type="checkbox" checked={item.done} onChange={() => onChange(toggleItem(items, item.label))} />
                 <span>{item.label}</span>
               </label>
-              <button type="button" className="button button-quiet button-petit" onClick={() => onChange(items.filter((other) => other !== item))} aria-label={`Retirer ${item.label}`}>Retirer</button>
+              <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => onChange(items.filter((other) => other !== item))} aria-label={`Retirer ${item.label}`}>Retirer</button>
               {under?.(item)}
             </li>
           ))}
@@ -94,7 +94,7 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
             <input type="text" value={label} maxLength={ITEM_MAX} autoComplete="off" disabled={full} onChange={(event) => setLabel(event.target.value)} />
           </label>
         </div>
-        <button type="submit" className="button" disabled={full || !label.trim()}>{addText.button}</button>
+        <button type="submit" className="button" data-tone="valide" disabled={full || !label.trim()}>{addText.button}</button>
       </form>
       {full && <p className="hint">{frAtelier.checklist.full}</p>}
       {items.length > 0 && <p className="hint">{frAtelier.checklist.count(countDone(items), items.length)}</p>}
@@ -118,14 +118,14 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
             </div>
             {model && (
               <div className="row">
-                <button type="button" className="button" onClick={() => onChange(applyModel(items, model))}>Reprendre ce modèle</button>
+                <button type="button" className="button" data-tone="valide" onClick={() => onChange(applyModel(items, model))}>Reprendre ce modèle</button>
                 {doomed ? (
                   <>
                     <button type="button" className="button button-primary" data-tone="danger" onClick={() => { store(removeModel(models, model.name)); setChosen(""); }}>Confirmer la suppression</button>
-                    <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
+                    <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setDoomed(false)}>Annuler</button>
                   </>
                 ) : (
-                  <button type="button" className="button button-quiet" onClick={() => setDoomed(true)}>Supprimer ce modèle</button>
+                  <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setDoomed(true)}>Supprimer ce modèle</button>
                 )}
               </div>
             )}
@@ -149,7 +149,7 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
             </div>
           </div>
           <div className="row">
-            <button type="submit" className="button" disabled={!name.trim() || !items.length || noRoom}>{replaced ? "Remplacer le modèle" : "Garder comme modèle"}</button>
+            <button type="submit" className="button" data-tone={replaced ? "moyen" : "valide"} disabled={!name.trim() || !items.length || noRoom}>{replaced ? "Remplacer le modèle" : "Garder comme modèle"}</button>
           </div>
         </form>
         {noRoom && <p className="hint">{frAtelier.checklist.modelsFull}</p>}

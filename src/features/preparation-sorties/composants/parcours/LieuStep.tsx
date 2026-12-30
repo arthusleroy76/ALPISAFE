@@ -263,7 +263,7 @@ function Body({ head }: { head: ReactNode }) {
               {search.answer.unloaded && (
                 <div role="alert" className="notice notice-warn">
                   <p>{fr.routes.unloaded}</p>
-                  <button type="button" className="button button-quiet" onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
+                  <button type="button" className="button button-quiet" data-tone="moyen" onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
                 </div>
               )}
               {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.missing[source]}</p>)}
@@ -286,7 +286,7 @@ function Body({ head }: { head: ReactNode }) {
               {search.answer.swissCut > 0 && <p className="hint">{t.swissCut(search.answer.swissCut, MAX_PER_SOURCE)}</p>}
               {(search.answer.busy.length > 0 || !!search.answer.officialFailed?.length) && (
                 <div className="hut-actions">
-                  <button type="button" className="button button-quiet" disabled={search.refreshing} onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
+                  <button type="button" className="button button-quiet" data-tone="moyen" disabled={search.refreshing} onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
                 </div>
               )}
               {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice notice-warn">{note}</p>)}
@@ -340,7 +340,7 @@ function Body({ head }: { head: ReactNode }) {
             </section>
             <LieuDate key={outing.id} outing={outing} />
             <div className="prep-links">
-              {!changing && <button type="button" className="button button-quiet button-petit" onClick={reopen}>{fr.prepare.changePlace}</button>}
+              {!changing && <button type="button" className="button button-quiet button-petit" data-tone="moyen" onClick={reopen}>{fr.prepare.changePlace}</button>}
               {ROUTES_ENABLED && !outing.main && <button type="button" className="button button-quiet button-petit" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
             </div>
             <LieuActivity key={`activite-${outing.id}`} outing={outing} notice={notice} onNotice={setNotice} />

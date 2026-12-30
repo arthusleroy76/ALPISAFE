@@ -16,7 +16,7 @@ export function Gate({ children }: { children: ReactNode }) {
     return (
       <div className="stack">
         <p role="alert" className="notice notice-warn">{status === "error" ? t.unreadable : deleted ? t.deleted : t.missing}</p>
-        <p><Link className="button" href={prepHref("lieu")}>{t.startNew}</Link></p>
+        <p><Link className="button" data-tone="valide" href={prepHref("lieu")}>{t.startNew}</Link></p>
       </div>
     );
   }
@@ -28,7 +28,7 @@ export function NeedPlace() {
   return (
     <div className="stack">
       <p>{t.needPlace}</p>
-      <p><Link className="button" href={prepHref("lieu", id)}>{t.choosePlace}</Link></p>
+      <p><Link className="button" data-tone="valide" href={prepHref("lieu", id)}>{t.choosePlace}</Link></p>
     </div>
   );
 }

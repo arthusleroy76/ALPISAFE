@@ -133,7 +133,7 @@ export default function RouteComparator({ routes, details, onBack }: {
       {!asking && failed.length > 0 && (
         <div role="alert" className="notice">
           <p>{t.failed(failed.map((route) => route.name).join(" ; "))}</p>
-          <button type="button" className="button button-quiet" onClick={retry}>{t.retry}</button>
+          <button type="button" className="button button-quiet" data-tone="moyen" onClick={retry}>{t.retry}</button>
         </div>
       )}
 

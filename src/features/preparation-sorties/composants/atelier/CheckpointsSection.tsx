@@ -55,7 +55,7 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
             {row.checkpoints.length > 0 && (
               <div className="row">
                 {row.checkpoints.map((point) => (
-                  <button key={point.id} type="button" className="button button-quiet button-petit" onClick={() => onRemove(point.id)} aria-label={`Retirer ${point.name}`}>Retirer{row.checkpoints.length > 1 ? ` « ${point.name} »` : ""}</button>
+                  <button key={point.id} type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => onRemove(point.id)} aria-label={`Retirer ${point.name}`}>Retirer{row.checkpoints.length > 1 ? ` « ${point.name} »` : ""}</button>
                 ))}
               </div>
             )}
@@ -87,7 +87,7 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
         <p id="km-help" className={wrong ? "field-error" : "hint"} role={wrong ? "alert" : undefined}>
           {wrong ? `Entre 0 et ${km(total)}.` : onCursor ? "Tape un kilomètre, ou choisis un endroit sur la trace ou le profil." : "Tape un kilomètre de la trace."}
         </p>
-        <button type="submit" className="button" disabled={kilometre === null}><Icon name="plus" /><span>Ajouter ce point</span></button>
+        <button type="submit" className="button" data-tone="valide" disabled={kilometre === null}><Icon name="plus" /><span>Ajouter ce point</span></button>
       </form>
     </section>
   );

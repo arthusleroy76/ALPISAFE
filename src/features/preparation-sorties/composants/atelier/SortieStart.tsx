@@ -27,9 +27,9 @@ export function SortieStart({ onOpen, onMassif }: { onOpen: (saved: SavedOuting)
           <p><strong>{last.title}</strong></p>
           <p className="hint">Enregistrée le {when.format(new Date(last.savedAt))}{!last.main ? ` · ${fr.saved.noTrack}` : last.main.demo ? " · trace fictive" : ""}</p>
           {last.main ? (
-            <button type="button" className="button" onClick={() => onOpen(last)}>{t.resume}</button>
+            <button type="button" className="button" data-tone="valide" onClick={() => onOpen(last)}>{t.resume}</button>
           ) : (
-            <Link className="button" href={prepHref(last.prep?.step ?? "lieu", last.id)}>{fr.saved.resumePrep}</Link>
+            <Link className="button" data-tone="valide" href={prepHref(last.prep?.step ?? "lieu", last.id)}>{fr.saved.resumePrep}</Link>
           )}
         </section>
       )}

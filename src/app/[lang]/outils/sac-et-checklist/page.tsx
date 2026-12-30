@@ -49,7 +49,7 @@ export default function OutilSacPage() {
         ]}
       >
         <p>
-          <Link href="/fr/preparer" className="button button-primary" data-tone="normal">{t.cta}</Link>
+          <Link href="/fr/preparer" className="button button-primary" data-tone="valide">{t.cta}</Link>
         </p>
         <p>{t.ou}</p>
         <section aria-labelledby="sac">

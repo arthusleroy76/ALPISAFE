@@ -48,7 +48,7 @@ function Message({ text }: { text: string }) {
         <p className="prep-line-text">{text}</p>
       </details>
       <div className="row">
-        {canShare && <button type="button" className="button" onClick={() => void share()}>{t.send.share}</button>}
+        {canShare && <button type="button" className="button" data-tone="valide" onClick={() => void share()}>{t.send.share}</button>}
         <button type="button" className="button" onClick={() => void copy()}>{t.send.copy}</button>
       </div>
       <p className="hint">{t.send.nothing}</p>

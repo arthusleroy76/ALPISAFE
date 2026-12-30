@@ -111,8 +111,8 @@ export function ObservationPage() {
           <p ref={asking} tabIndex={-1} className="notice">
             {t.draft.pending(question.draft.input.massif ?? coordinates(question.draft.input.point!), dayText(question.draft.startedAt, now))}
           </p>
-          <button type="button" className="button button-primary" data-tone="normal" onClick={() => show(question.draft, null)}>{t.draft.resume}</button>
-          <button type="button" className="button" onClick={() => void restart(question.point)}>{t.draft.restart}</button>
+          <button type="button" className="button button-primary" data-tone="valide" onClick={() => show(question.draft, null)}>{t.draft.resume}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={() => void restart(question.point)}>{t.draft.restart}</button>
         </>
       )}
       {!form && !question && (
@@ -122,7 +122,7 @@ export function ObservationPage() {
           <p ref={note} tabIndex={-1} role="status" className={after && after.kind !== "closed" ? "notice" : "sr-only"}>
             {after?.kind === "saved" ? t.kept : after?.kind === "deleted" ? t.deleted : ""}
           </p>
-          <button ref={start} type="button" className="button button-primary" data-tone="normal" onClick={() => void current().then((draft) => show(draft, null))}>{pending ? t.resume : t.start}</button>
+          <button ref={start} type="button" className="button button-primary" data-tone="valide" onClick={() => void current().then((draft) => show(draft, null))}>{pending ? t.resume : t.start}</button>
           {status === "loading" && <p role="status" className="hint">{t.loading}</p>}
           {status === "error" && <p role="alert" className="notice notice-warn">{t.unreadable}</p>}
           {status === "ready" && list.length === 0 && <p className="hint">{t.empty}</p>}

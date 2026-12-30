@@ -98,15 +98,23 @@ B et C restent visibles sur `/fr/design` pour mémoire.
 
 Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la trace, chiffres alignés.
 
-## Boutons (29/12/2026, rendu à valider par la personne)
-Conception : `superpowers/specs/2026-12-29-boutons-liquides-design.md`. Demande de la personne : pour les boutons seulement, les règles « ni ressort ni rebond » et « jamais de vert pour un état » sont levées. Elles restent partout ailleurs.
+## Boutons (29/12/2026, couleurs et mouvement revus le 30/12/2026 à la demande de la personne)
+Conceptions : `superpowers/specs/2026-12-29-boutons-liquides-design.md`, puis `superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`. Demande de la personne : pour les boutons seulement, les règles « ni ressort ni rebond » et « jamais de vert pour un état » sont levées. Elles restent partout ailleurs.
 - **Formes** : pilule au repos, jamais soulignée. Principal plein, secondaire à contour, discret sur un voile sans contour. Tailles 56, 48 et 44 px, ronde de 44 px pour une icône seule.
-- **Mouvement** : à la souris ou au stylet, le contour suit le pointeur en une seule silhouette, s'effile quand il s'éloigne (26 px au plus) et revient en rebondissant. Ondulation légère sur les variantes à contour et discrètes, très faible sur les boutons ronds. À l'appui, le bouton s'écrase. Rien ne se déforme au doigt, au clavier, avec « réduire les animations », en contraste forcé, désactivé ou sur l'accueil.
-- **Tons** (`data-tone`, rares) : rouge `danger` pour une action destructrice ; vert `valide` pour une action faite ou validée, jamais « sûr » ni un feu vert sur une sortie ; braise `normal` pour l'action courante mise en avant. La plupart des boutons restent neutres. Contrastes dans `toneCouples` (`src/ui/styles/contrast.ts`).
+- **Mouvement** : à la souris ou au stylet, le bouton gonfle un peu à l'abscisse du pointeur, en haut comme en bas. À l'appui, il se resserre autour du pointeur tant qu'on appuie. Au relâchement, une onde part vers les bouts. Rien ne se déforme au doigt, au clavier, avec « réduire les animations », en contraste forcé, désactivé ou sur l'accueil ; au doigt et au clavier, l'appui écrase la pilule (0,96).
+- **Couleur selon le sens** (`data-tone`), à poser sur tout nouveau bouton d'action :
+  - vert `valide` : valider, enregistrer, ajouter, choisir, garder, envoyer, partager, continuer, reprendre, préparer ;
+  - rouge `danger` : annuler, laisser, retirer, supprimer, refuser, arrêter, ne plus suivre ;
+  - orange `moyen` : modifier, remplacer, réessayer, recharger, reporter, mettre en pause, plus tard, rétablir ;
+  - sans ton : chercher, lire, ouvrir, fermer, revenir, télécharger, copier, régler la carte, et les choix à bascule.
+- Un bouton dont le libellé change de sens change de ton avec lui. Le mot dit toujours l'action : la couleur ne porte jamais seule le sens.
+- **Exception** : les quatre réponses de « Ta décision » (maintenir, adapter, reporter, annuler) restent neutres. Les colorer donnerait un feu vert à la sortie et ferait du renoncement une faute.
+- **Aucune surbrillance** (demande de la personne, 30/12/2026) : ni lueur sous le curseur, ni halo autour, ni voile plus dense au survol. Le mouvement suffit ; un bouton à contour sans ton garde son trait plus net. Au clavier, l'anneau de focus et le voile dense restent.
+- Le vert ne veut jamais dire « sûr ». Aucun ton ne reprend une teinte de l'échelle d'avalanche. Contrastes dans `toneCouples` (`src/ui/styles/contrast.ts`).
 - **Groupes à bascule** : le choix glisse d'une option à l'autre ; plusieurs choix voisins se soudent.
-- **« i » d'information** : le bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes de texte. Il s'écrase à l'appui (0,92, soit deux pixels, comme un bouton de 44 px) et se remplit quand sa bulle est ouverte. Pas de contour liquide : à cette taille, la pointe toucherait le mot voisin.
+- **« i » d'information** : le bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes de texte. Il s'écrase à l'appui (0,92, soit deux pixels, comme un bouton de 44 px) et se remplit quand sa bulle est ouverte. Pas de contour liquide : il serait calculé sur la cible invisible, pas sur le disque.
 - **« Aller à »** : mêmes variables et même mouvement que les autres, avec le trait plus léger du bouton de thème, son voisin. Sur l'accueil, il garde son aspect et ne bouge pas.
-- La règle « la braise n'est jamais un aplat de bouton » vaut pour les boutons neutres ; un bouton principal `normal` la porte en aplat, avec un texte noir.
+- La braise n'est plus une couleur de bouton : trop proche du rouge en thème sombre, elle a laissé la place à un orange franc.
 
 ## « Aller à », la recherche de l’en-tête (28/12/2026, provisoire)
 Conception : `superpowers/specs/2026-12-28-aller-a-design.md`. **Pas encore validé par la personne.**

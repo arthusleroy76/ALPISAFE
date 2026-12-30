@@ -39,7 +39,7 @@ function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: O
       <div className="prep-links">
         <a href={refugeLabels.sheetHref(found.id)} target="_blank" rel="noopener" aria-label={fr.routes.newTab(`${refugeLabels.sheet} : ${label}`)}>{fr.routes.newTab(refugeLabels.sheet)}</a>
         {booking && <BookingLink booking={booking} words={refugeLabels.booking} limits={false} label={label} />}
-        {onPick && found.name && <button type="button" className="button button-quiet button-petit" aria-label={t.choose(found.name)} onClick={() => onPick(found.name!)}>{a.choose}</button>}
+        {onPick && found.name && <button type="button" className="button button-quiet button-petit" data-tone="valide" aria-label={t.choose(found.name)} onClick={() => onPick(found.name!)}>{a.choose}</button>}
       </div>
     </li>
   );
@@ -145,7 +145,7 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
       {answer?.status === "failed" && (
         <>
           <p role="alert" className="notice notice-warn">{a.failed}</p>
-          <button type="button" className="button" onClick={retry}>{a.retry}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={retry}>{a.retry}</button>
         </>
       )}
       {answer?.status === "ok" && answer.partial && <p className="notice notice-warn">{a.partial}</p>}

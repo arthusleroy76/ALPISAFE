@@ -35,9 +35,9 @@ export function FollowButton({ outing }: { outing: SavedOuting }) {
   return (
     <>
       {followed ? (
-        <button type="button" className="button button-quiet" onClick={() => stopFollow(outing.id)} aria-label={`${t.unfollow} : ${outing.title}`}>{t.unfollow}</button>
+        <button type="button" className="button button-quiet" data-tone="danger" onClick={() => stopFollow(outing.id)} aria-label={`${t.unfollow} : ${outing.title}`}>{t.unfollow}</button>
       ) : (
-        <button type="button" className="button button-quiet" disabled={busy} onClick={() => void follow()} aria-label={`${t.follow} : ${outing.title}`}>{t.follow}</button>
+        <button type="button" className="button button-quiet" data-tone="valide" disabled={busy} onClick={() => void follow()} aria-label={`${t.follow} : ${outing.title}`}>{t.follow}</button>
       )}
       {failed && <p role="alert" className="notice notice-warn">{t.followFailed}</p>}
       {followed && (

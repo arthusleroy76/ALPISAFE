@@ -83,7 +83,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
   const trouble = mine && (weather.step === "busy" || weather.step === "failed") ? fr.weather.notices[weather.step] : null;
   const readButton = (label: string, primary: boolean) =>
     readable && <button type="button" className={primary ? "button button-primary" : "button"} disabled={asking} onClick={() => void ask()}>{label}</button>;
-  const changeDate = <Link className="button" href={`${prepHref("lieu", outing.id)}#date`}>{date || period ? fr.prepare.changeDate : fr.prepare.addDate}</Link>;
+  const changeDate = <Link className="button" data-tone={date || period ? "moyen" : "valide"} href={`${prepHref("lieu", outing.id)}#date`}>{date || period ? fr.prepare.changeDate : fr.prepare.addDate}</Link>;
   const { lat, lng } = roundPoint(point);
 
   return (
@@ -143,7 +143,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
           </dl>
           <p className="notice notice-warn">{fr.weather.limits}</p>
           <div className="row">
-            {copy && day !== date && <button type="button" className="button" onClick={takeDate}>{t.takeDate}</button>}
+            {copy && day !== date && <button type="button" className="button" data-tone="valide" onClick={takeDate}>{t.takeDate}</button>}
             {readButton(t.reread, false)}
           </div>
           {trace.sent && readable && <p className="hint">{trace.sent}</p>}

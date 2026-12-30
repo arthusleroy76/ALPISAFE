@@ -103,7 +103,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
         ? <p role="status" className="hint">{fr.refuges.kept}</p>
         : kept.length >= HUTS_MAX
           ? <p role="alert" className="notice">{fr.refuges.keepFull}</p>
-          : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
+          : <button type="button" className="button button-primary" data-tone="valide" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
       <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
       {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
       {providers.catalogue.enabled && !closedForBooking(hut.state) && <RefugeBooking key={hut.id} hut={hut} />}

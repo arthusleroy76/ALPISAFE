@@ -92,7 +92,7 @@ export function BulletinCrossing({ track, avalanche, euregio, italyAran, onPorti
       <p id={massifHintId} className="hint">{t.massifHint} <More>{t.massifSent}</More></p>
       <div className="row">
         <button type="button" className="button" disabled={step === "working"} onClick={() => void run()}>{done ? t.again : t.button}</button>
-        {done && <button type="button" className="button button-quiet" onClick={clear}>{t.clear}</button>}
+        {done && <button type="button" className="button button-quiet" data-tone="danger" onClick={clear}>{t.clear}</button>}
       </div>
       <p role="status" className="hint">{step === "working" ? t.working : ""}</p>
       {(french?.status === "none" || french?.status === "expired") && <p role="status" className="notice notice-warn">{french.status === "none" ? t.frenchNone : t.frenchExpired}</p>}
@@ -100,7 +100,7 @@ export function BulletinCrossing({ track, avalanche, euregio, italyAran, onPorti
         <div className="stack">
           <p role="status" className="notice notice-warn">{t.silent(answered.silent.join(", "))} {t.read(answered.read.join(", "))} {t.incomplete}</p>
           <div className="row">
-            <button type="button" className="button button-quiet" disabled={step === "working"} onClick={() => void run()}>{t.retry}</button>
+            <button type="button" className="button button-quiet" data-tone="moyen" disabled={step === "working"} onClick={() => void run()}>{t.retry}</button>
           </div>
         </div>
       )}

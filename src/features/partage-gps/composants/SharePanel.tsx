@@ -62,7 +62,7 @@ export function SharePanel({ live, sharing, hidden }: { live: LiveTrack; sharing
       {!share && !open && (
         <>
           <p className="hint">{t.intro}</p>
-          <button type="button" className="button" onClick={() => { setOpen(true); setError(null); }}>{t.start}</button>
+          <button type="button" className="button" data-tone="valide" onClick={() => { setOpen(true); setError(null); }}>{t.start}</button>
         </>
       )}
 
@@ -95,8 +95,8 @@ export function SharePanel({ live, sharing, hidden }: { live: LiveTrack; sharing
           <p className="hint">{t.garminHint}</p>
           {failure && <p id="share-error" role="alert" className="field-error">{errorText(failure)}</p>}
           <div className="row">
-            <button type="submit" className="button button-primary" disabled={sharing.busy}>{sharing.busy ? t.creating : t.create}</button>
-            <button type="button" className="button button-quiet" onClick={() => setOpen(false)}>{t.cancel}</button>
+            <button type="submit" className="button button-primary" data-tone="valide" disabled={sharing.busy}>{sharing.busy ? t.creating : t.create}</button>
+            <button type="button" className="button button-quiet" data-tone="danger" onClick={() => setOpen(false)}>{t.cancel}</button>
           </div>
         </form>
       )}
@@ -118,8 +118,8 @@ export function SharePanel({ live, sharing, hidden }: { live: LiveTrack; sharing
               <div className="row">
                 <button type="button" className="button" onClick={() => void copy(shareUrl(window.location.origin, share.token))}>{t.copy}</button>
                 {share.state === "actif"
-                  ? <button type="button" className="button" disabled={sharing.busy} onClick={() => void act(sharing.pause)}>{t.pause}</button>
-                  : <button type="button" className="button button-primary" disabled={sharing.busy} onClick={() => void act(sharing.resume)}>{t.resume}</button>}
+                  ? <button type="button" className="button" data-tone="moyen" disabled={sharing.busy} onClick={() => void act(sharing.pause)}>{t.pause}</button>
+                  : <button type="button" className="button button-primary" data-tone="valide" disabled={sharing.busy} onClick={() => void act(sharing.resume)}>{t.resume}</button>}
               </div>
               <p role="status" className="hint">{copied === "yes" ? t.copied : copied === "no" ? t.copyFailed : ""}</p>
               {share.state === "actif" && !live.track && <p className="notice notice-warn">{t.noTrack}</p>}

@@ -24,8 +24,8 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
       <p className="notice notice-warn">{frExplorateur.draw.straight}</p>
       <p className="hint">{frExplorateur.draw.how}</p>
       <div className="row">
-        <button type="button" className="button" onClick={onAddCenter} disabled={full}><Icon name="plus" /><span>Ajouter le centre de la carte</span></button>
-        <button type="button" className="button" onClick={() => onChange(points.slice(0, -1))} disabled={!points.length}>Annuler le dernier point</button>
+        <button type="button" className="button" data-tone="valide" onClick={onAddCenter} disabled={full}><Icon name="plus" /><span>Ajouter le centre de la carte</span></button>
+        <button type="button" className="button" data-tone="danger" onClick={() => onChange(points.slice(0, -1))} disabled={!points.length}>Annuler le dernier point</button>
       </div>
       {full && <p role="status" className="notice">{frExplorateur.draw.full(DRAFT_MAX)}</p>}
       <p role="status" className="result">
@@ -42,14 +42,14 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
                   <input type="text" value={point.name} maxLength={CHECKPOINT_NAME_MAX} autoComplete="off" placeholder="Nom, si c’est un point de passage" onChange={(event) => onChange(nameDraftPoint(points, i, event.target.value))} />
                 </label>
               </div>
-              <button type="button" className="button button-quiet button-petit" onClick={() => onChange(removeDraftPoint(points, i))} aria-label={`Retirer le point ${i + 1}`}>Retirer</button>
+              <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => onChange(removeDraftPoint(points, i))} aria-label={`Retirer le point ${i + 1}`}>Retirer</button>
             </li>
           ))}
         </ol>
       )}
       {replaces && <p className="hint">{frExplorateur.draw.replaces}</p>}
       <div className="row">
-        <button type="button" className="button button-primary" data-tone="normal" onClick={onFinish} disabled={points.length < 2}>Terminer le tracé</button>
+        <button type="button" className="button button-primary" data-tone="valide" onClick={onFinish} disabled={points.length < 2}>Terminer le tracé</button>
         <button type="button" className="button button-quiet" data-tone="danger" onClick={onCancel}>Abandonner</button>
       </div>
     </section>

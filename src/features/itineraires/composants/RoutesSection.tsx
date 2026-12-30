@@ -123,7 +123,7 @@ function Actions({ details, hasTrack, busy, onPreview, onLoad, onVariant }: {
       {hasTrack && (
         <>
           <div className="hut-actions">
-            <button type="button" className="button" aria-describedby="route-replace" disabled={busy} onClick={() => onLoad(details)}>{t.replace}</button>
+            <button type="button" className="button" data-tone="moyen" aria-describedby="route-replace" disabled={busy} onClick={() => onLoad(details)}>{t.replace}</button>
             {onVariant && <button type="button" className="button" disabled={busy} onClick={() => onVariant(details)}>{t.variant}</button>}
           </div>
           <p id="route-replace" className="hint">{t.replaceNote}</p>
@@ -187,7 +187,7 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
       {open.step === "busy" && (
         <div role="alert" className="notice">
           <p>{sheetBusy[route.source]}</p>
-          <button type="button" className="button button-quiet" onClick={onRetry}>{t.retry}</button>
+          <button type="button" className="button button-quiet" data-tone="moyen" onClick={onRetry}>{t.retry}</button>
         </div>
       )}
       {details && traced && (
@@ -350,7 +350,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
           {search.answer.unloaded && (
             <div role="alert" className="notice">
               <p>{t.unloaded}</p>
-              <button type="button" className="button button-quiet" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
+              <button type="button" className="button button-quiet" data-tone="moyen" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
             </div>
           )}
           {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
@@ -361,7 +361,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
           {search.answer.waysCut && <p className="hint">{t.waysCut}</p>}
           {(search.answer.busy.length > 0 || !!search.answer.officialFailed?.length) && (
             <div className="hut-actions">
-              <button type="button" className="button" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
+              <button type="button" className="button" data-tone="moyen" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
             </div>
           )}
         </>
@@ -400,7 +400,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
                   <p className="hint">{frChoix.hidden}</p>
                   <div className="hut-actions">
                     {hidden.map((route) => (
-                      <button key={routeKey(route)} type="button" className="button button-quiet" onClick={() => routes.toggle(route)}>{frChoix.uncheck(route.name)}</button>
+                      <button key={routeKey(route)} type="button" className="button button-quiet" data-tone="danger" onClick={() => routes.toggle(route)}>{frChoix.uncheck(route.name)}</button>
                     ))}
                   </div>
                 </>
@@ -439,7 +439,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
             // Hors du bloc ci-dessus : collés en bas du panneau (le haut est pris par la poignée sur téléphone), ils restent à portée pendant qu'on coche dans la liste.
             <div className="hut-actions route-go">
               <button type="button" ref={compareButton} className="button button-primary" disabled={picked.length < MIN_COMPARED} onClick={() => routes.setComparing(true)}>{frChoix.compare(picked.length)}</button>
-              <button type="button" className="button button-quiet" onClick={routes.clearChosen}>{frChoix.clear}</button>
+              <button type="button" className="button button-quiet" data-tone="danger" onClick={routes.clearChosen}>{frChoix.clear}</button>
             </div>
           )}
         </>

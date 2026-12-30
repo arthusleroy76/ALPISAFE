@@ -56,7 +56,7 @@ export function SkiSection({ ski, center, onShow }: { ski: Ski; center: { lat: n
             <li>Hors des pistes balisées et ouvertes, le domaine n’est ni sécurisé ni contrôlé.</li>
             <li>La difficulté des pistes n’est pas reprise : sa couleur ne dit rien des conditions du jour.</li>
           </ul>
-          <button type="button" className="button button-quiet" onClick={ski.clear}>Retirer les pistes de la carte</button>
+          <button type="button" className="button button-quiet" data-tone="danger" onClick={ski.clear}>Retirer les pistes de la carte</button>
         </>
       )}
       <p className="hint">© les contributeurs d’OpenStreetMap, ODbL.</p>

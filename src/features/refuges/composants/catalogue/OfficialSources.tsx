@@ -37,7 +37,7 @@ export function OfficialBlock({ answer, retry }: { answer: Answer; retry: () => 
       {answer.status === "failed" && (
         <div role="alert">
           <p>{t.failed}</p>
-          <button type="button" className="button" onClick={retry}>{catalogueTexts.retry}</button>
+          <button type="button" className="button" data-tone="moyen" onClick={retry}>{catalogueTexts.retry}</button>
         </div>
       )}
     </section>

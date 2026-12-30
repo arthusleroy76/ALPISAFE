@@ -49,7 +49,7 @@ export default function ObservedAvalanches({ point }: { point: Point }) {
             {partial && (
               <>
                 <p role="alert" className="notice">{t.failed(areas!)}</p>
-                <button type="button" className="button button-quiet" onClick={retry}>{t.retry}</button>
+                <button type="button" className="button button-quiet" data-tone="moyen" onClick={retry}>{t.retry}</button>
               </>
             )}
             {emptyRegion && !droppedNote && <p>{t.noneInRegion(INCIDENT_REGIONS[region].area, from)}</p>}

@@ -105,7 +105,7 @@ export function PlacesPanel({ search, onPick, onPickRoute }: {
       {search.marked && (
         <div className="notice">
           <p>{fr.search.marked(search.marked.name)}</p>
-          <button type="button" className="button button-quiet" onClick={() => search.mark(null)}>Retirer le repère</button>
+          <button type="button" className="button button-quiet" data-tone="danger" onClick={() => search.mark(null)}>Retirer le repère</button>
         </div>
       )}
     </form>

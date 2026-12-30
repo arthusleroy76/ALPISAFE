@@ -148,11 +148,11 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
               <h2 className="track-name">{track.gpx.name}</h2>
               <p className="hint">{track.fileName}</p>
             </div>
-            <button type="button" className="button" aria-expanded={isOpen("change")} aria-controls="trace-change" onClick={() => onToggle("change")}>{t2.change}</button>
+            <button type="button" className="button" data-tone="moyen" aria-expanded={isOpen("change")} aria-controls="trace-change" onClick={() => onToggle("change")}>{t2.change}</button>
           </header>
           <div id="trace-change" className="stack trace-change" hidden={!isOpen("change")}>
             <div className="row">
-              <label className="button">
+              <label className="button" data-tone="moyen">
                 <Icon name="upload" />
                 <span>{busy ? "Lecture…" : t2.otherFile}</span>
                 {fileInput}
@@ -180,18 +180,18 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
             <Fold title={frAvalanche.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}
           <TrackNotes gpx={track.gpx} stats={track.stats} />
-          {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
+          {onResume && <button type="button" className="button" data-tone="valide" onClick={onResume}>Reprendre ce tracé</button>}
           {onElevate && (
             <>
               {elevateError && <p role="alert" className="notice notice-warn">{elevateError}</p>}
-              <button type="button" className="button" onClick={onElevate} disabled={elevating}>{elevating ? frExplorateur.draw.elevating : frExplorateur.draw.elevate}</button>
+              <button type="button" className="button" data-tone="valide" onClick={onElevate} disabled={elevating}>{elevating ? frExplorateur.draw.elevating : frExplorateur.draw.elevate}</button>
               <p className="hint">{frExplorateur.draw.elevateHint}</p>
             </>
           )}
           <div className="row">
             {onConditions
-              ? <button type="button" className="button button-primary" data-tone="normal" onClick={onConditions}><span>{t2.conditions}</span></button>
-              : <button type="button" className="button button-primary" data-tone="normal" onClick={onPrepare}><span>Préparer la sortie</span></button>}
+              ? <button type="button" className="button button-primary" onClick={onConditions}><span>{t2.conditions}</span></button>
+              : <button type="button" className="button button-primary" data-tone="valide" onClick={onPrepare}><span>Préparer la sortie</span></button>}
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
           </div>
         </>

@@ -15,10 +15,8 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Part du ton (ou de l'encre) dans le voile d'un bouton discret, au repos puis au survol ; les mêmes que `globals.css`. */
-export const VOILE = { repos: 0.07, survol: 0.14 } as const;
-/** Part de la braise posée par le halo sur un bouton principal sans ton. */
-export const HALO_NEUTRE = 0.45;
+/** Part du ton (ou de l'encre) dans le voile d'un bouton discret, au repos puis sous le focus du clavier ; les mêmes que `globals.css`. */
+export const VOILE = { repos: 0.07, focus: 0.14 } as const;
 
 function mix(a: string, b: string, part: number): string {
   return `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("")}`;
@@ -31,19 +29,17 @@ export function toneCouples(p: Palette): Couple[] {
   const pages = [["bg", p.bg], ["surface", p.surface], ["surface-alt", p.surfaceAlt]] as const;
   const couples: Couple[] = [];
   const ajoute = (nom: string, avant: string, fond: string, mini = 4.5) => couples.push({ nom, avant, fond, mini });
-  for (const ton of ["danger", "valide", "normal"] as Ton[]) {
-    const { fond, encre, texte, halo } = p.tons[ton];
+  for (const ton of ["danger", "valide", "moyen"] as Ton[]) {
+    const { fond, encre, texte } = p.tons[ton];
     ajoute(`${ton} : encre sur fond`, encre, fond);
-    ajoute(`${ton} : encre sur halo`, encre, halo);
     for (const [nom, page] of pages) {
       ajoute(`${ton} : texte sur ${nom}`, texte, page);
-      // Voile le plus dense : le texte du bouton discret au survol.
-      ajoute(`${ton} : texte sur voile de ${nom}`, texte, mix(texte, page, VOILE.survol));
+      // Voile le plus dense : le texte du bouton discret sous le focus.
+      ajoute(`${ton} : texte sur voile de ${nom}`, texte, mix(texte, page, VOILE.focus));
     }
     for (const [nom, page] of pages.slice(0, 2)) ajoute(`${ton} : fond contre ${nom}`, fond, page, 3);
   }
-  for (const [nom, page] of pages) ajoute(`discret : encre sur voile de ${nom}`, p.ink, mix(p.ink, page, VOILE.survol));
-  ajoute("principal : encre sous le halo", p.ctaInk, mix(p.tons.normal.fond, p.cta, HALO_NEUTRE));
+  for (const [nom, page] of pages) ajoute(`discret : encre sur voile de ${nom}`, p.ink, mix(p.ink, page, VOILE.focus));
   ajoute("désactivé : texte", p.inkMuted, p.surfaceAlt);
   return couples;
 }

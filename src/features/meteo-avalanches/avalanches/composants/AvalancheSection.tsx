@@ -133,7 +133,7 @@ export function AvalancheSection({ avalanche, point, source = SLF_SOURCE }: { av
       {step === "failed" && (
         <div className="stack">
           <p role="alert" className="notice notice-warn">{source.texts.failed}</p>
-          <p><button type="button" className="button" onClick={() => void ask()}>{frAvalanche.avalancheBulletin.retry}</button></p>
+          <p><button type="button" className="button" data-tone="moyen" onClick={() => void ask()}>{frAvalanche.avalancheBulletin.retry}</button></p>
         </div>
       )}
       {step !== "failed" && (!shown || state === "expire") && (

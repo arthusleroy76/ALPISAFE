@@ -36,7 +36,7 @@
 .site-header .nav-info a { color: var(--as-ink-muted); }
 .site-header .nav-info a:hover { color: var(--as-ink); }
 .theme-toggle { position: relative; width: 44px; height: 44px; display: grid; place-content: center; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); }
-@media (hover: hover) { .theme-toggle:hover { border-color: var(--as-accent); background: color-mix(in srgb, var(--as-ink) 7%, transparent); } }
+@media (hover: hover) { .theme-toggle:hover { border-color: var(--as-accent); } }
 
 /* L'encart d'attente d'« Aller à » ; son bouton est avec les autres, sa fenêtre a sa propre feuille. */
 .aller-a-wait { position: fixed; z-index: 20; top: var(--site-header-h); right: var(--gutter); max-width: calc(100% - 2 * var(--gutter)); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .9rem; border: 1px solid transparent; border-radius: .75rem; background: var(--as-surface); }
@@ -65,25 +65,24 @@
 @media (max-width: 767px) { .site-footer > div { grid-template-columns: 1fr 1fr; padding-block: 3rem; } .site-footer > div > :first-child, .site-footer > div > :last-child { grid-column: 1 / -1; } }
 
 /* Boutons et messages */
-/* Variables `--bouton-*` (dont `--bouton-halo`) à surcharger ; l'accueil garde ses boutons. Contrastes : `toneCouples`. */
+/* Variables `--bouton-*` à surcharger ; l'accueil garde ses boutons. Contrastes : `toneCouples`. Quel ton pour quel bouton : `docs/design-system.md`. */
 .button { --bouton-fond: var(--as-surface); --bouton-encre: var(--as-ink); --bouton-trait: color-mix(in srgb, var(--as-ink) 60%, transparent); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1.4rem; border: 1px solid var(--bouton-trait); border-radius: 75px; background: var(--bouton-fond); color: var(--bouton-encre); font-weight: 500; text-decoration: none; cursor: pointer; }
 .button:where(:not(.accueil *)) { position: relative; z-index: 0; }
 .button-primary { --bouton-fond: var(--as-cta); --bouton-encre: var(--as-cta-ink); --bouton-trait: var(--as-cta-line); }
 .button-quiet { --teinte: var(--as-ink); --voile: 7%; --bouton-fond: color-mix(in srgb, var(--teinte) var(--voile), transparent); --bouton-trait: transparent; }
 .button.button-quiet:not(.accueil *) { max-width: 100%; padding-inline: .9rem; }
-[data-tone="danger"] { --ton-fond: var(--as-ton-danger-fond); --ton-encre: var(--as-ton-danger-encre); --ton-texte: var(--as-ton-danger-texte); --ton-halo: var(--as-ton-danger-halo); }
-[data-tone="valide"] { --ton-fond: var(--as-ton-valide-fond); --ton-encre: var(--as-ton-valide-encre); --ton-texte: var(--as-ton-valide-texte); --ton-halo: var(--as-ton-valide-halo); }
-[data-tone="normal"] { --ton-fond: var(--as-ton-normal-fond); --ton-encre: var(--as-ton-normal-encre); --ton-texte: var(--as-ton-normal-texte); --ton-halo: var(--as-ton-normal-halo); }
-.button[data-tone] { --bouton-encre: var(--ton-texte); --bouton-trait: var(--ton-texte); }
-.button-primary[data-tone] { --bouton-fond: var(--ton-fond); --bouton-encre: var(--ton-encre); --bouton-trait: var(--ton-fond); }
+[data-tone="danger"] { --ton-fond: var(--as-ton-danger-fond); --ton-encre: var(--as-ton-danger-encre); --ton-texte: var(--as-ton-danger-texte); }
+[data-tone="valide"] { --ton-fond: var(--as-ton-valide-fond); --ton-encre: var(--as-ton-valide-encre); --ton-texte: var(--as-ton-valide-texte); }
+[data-tone="moyen"] { --ton-fond: var(--as-ton-moyen-fond); --ton-encre: var(--as-ton-moyen-encre); --ton-texte: var(--as-ton-moyen-texte); }
+.button[data-tone] { --bouton-encre: var(--ton-texte); --bouton-trait: var(--ton-fond); }
+.button-primary[data-tone] { --bouton-fond: var(--ton-fond); --bouton-encre: var(--ton-encre); }
 .button-quiet[data-tone] { --teinte: var(--ton-texte); --bouton-trait: transparent; }
 .button-quiet:focus-visible { --voile: 14%; }
 @media (hover: hover) {
   .button:hover { --bouton-trait: var(--as-accent); }
   .button-primary:hover { --bouton-trait: var(--as-cta-line); }
-  .button[data-tone]:hover { --bouton-trait: var(--ton-texte); }
-  .button-primary[data-tone]:hover { --bouton-trait: var(--ton-fond); }
-  .button-quiet:hover, .button-quiet[data-tone]:hover { --voile: 14%; --bouton-trait: transparent; }
+  .button[data-tone]:hover { --bouton-trait: var(--ton-fond); }
+  .button-quiet:hover, .button-quiet[data-tone]:hover { --bouton-trait: transparent; }
 }
 .button-grand { min-height: 56px; padding: .65rem 2rem; font-size: 1.05rem; }
 .button-petit { min-height: 44px; padding: .3rem 1rem; font-size: .875rem; }
@@ -1081,7 +1080,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 @media (min-width: 768px) { .explorer[data-map="side"] .explore-link { display: none; } }
 .massif-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .chip-button { position: relative; min-height: 44px; padding: 0 1rem; border: 1px solid color-mix(in srgb, var(--as-ink) 60%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); font-size: .88rem; font-weight: 500; cursor: pointer; }
-@media (hover: hover) { .chip-button:hover { border-color: var(--as-accent); background: color-mix(in srgb, var(--as-ink) 7%, transparent); } }
+@media (hover: hover) { .chip-button:hover { border-color: var(--as-accent); } }
 .chip-button:focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .explore-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .panel-content .explore-head h2 { font-size: 1.05rem; font-weight: 500; }

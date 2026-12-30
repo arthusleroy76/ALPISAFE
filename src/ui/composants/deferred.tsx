@@ -69,10 +69,10 @@ export function deferred<M>(load: () => Promise<M>, reloadNote: string | null = 
         status = (
           <div role="alert" className="notice">
             <p>{failures > 1 ? "Ce bloc n’a toujours pas pu se charger." : "Ce bloc n’a pas pu se charger."}</p>
-            <button type="button" className="button" ref={focusRetry} onClick={retry}>Réessayer</button>
+            <button type="button" className="button" data-tone="moyen" ref={focusRetry} onClick={retry}>Réessayer</button>
             {failures > 1 && (
               <>
-                <button type="button" className="button" onClick={() => location.reload()}>Recharger la page</button>
+                <button type="button" className="button" data-tone="moyen" onClick={() => location.reload()}>Recharger la page</button>
                 {reloadNote && <p>{reloadNote}</p>}
               </>
             )}

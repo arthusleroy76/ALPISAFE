@@ -68,7 +68,7 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
         <p className="outing-header-name">{name}</p>
         {status !== "preparation" && <><span className="sr-only">, </span><span className="pill">{fr.saved.status[status]}</span></>}
         {status !== "faite" && (
-          <button ref={toggle} type="button" className="button" aria-expanded={open} aria-controls="outing-report" onClick={() => setOpen((now) => !now)}>{frAtelier.outingHeader.openReport}</button>
+          <button ref={toggle} type="button" className="button" data-tone="moyen" aria-expanded={open} aria-controls="outing-report" onClick={() => setOpen((now) => !now)}>{frAtelier.outingHeader.openReport}</button>
         )}
       </div>
       <p className="outing-header-meta">
@@ -77,8 +77,8 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
         <span>{section}</span>
       </p>
       <div className="outing-header-actions">
-        <button type="button" className="button button-primary" disabled={saving} onClick={() => void save()}>{frAtelier.outingHeader.save}</button>
-        {status !== "preparation" && <button type="button" className="button" disabled={saving} onClick={() => void resume()}>{status === "faite" ? fr.prepare.status.notDone : frAtelier.outingHeader.resume}</button>}
+        <button type="button" className="button button-primary" data-tone="valide" disabled={saving} onClick={() => void save()}>{frAtelier.outingHeader.save}</button>
+        {status !== "preparation" && <button type="button" className="button" data-tone={status === "faite" ? "moyen" : "valide"} disabled={saving} onClick={() => void resume()}>{status === "faite" ? fr.prepare.status.notDone : frAtelier.outingHeader.resume}</button>}
         <p role="status" className="outing-header-state">{label}</p>
       </div>
       {failed && <p role="alert" className="notice notice-warn">{frAtelier.outingHeader.failed}</p>}
@@ -86,7 +86,7 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
       {note && (
         <div className="outing-header-note">
           <p role={note.kind === "error" ? "alert" : "status"} className={note.kind === "error" ? "notice notice-warn" : "notice"}>{note.text}</p>
-          {note.undo && <button type="button" className="button" disabled={saving} onClick={() => void restore(note.undo!)}>{frAtelier.outingHeader.undo}</button>}
+          {note.undo && <button type="button" className="button" data-tone="moyen" disabled={saving} onClick={() => void restore(note.undo!)}>{frAtelier.outingHeader.undo}</button>}
         </div>
       )}
       {open && status !== "faite" && (
@@ -100,12 +100,12 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
                 <input type="date" value={newDate} onChange={(event) => setNewDate(event.target.value)} />
               </label>
             </div>
-            <button type="button" className="button" disabled={saving || !wanted} onClick={() => void choose("new-date", frAtelier.outingHeader.newDateDone, newDate)}>{frAtelier.outingHeader.saveNewDate}</button>
+            <button type="button" className="button" data-tone="valide" disabled={saving || !wanted} onClick={() => void choose("new-date", frAtelier.outingHeader.newDateDone, newDate)}>{frAtelier.outingHeader.saveNewDate}</button>
           </div>
           <ul className="outing-report-outcomes">
-            <li><button type="button" className="button" disabled={saving} onClick={() => void choose("no-date", () => frAtelier.outingHeader.reportedDone)}>{frAtelier.outingHeader.noDate}</button></li>
-            <li><button type="button" className="button" disabled={saving} onClick={() => void choose("cancel", () => frAtelier.outingHeader.cancelledDone)}>{frAtelier.outingHeader.cancel}</button></li>
-            <li><button type="button" className="button" disabled={saving} onClick={() => void choose("draft", () => frAtelier.outingHeader.draftDone)}>{frAtelier.outingHeader.draft}</button></li>
+            <li><button type="button" className="button" data-tone="moyen" disabled={saving} onClick={() => void choose("no-date", () => frAtelier.outingHeader.reportedDone)}>{frAtelier.outingHeader.noDate}</button></li>
+            <li><button type="button" className="button" data-tone="danger" disabled={saving} onClick={() => void choose("cancel", () => frAtelier.outingHeader.cancelledDone)}>{frAtelier.outingHeader.cancel}</button></li>
+            <li><button type="button" className="button" data-tone="moyen" disabled={saving} onClick={() => void choose("draft", () => frAtelier.outingHeader.draftDone)}>{frAtelier.outingHeader.draft}</button></li>
           </ul>
         </div>
       )}

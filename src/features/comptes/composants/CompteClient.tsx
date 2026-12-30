@@ -74,7 +74,7 @@ function SignUpForm({ supabase }: { supabase: Supabase }) {
       <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label={t.passwordLabel}><input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} aria-describedby="compte-mdp-aide" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
       <p className="hint" id="compte-mdp-aide">{t.passwordHint}</p>
-      <button type="submit" className="button button-primary" data-tone="normal" disabled={sending}>{sending ? t.signUpSending : t.signUpSubmit}</button>
+      <button type="submit" className="button button-primary" data-tone="valide" disabled={sending}>{sending ? t.signUpSending : t.signUpSubmit}</button>
       <Message text={message} />
     </form>
   );
@@ -121,14 +121,14 @@ function SignInForm({ supabase }: { supabase: Supabase }) {
       <form className="compte-form" onSubmit={onSubmit} aria-label={t.tabSignIn}>
         <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label={t.passwordLabel}><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-        <button type="submit" className="button button-primary" data-tone="normal" disabled={sending}>{sending ? t.signInSending : t.signInSubmit}</button>
+        <button type="submit" className="button button-primary" data-tone="valide" disabled={sending}>{sending ? t.signInSending : t.signInSubmit}</button>
         <Message text={message} />
       </form>
       <button type="button" className="button button-quiet compte-forgot" aria-expanded={forgot} onClick={() => setForgot((open) => !open)}>{t.forgotLink}</button>
       {forgot && (
         <form className="compte-form" onSubmit={onForgotSubmit} aria-label={t.forgotTitle}>
           <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} /></Field>
-          <button type="submit" className="button button-primary" disabled={forgotSending}>{forgotSending ? t.forgotSending : t.forgotSubmit}</button>
+          <button type="submit" className="button button-primary" data-tone="valide" disabled={forgotSending}>{forgotSending ? t.forgotSending : t.forgotSubmit}</button>
           <Message text={forgotMessage} />
         </form>
       )}
@@ -230,7 +230,7 @@ export function CompteClient() {
           <section className="compte-session" aria-live="polite">
             <p className="compte-identity">{t.connectedAs(connectedEmail)}</p>
             {providers.guardians.enabled && <Link href="/fr/refuges/gardien" className="compte-back">{gardienLink}</Link>}
-            <button type="button" className="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? t.signingOut : t.signOut}</button>
+            <button type="button" className="button" data-tone="moyen" onClick={onSignOut} disabled={signingOut}>{signingOut ? t.signingOut : t.signOut}</button>
           </section>
           <DeleteAccountSection supabase={supabase} email={connectedEmail} onDeleted={() => setAccountDeleted(true)} />
         </>

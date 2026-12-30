@@ -94,8 +94,8 @@ function NoteForm({ note, onSave, onClose }: { note: TerrainNote; onSave: (note:
         </>
       )}
       <div className="row prep-wide">
-        <button type="submit" className="button">{t.keep}</button>
-        <button type="button" className="button button-quiet button-petit" onClick={onClose}>{t.drop}</button>
+        <button type="submit" className="button" data-tone="valide">{t.keep}</button>
+        <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={onClose}>{t.drop}</button>
       </div>
     </form>
   );
@@ -105,7 +105,7 @@ function Removed({ onRestore }: { onRestore: () => void }) {
   return (
     <p className="prep-links">
       <span>{t.removed}</span>
-      <button type="button" className="button button-quiet button-petit" autoFocus onClick={onRestore}>{t.restore}</button>
+      <button type="button" className="button button-quiet button-petit" data-tone="moyen" autoFocus onClick={onRestore}>{t.restore}</button>
     </p>
   );
 }
@@ -120,8 +120,8 @@ function Note({ note, onEdit, onRemove }: { note: TerrainNote; onEdit: () => voi
         </ul>
       )}
       <p className="prep-links">
-        <button type="button" className="button button-quiet button-petit" data-focus={`edit-${note.id}`} aria-label={t.of(t.edit, note.text)} onClick={onEdit}>{t.edit}</button>
-        <button type="button" className="button button-quiet button-petit" aria-label={t.of(t.remove, note.text)} onClick={onRemove}>{t.remove}</button>
+        <button type="button" className="button button-quiet button-petit" data-tone="moyen" data-focus={`edit-${note.id}`} aria-label={t.of(t.edit, note.text)} onClick={onEdit}>{t.edit}</button>
+        <button type="button" className="button button-quiet button-petit" data-tone="danger" aria-label={t.of(t.remove, note.text)} onClick={onRemove}>{t.remove}</button>
       </p>
     </>
   );
@@ -152,7 +152,7 @@ function Column({ kind, title, add }: { kind: Kind; title: string; add: string }
     <section className={kind === "terrain" ? "prep-returns" : "prep-mine"} aria-labelledby={titleId}>
       <div className="prep-column-head">
         <h2 id={titleId}>{title}</h2>
-        {editing?.id !== "" && notes.length < TERRAIN_MAX && <button type="button" className="button" data-focus={`add-${kind}`} onClick={() => setEditing(blank(kind))}>{add}</button>}
+        {editing?.id !== "" && notes.length < TERRAIN_MAX && <button type="button" className="button" data-tone="valide" data-focus={`add-${kind}`} onClick={() => setEditing(blank(kind))}>{add}</button>}
       </div>
       {editing?.id === "" && form(editing)}
       {kind === "terrain" ? (

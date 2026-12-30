@@ -26,7 +26,7 @@ export function DoneReport({ outing, save }: { outing: SavedOuting; save: (patch
       {open ? (
         <ReportForm outing={outing} save={save} onClose={close} />
       ) : (
-        <button ref={toggle} type="button" className="button button-quiet" aria-label={`${label} : ${outing.title}`} onClick={() => setOpen(true)}>{label}</button>
+        <button ref={toggle} type="button" className="button button-quiet" data-tone={outing.done?.report ? "moyen" : "valide"} aria-label={`${label} : ${outing.title}`} onClick={() => setOpen(true)}>{label}</button>
       )}
     </div>
   );
