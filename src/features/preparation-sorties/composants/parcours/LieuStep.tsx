@@ -21,6 +21,7 @@ import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { routeFileName } from "@/shared/validation/links";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { traceSearch } from "@/shared/i18n/fr-recherche";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { providers } from "@/shared/providers";
@@ -37,7 +38,7 @@ import { Fusion } from "@/ui/composants/Fusion";
 import { More } from "@/ui/composants/More";
 import { deferred } from "@/ui/composants/deferred";
 
-const t = fr.prepare.place;
+const t = placeTexts;
 const RESUME_SHOWN = 3;
 /** Chiffres, profil et cotations de la trace : leur code n'arrive qu'avec elle. */
 const trackBlock = deferred(() => import("./TrackBlock"), null);

@@ -7,6 +7,7 @@ import type { MapShown } from "@/features/carte/composants/useMapSize";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import type { PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { useParcours } from "./PrepContext";
 import type { LngLat } from "@/features/domaines-skiables/logique/areas";
@@ -14,7 +15,7 @@ import type { Bounds } from "@/shared/trace/stats";
 import { usePrepMap, type MapMark } from "./usePrepMap";
 
 const t = fr.prepare.map;
-const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{fr.prepare.place.mapLoading}</p> });
+const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{placeTexts.mapLoading}</p> });
 
 const NONE: never[] = [];
 const noop = () => {};

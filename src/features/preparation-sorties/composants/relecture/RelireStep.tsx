@@ -7,6 +7,7 @@ import { useState } from "react";
 import { checkStep, uncheckStep } from "@/features/preparation-sorties/logique/parcours/draft";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { LazyGiveOuting } from "@/features/carnet/composants/LazyGiveOuting";
 import { ShareProgramme } from "@/features/programme/composants/ShareProgramme";
 import { Gate } from "@/features/preparation-sorties/composants/parcours/Gate";
@@ -80,7 +81,7 @@ function Body() {
       {outing.status !== "faite" && (
         <>
           <ShareProgramme key={outing.id} outing={outing} />
-          <p className="prep-links"><Link className="link-action" href="/fr/sorties" prefetch={false}>{fr.prepare.place.allOutings}</Link></p>
+          <p className="prep-links"><Link className="link-action" href="/fr/sorties" prefetch={false}>{placeTexts.allOutings}</Link></p>
         </>
       )}
       <Remove />

@@ -12,6 +12,7 @@ import { httpsLink } from "@/features/refuges/logique/opening";
 import { parisDay } from "@/features/refuges/logique/paris-day";
 import { StructureSearch } from "@/features/refuges/composants/StructureSearch";
 import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
 import { catalogueTexts, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { useStoredValue } from "@/shared/stockage/browser-store";
@@ -37,8 +38,8 @@ function Search({ onPick }: { onPick: OnPick }) {
       {data.status === "loading" && <p role="status" className="hint">{t.loading}</p>}
       <StructureSearch
         catalogue={{ ready: data.status === "ok", points, name: (id) => nameOf(find(id)), where: (id) => whereOf(find(id)), full: (id) => `${nameOf(find(id))}, ${whereOf(find(id))}` }}
-        label={t.search} action={(name) => fr.prepare.organisation.choose(name)} onPick={(id) => onPick(nameOf(find(id)), id)}
-        texts={{ none: t.none, found: t.found, more: t.more, picked: fr.prepare.organisation.around.picked }} fieldClass="field night-search"
+        label={t.search} action={(name) => organisationTexts.choose(name)} onPick={(id) => onPick(nameOf(find(id)), id)}
+        texts={{ none: t.none, found: t.found, more: t.more, picked: organisationTexts.around.picked }} fieldClass="field night-search"
       />
     </>
   );
@@ -47,8 +48,8 @@ function Search({ onPick }: { onPick: OnPick }) {
 function Unread({ retry }: { retry: () => void }) {
   return (
     <>
-      <p role="alert" className="notice notice-warn">{fr.prepare.organisation.around.failed}</p>
-      <button type="button" className="button button-petit" data-tone="moyen" onClick={retry}>{fr.prepare.organisation.around.retry}</button>
+      <p role="alert" className="notice notice-warn">{organisationTexts.around.failed}</p>
+      <button type="button" className="button button-petit" data-tone="moyen" onClick={retry}>{organisationTexts.around.retry}</button>
     </>
   );
 }

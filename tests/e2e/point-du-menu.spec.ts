@@ -118,3 +118,16 @@ test.describe("sans JavaScript", () => {
     await expect(page.locator(".nav-main a")).toHaveCount(5);
   });
 });
+
+test("fenêtre rétrécie : le point resté à son ancienne place n'élargit pas la page", async ({ page }) => {
+  // Une machine lente : la page est lue avant que le point soit reposé.
+  await page.addInitScript(() => {
+    window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/fr/refuges");
+  await expect(page.locator(".nav-dot")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await page.locator(".nav-dot").evaluate((dot) => dot.getBoundingClientRect().left)).toBeGreaterThan(375);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});

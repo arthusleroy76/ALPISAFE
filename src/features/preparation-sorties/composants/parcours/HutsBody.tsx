@@ -7,11 +7,11 @@ import { KeptHutCredit, KeptHutList } from "@/features/preparation-sorties/compo
 import { removeHut, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
 import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { HutSearch } from "./HutSearch";
 import { useParcours } from "./PrepContext";
 
-const t = fr.prepare.organisation;
+const t = organisationTexts;
 
 /** Le contenu du bloc « Refuges et abris notés ». Il se lit et se vide même quand refuges.info est coupé. */
 export default function HutsBody({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {

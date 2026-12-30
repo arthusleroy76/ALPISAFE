@@ -19,6 +19,7 @@ import { newDraft } from "@/features/preparation-sorties/logique/parcours/draft"
 import { PLACE_NAME_MAX, prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { Place, SearchSource } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { carteTexts as t } from "@/shared/i18n/fr-carte";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { newOutingId, writeOuting } from "@/features/preparation-sorties/donnees/outing-store";
@@ -209,7 +210,7 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
           <section ref={card} className="carte-lieu" aria-label={t.chosenRegion}>
             <h2 ref={heading} tabIndex={-1}>{chosen.place.name}</h2>
             <p className="hint">{[chosen.place.kind, chosen.place.where].filter(Boolean).join(" · ")}</p>
-            <p className="hint">{fr.prepare.place.source(fr.prepare.place.sources[chosen.source])}</p>
+            <p className="hint">{placeTexts.source(placeTexts.sources[chosen.source])}</p>
             {unsaved && <p role="alert" className="field-error">{t.unsaved}</p>}
             <div className="carte-actions">
               <button type="button" className="button button-primary" data-tone="valide" disabled={saving} onClick={() => void prepare(chosen)}>{t.prepare}</button>

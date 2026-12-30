@@ -8,13 +8,13 @@ import { MapBar, mapData, useMapFrame } from "@/features/carte/composants/MapFra
 import { slopesLayer, slopesShown } from "@/features/carte/logique/slopes-choice";
 import { framingChanged } from "@/features/carte/logique/zone";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { providers } from "@/shared/providers";
 import { deferred } from "@/ui/composants/deferred";
 import { usePrepMap } from "./usePrepMap";
 
-const t = fr.prepare.place;
+const t = placeTexts;
 const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{t.mapLoading}</p> });
 
 const NONE: never[] = [];

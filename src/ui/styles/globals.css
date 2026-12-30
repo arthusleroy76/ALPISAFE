@@ -33,7 +33,8 @@ a.link-action.link-row { flex-wrap: wrap; column-gap: .5rem; border-radius: .75r
 .skip-link:focus { top: .5rem; }
 
 /* En-tête (Glacier) : transparent, logo en minuscules à gauche, menu à droite. */
-.site-header { position: relative; height: var(--header-h); display: flex; align-items: center; gap: .25rem; padding: 0 var(--gutter); background: transparent; }
+/* En largeur, rien n'en dépasse : la fenêtre rétrécie, le point du menu n'élargit pas la page le temps de reprendre sa place. */
+.site-header { position: relative; overflow-x: clip; height: var(--header-h); display: flex; align-items: center; gap: .25rem; padding: 0 var(--gutter); background: transparent; }
 .wordmark { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; padding-right: .5rem; font-family: var(--as-font-display); font-size: 1rem; font-weight: 500; letter-spacing: -.01em; text-transform: lowercase; color: var(--as-ink); text-decoration: none; }
 .site-header ul { display: flex; list-style: none; margin: 0; padding: 0; }
 .site-header nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .65rem; color: var(--as-ink); text-decoration: none; font-size: .875rem; font-weight: 400; white-space: nowrap; }

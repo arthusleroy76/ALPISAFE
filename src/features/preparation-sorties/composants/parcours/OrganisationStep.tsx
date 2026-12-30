@@ -18,6 +18,7 @@ import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
 import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
@@ -33,20 +34,20 @@ import { useTrackRead } from "./useTrack";
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
 const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
-const MissingBlock = () => <p role="alert" className="notice notice-warn">{fr.prepare.organisation.parkingsMissing}</p>;
+const MissingBlock = () => <p role="alert" className="notice notice-warn">{organisationTexts.parkingsMissing}</p>;
 /** À la demande : la fiche et la recherche du catalogue ne pèsent que si une nuit est prévue. */
 const NightHut = dynamic(() => import("@/features/refuges/composants/catalogue/NightHut").catch(() => ({ default: MissingBlock })), {
-  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
 });
 const loadKit = () => import("./KitBody");
 const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock })), {
-  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
 });
 const loadHuts = () => import("./HutsBody");
 const HutsBody = dynamic(() => loadHuts().catch(() => ({ default: MissingBlock })), {
-  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
 });
-const t = fr.prepare.organisation;
+const t = organisationTexts;
 const NO_PISTES: LngLat[][] = [];
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
 

@@ -6,7 +6,7 @@ import { useState } from "react";
 import SwissClosures from "@/features/itineraires/composants/SwissClosures";
 import { useClosures } from "@/features/itineraires/composants/useClosures";
 import type { ParsedGpx } from "@/shared/gpx/types";
-import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { frClosures } from "@/shared/i18n/fr-traces";
 
 export default function ClosuresNearbyBody({ track, unreadable, placeHref }: {
@@ -22,7 +22,7 @@ export default function ClosuresNearbyBody({ track, unreadable, placeHref }: {
     return (
       <>
         <p>{unreadable ? frClosures.prep.unreadable : frClosures.prep.none}</p>
-        <p className="prep-links"><Link href={placeHref}>{fr.prepare.organisation.attachTrack}</Link></p>
+        <p className="prep-links"><Link href={placeHref}>{organisationTexts.attachTrack}</Link></p>
       </>
     );
   }

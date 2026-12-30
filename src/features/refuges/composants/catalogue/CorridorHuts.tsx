@@ -12,10 +12,11 @@ import { CORRIDOR_RADII_M, nearby, type Nearby } from "@/features/refuges/logiqu
 import type { TrackSegment } from "@/shared/gpx/types";
 import { HUT_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { Segmented } from "@/ui/composants/Segmented";
 
-const t = fr.prepare.organisation;
+const t = organisationTexts;
 const a = t.around;
 const SHOWN = 8;
 /** Garde les fichiers lus d'une étape à l'autre. */
