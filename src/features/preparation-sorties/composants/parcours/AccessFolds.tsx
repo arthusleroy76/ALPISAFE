@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { SearchFrom } from "@/features/parkings/logique/search-point";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { fr } from "@/shared/i18n/fr";
-import { frSkiFold } from "@/shared/i18n/fr-ski";
+import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
 import type { SkiOnMap } from "./SkiNearbyBody";
 import type { MapMark } from "./usePrepMap";
@@ -23,7 +23,7 @@ const NearbyTransport = dynamic(() => import("./NearbyTransport").catch(() => ({
 const RoadsBody = dynamic(() => import("./RoadsNearbyBody").catch(() => ({ default: missing(t.routesMissing) })), { loading });
 const ZonesBody = dynamic(() => import("./ZonesNearbyBody").catch(() => ({ default: missing(t.zonesMissing) })), { loading });
 const ClosuresBody = dynamic(() => import("./ClosuresNearbyBody").catch(() => ({ default: missing(t.closuresMissing) })), { loading });
-const SkiBody = dynamic(() => import("./SkiNearbyBody").catch(() => ({ default: missing(frSkiFold.missing) })), { loading });
+const SkiBody = dynamic(() => import("./SkiNearbyBody").catch(() => ({ default: missing(frSkiStep.missing) })), { loading });
 
 function Fold({ bloc, title, children }: { bloc: string; title: string; children: ReactNode }) {
   // Le contenu reste monté une fois ouvert : replier ne perd pas les réponses.
@@ -105,7 +105,7 @@ export function AccessFolds({ from, place, text, track, unreadable, placeHref, o
         </Fold>
       )}
       {providers.routes.osm.enabled && (
-        <Fold bloc="ski" title={frSkiFold.title}>
+        <Fold bloc="ski" title={frSkiStep.title}>
           {from.kind === "waiting" ? reading : <SkiBody key={searchKey} from={from} placeHref={placeHref} {...ski} />}
         </Fold>
       )}

@@ -3,6 +3,8 @@
  * (budget de poids de `tests/e2e/performance.spec.ts`).
  */
 
+import { frSkiStep } from "./fr-ski-etape";
+
 /** D'où part la recherche : la carte ; dans Préparer, le départ de la trace ou le lieu. */
 export type SkiOrigin = "center" | "start" | "place";
 
@@ -11,9 +13,6 @@ const around = (point: string) =>
 const POINT: Record<SkiOrigin, string> = { center: "du centre de la carte", start: "du départ", place: "du lieu" };
 const kept = "Le relais d’AlpiSafe garde la réponse 15 minutes ; rien d’autre n’est gardé après la page.";
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** Le nom du repère d'un domaine anonyme. */
-export const frSkiMap = { unnamed: "Domaine sans nom" };
 
 export const frSki = {
   intro: {
@@ -46,7 +45,7 @@ export const frSki = {
     pistes: (max: number) => `Au moins ${max} tronçons de piste de ski alpin : la réponse a atteint sa limite, il peut en manquer.`,
   },
   list: "Domaines trouvés",
-  unnamed: frSkiMap.unnamed,
+  unnamed: frSkiStep.unnamed,
   distance: {
     center: (d: string) => `son centre à ${d} du centre de la carte`,
     start: (d: string) => `centre à ${d} du départ, à vol d’oiseau`,
@@ -74,10 +73,4 @@ export const frSki = {
   },
   remove: "Retirer les pistes de la carte",
   credit: "© les contributeurs d’OpenStreetMap, ODbL.",
-};
-
-/** Le repli de Préparer. Ces petits objets sont à part : eux seuls partent avec l'étape. */
-export const frSkiFold = {
-  title: "Domaines skiables",
-  missing: "Les domaines skiables n’ont pas pu être chargés. Recharge la page avec du réseau.",
 };

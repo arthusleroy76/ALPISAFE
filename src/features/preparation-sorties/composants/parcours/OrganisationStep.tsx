@@ -18,7 +18,7 @@ import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
-import { frSkiMap } from "@/shared/i18n/fr-ski";
+import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
 import { AccessFolds, type Access } from "./AccessFolds";
 import { Gate, NeedPlace } from "./Gate";
@@ -192,10 +192,11 @@ function Body() {
     from, place, text, track, unreadable: failed, placeHref: `${prepHref("lieu", outing.id)}#changer`, outingDate: outing.details.date,
     onMark: show, searchKey: `${searched}|${text ?? ""}`,
     ski: {
-      onShow: (area) => show({ ...area.center, name: area.name ?? frSkiMap.unnamed, zoom: 13, ski: true }),
+      onShow: (area) => show({ ...area.center, name: area.name ?? frSkiStep.unnamed, zoom: 13, ski: true }),
       onShowPistes: () => setDrawn((kept) => kept && { ...kept, frame: pistesBounds(kept.pistes) }),
       onAnswer: (pistes) => {
-        setDrawn(pistes && { pistes, frame: null, from: searched, text });
+        // Next relance ce rapport au retour sur l'étape : la même réponse garde son cadrage.
+        setDrawn((kept) => (kept?.pistes === pistes ? kept : pistes && { pistes, frame: null, from: searched, text }));
         if (!pistes) setMarked((kept) => (kept?.ski ? null : kept));
       },
     },

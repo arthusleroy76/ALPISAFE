@@ -498,6 +498,13 @@ test("domaines : rien ne part à l'ouverture ; depuis le départ, pistes et rep�
   await expect(placeMarker(page)).not.toBeInViewport();
   await showArea(page).click();
   await expect(areaMarker(page)).toBeInViewport();
+  // Zoom 13 : un domaine entier, pas la vue rapprochée d'un parking.
+  await expect(drawn(page).locator(".maplibregl-ctrl-scale")).toHaveText("500 m");
+  // La carte rouverte reste sur le dernier geste.
+  await page.getByRole("button", { name: "Masquer", exact: true }).click();
+  await page.getByRole("button", { name: "Afficher la carte", exact: true }).click();
+  await expect(drawn(page).locator(".maplibregl-ctrl-scale")).toHaveText("500 m");
+  await expect(areaMarker(page)).toBeInViewport();
 
   await open(page, "ski");
   await open(page, "ski");
@@ -574,6 +581,31 @@ test("domaines : retirer la trace efface réponse, pistes et repère, même quan
   await expect(drawn(page)).toHaveAttribute("data-pistes", "0");
 });
 
+test("domaines : après un tour par une autre étape, la réponse et les pistes restent, et la carte rouverte montre les pistes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await seed(page, fictivePlace, gpx);
+  await open(page, "ski");
+  await searchSki(page).click();
+  await showArea(page).click();
+  await expect(areaMarker(page)).toBeInViewport();
+  await showPistes(page).click();
+  const scale = drawn(page).locator(".maplibregl-ctrl-scale");
+  await expect(scale).toHaveText("1 km");
+
+  const steps = page.getByRole("navigation", { name: "Étapes de la préparation" });
+  await steps.getByRole("link", { name: /^Lieu et date/ }).click();
+  await expect(page.getByRole("button", { name: "Changer de lieu", exact: false })).toBeVisible();
+  await steps.getByRole("link", { name: /^Organisation/ }).click();
+  await expect(areas(page)).toHaveCount(2);
+  await expect(drawn(page)).toHaveAttribute("data-pistes", "1");
+  await page.getByRole("button", { name: "Masquer", exact: true }).click();
+  await page.getByRole("button", { name: "Afficher la carte", exact: true }).click();
+  await expect(scale).toBeVisible();
+  // Laisse finir le vol vers le repère, s'il avait lieu.
+  await page.waitForTimeout(3000);
+  await expect(scale).toHaveText("1 km");
+});
+
 test("domaines : changer de lieu efface la réponse, et une réponse tardive ne s'affiche pas", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await seed(page);
@@ -626,7 +658,10 @@ test("domaines : service occupé, réponse vide et réponse coupée se disent", 
   // Des pistes sans contour de domaine : le bouton reste.
   await expect(ski(page).getByRole("status")).toContainText("Aucun contour de domaine skiable");
   await expect(showPistes(page)).toBeVisible();
-  elements = elements.slice(0, 1);
+  elements = Array.from({ length: 40 }, (_, i) => ({ type: "way", id: i + 1, tags: { landuse: "winter_sports" }, center: { lat: 45.4, lon: 6.8 } }));
+  await searchSki(page).click();
+  await expect(ski(page).getByRole("status")).toContainText("Au moins 40 domaines");
+  elements = [{ type: "way", id: 1, tags: { "piste:type": "downhill" }, geometry: [{ lat: 45.4, lon: 6.8 }, { lat: 45.41, lon: 6.81 }] }];
   await searchSki(page).click();
   await expect(ski(page).getByRole("status")).toContainText("1 tronçon de piste");
   await expect(ski(page).getByRole("status")).toContainText("Aucun contour");
