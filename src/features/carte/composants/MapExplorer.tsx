@@ -974,6 +974,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       <button type="button" className="button button-petit map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={mapFrameTexts.options} onClick={() => setMenuOpen(!menuOpened)}><Icon name="layers" /><span>{mapFrameTexts.optionsShort}</span></button>
       {menuOpened && (
         <div id="map-menu" className="map-menu map-options" role="group" aria-label={mapFrameTexts.options}>
+          {!compact && !desktop && modeSwitch}
           {compact && (
             <>
               {basemapSwitch}
@@ -1144,7 +1145,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />
         )}
         <div className="overlay overlay-top">
-          {compact ? mapMenu : (<>{basemapSwitch}<div className="overlay-top-end">{modeSwitch}{mapMenu}</div></>)}
+          {/* Sur téléphone, la rangée du haut n'a place que pour le fond : la 2D et la 3D passent dans le menu. */}
+          {compact ? mapMenu : (<>{basemapSwitch}<div className="overlay-top-end">{desktop && modeSwitch}{mapMenu}</div></>)}
         </div>
         {zoneShown && (
           <div className="overlay overlay-zone">

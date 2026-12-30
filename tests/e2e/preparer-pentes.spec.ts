@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, type Network } from "./support";
 
 const igns = (network: Network) => network.requests.filter((r) => r.url.includes("SLOPES.MOUNTAIN"));
-const map = (page: Page) => page.locator(".prep-map");
+const map = (page: Page) => page.locator(".prep-map:visible");
 const button = (page: Page) => page.getByRole("button", { name: "Pentes", exact: true });
 const notice = (page: Page) => page.getByTestId("slopes-notice");
 const key = (page: Page) => page.getByTestId("slopes-key");

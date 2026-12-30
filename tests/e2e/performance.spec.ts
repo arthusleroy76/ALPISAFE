@@ -11,11 +11,13 @@ import { expect, test } from "./support";
 const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   "/fr": { js: 420, css: 24, font: 64 },
   // La carte réduite (recherche, zoom, crédits) : mesurée à 521 Ko de JavaScript et 28 Ko de styles le 24/12/2026.
-  "/fr/carte": { js: 530, css: 30, font: 64 },
+  // Styles relevés à 31 Ko le 30/12/2026 : cadre commun des cartes et menu « Options de carte ».
+  "/fr/carte": { js: 530, css: 31, font: 64 },
   // L’ancienne carte complète, sous sa nouvelle adresse : même plafond qu’avant.
   "/fr/carte/outils": { js: 600, css: 36, font: 64 },
   // La carte est l’écran de la première page du parcours : mesuré à 544 Ko de JavaScript et 33 Ko de styles le 23/12/2026.
-  "/fr/preparer": { js: 560, css: 35, font: 64 },
+  // Styles relevés à 37 Ko le 30/12/2026, pour les mêmes commandes de carte.
+  "/fr/preparer": { js: 560, css: 37, font: 64 },
   "/fr/refuges": { js: 560, css: 35, font: 64 },
   // La page de repli, préchargée par le service worker : mesurée à 235 Ko de JavaScript le 25/12/2026, crédits des itinéraires compris.
   "/fr/hors-ligne": { js: 260, css: 35, font: 64 },
@@ -24,7 +26,8 @@ const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   "/fr/observation": { js: 170, css: 30, font: 64 },
   // Le carnet ne charge ni carte ni feuille de relecture. Les styles comptent ceux de « Préparer », que Next précharge
   // pour le lien du pied de page : mesuré à 26 Ko le 27/12/2026.
-  "/fr/sorties": { js: 300, css: 30, font: 64 },
+  // 305 Ko de JavaScript le 30/12/2026 (299 avant) : le menu précharge « Refuges », dont la carte a ses commandes.
+  "/fr/sorties": { js: 305, css: 30, font: 64 },
   "/fr/sources": { js: 300, css: 24, font: 64 },
   "/fr/securite": { js: 300, css: 24, font: 64 },
 };

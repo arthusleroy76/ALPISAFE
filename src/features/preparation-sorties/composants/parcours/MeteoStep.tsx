@@ -178,8 +178,9 @@ function Body() {
   if (!providers.weather.enabled) return <p className="notice">{t.disabled}</p>;
   return (
     <>
-      <MiniMap step="meteo" />
       <Forecast key={outing.id} outing={outing} place={place} />
+      {/* Après la prévision : la carte ne repousse pas les valeurs hors du premier écran. */}
+      <MiniMap step="meteo" />
       <div className="field prep-note">
         <label>
           {t.note}

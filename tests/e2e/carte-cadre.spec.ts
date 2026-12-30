@@ -5,7 +5,7 @@ import { expect, explorer, isUncovered, openMap, test } from "./support";
 
 // La 3D est lente à dessiner sans carte graphique : mouvements de caméra instantanés, petite fenêtre, délais longs.
 test.use({ reducedMotion: "reduce", viewport: { width: 1000, height: 700 } });
-test.slow();
+test.describe.configure({ timeout: 180_000 });
 
 const settledMap = (map: Locator) => expect(map).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
 const button = (scope: Page | Locator, name: string) => scope.getByRole("button", { name, exact: true });

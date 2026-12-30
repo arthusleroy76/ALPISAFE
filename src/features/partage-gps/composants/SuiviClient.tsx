@@ -78,10 +78,10 @@ export function SuiviClient() {
 
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], providers: relief.terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers, basemap: "topo-alpes" as const, terrain: threeD, layers: DEFAULT_LAYERS,
+      palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap: "topo-alpes" as const, terrain: threeD, layers: DEFAULT_LAYERS,
       segments: [], waypoints: [], variant: [], preview: [], live: { segments, position: last ? { lat: last.lat, lon: last.lon } : null },
     }),
-    [theme, segments, last, threeD, relief.terrainDown],
+    [theme, segments, last, threeD],
   );
 
   const shared = (): [[number, number], [number, number]] | null => {
