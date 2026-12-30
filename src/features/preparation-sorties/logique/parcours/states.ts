@@ -2,7 +2,7 @@
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { daysKey } from "@/features/preparation-sorties/logique/sortie/details";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { basisOf, EMPTY_PREP, PREP_STEPS, stepContent, checkMark, trackStamp, type Basis, type Night, type PrepStepId } from "./prep";
+import { basisOf, CHECKABLE, EMPTY_PREP, PREP_STEPS, stepContent, checkMark, trackStamp, type Basis, type Night, type PrepStepId } from "./prep";
 
 export type PrepState = "jamais" | "ouverte" | "plus-tard" | "renseignee" | "verifiee" | "a-revoir";
 export type StepState = { state: PrepState; word: string; detail: string; reasons: string[] };
@@ -134,3 +134,6 @@ export const prepStates = (outing: SavedOuting): PrepStates =>
 export function nextToDo(states: PrepStates): PrepStepId | null {
   return PREP_STEPS.find(({ id }) => id !== "relire" && states[id].state !== "renseignee" && states[id].state !== "verifiee")?.id ?? null;
 }
+
+/** Ce que « Valider et continuer » peut valider : une étape remplie, à valider, sans rien à revoir. */
+export const canValidate = (outing: SavedOuting, step: PrepStepId) => outing.status !== "faite" && CHECKABLE.includes(step) && prepStates(outing)[step].state === "renseignee";

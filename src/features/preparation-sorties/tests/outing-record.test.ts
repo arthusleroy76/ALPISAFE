@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canValidate, checkStep, newDraft, visit, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
+import { checkStep, newDraft, visit, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import type { PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
-import { prepStates } from "@/features/preparation-sorties/logique/parcours/states";
+import { canValidate, prepStates } from "@/features/preparation-sorties/logique/parcours/states";
 import { sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
 import { modifiedAt, recording, stampEdit } from "@/features/preparation-sorties/logique/sortie/record";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";

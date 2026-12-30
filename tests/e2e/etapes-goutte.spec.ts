@@ -107,7 +107,7 @@ test("rechargée juste après le choix du lieu, une préparation neuve est toujo
       replace(...args);
       if (!location.search.includes("sortie=") || sessionStorage.reloaded) return;
       sessionStorage.reloaded = "1";
-      setTimeout(() => location.reload(), 350);
+      setTimeout(() => location.reload(), 450);
     };
   });
   const reloaded = page.waitForEvent("load");

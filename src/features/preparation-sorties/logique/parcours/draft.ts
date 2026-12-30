@@ -5,7 +5,6 @@ import { AREA_MAX, daysKey, EMPTY_DETAILS, type Details } from "@/features/prepa
 import { EMPTY_RATING } from "@/features/preparation-sorties/logique/sortie/rating";
 import { SAVED_VERSION, TITLE_MAX, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { DEFAULT_TIMING, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
-import { prepStates } from "./states";
 import { applyOutcome, type Outcome } from "@/features/preparation-sorties/logique/sortie/status";
 import { EMPTY_PLAN_B, type PlanB } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import type { BulletinExtract } from "./bulletin";
@@ -212,9 +211,6 @@ export function checkStep(outing: SavedOuting, step: PrepStepId, at: number): Sa
   if (step === "organisation" && prep.night.planned && prep.night.booking === "complet") return outing;
   return { ...outing, prep: { ...prep, checked: { ...prep.checked, [step]: at }, checkedFor: { ...prep.checkedFor, [step]: checkMark(outing, step) } } };
 }
-
-/** Ce que « Valider et continuer » peut valider : une étape remplie, à valider, sans rien à revoir. */
-export const canValidate = (outing: SavedOuting, step: PrepStepId) => outing.status !== "faite" && CHECKABLE.includes(step) && prepStates(outing)[step].state === "renseignee";
 
 export function uncheckStep(outing: SavedOuting, step: PrepStepId): SavedOuting {
   const prep = prepOf(outing);

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { canValidate, checkStep, markLater } from "@/features/preparation-sorties/logique/parcours/draft";
+import { checkStep, markLater } from "@/features/preparation-sorties/logique/parcours/draft";
 import { PREP_STEPS, prepHref, type PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
-import { nextToDo, prepStates, type PrepStates } from "@/features/preparation-sorties/logique/parcours/states";
+import { canValidate, nextToDo, prepStates, type PrepStates } from "@/features/preparation-sorties/logique/parcours/states";
 import { recording } from "@/features/preparation-sorties/logique/sortie/record";
 import { fr } from "@/shared/i18n/fr";
 import { useParcours } from "./PrepContext";
