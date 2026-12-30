@@ -84,17 +84,20 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
   /** `"new"` : un avis en cours d'écriture ; sinon l'identifiant de celui qu'on modifie. */
   const [editing, setEditing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  // Fixé à l'ouverture du formulaire : une écriture refusée puis relancée ne crée pas un second avis.
+  const [newId, setNewId] = useState("");
   const [said, setSaid] = useState("");
   const status = useRef<HTMLParagraphElement>(null);
   const box = useRef<HTMLElement>(null);
   const mine = ofHut(all, ids);
   const mean = average(mine);
 
-  const settle = (next: Review[], message: string) => {
+  /** `done` : l'avis enregistré ou supprimé ; seul son formulaire se ferme. */
+  const settle = (next: Review[], done: string, message: string) => {
     flushSync(() => {
       const written = keep(next);
       // Écriture refusée : le formulaire reste ouvert, avec ce qui a été tapé.
-      if (written) setEditing(null);
+      if (written) setEditing((current) => (current === done ? null : current));
       setConfirming(null);
       setSaid(written ? message : "");
     });
@@ -102,6 +105,7 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
   };
   const open = (id: string) => {
     flushSync(() => {
+      if (id === "new") setNewId(Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
       setEditing(id);
       setConfirming(null);
       setSaid("");
@@ -109,20 +113,18 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
     box.current?.querySelector<HTMLInputElement>(".visit-form input[type=radio]:checked, .visit-form input[type=radio]")?.focus();
   };
   /** Le formulaire fermé ou la question écartée, le clavier revient au bouton d'où il venait. */
-  const back = (selector: string) => {
-    flushSync(() => {
-      setEditing(null);
-      setConfirming(null);
-    });
+  const back = (selector: string, close: () => void) => {
+    flushSync(close);
     box.current?.querySelector<HTMLButtonElement>(selector)?.focus();
   };
   const form = (review: Review | null) => (
     <VisitForm
       initial={review ?? EMPTY_DRAFT} today={today}
-      onCancel={() => back(review ? `[data-edit="${review.id}"]` : "[data-add]")}
+      onCancel={() => back(review ? `[data-edit="${review.id}"]` : "[data-add]", () => setEditing(null))}
       onSave={(draft) => {
-        if (!review && reviewsFull(all)) return setSaid(t.full);
-        settle(saveReview(all, { ...draft, rating: draft.rating!, id: review?.id ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 8), hut: review?.hut ?? hut }), t.saved);
+        const id = review?.id ?? newId;
+        if (reviewsFull(all) && !all.some((kept) => kept.id === id)) return setSaid(t.full);
+        settle(saveReview(all, { ...draft, rating: draft.rating!, id, hut: review?.hut ?? hut }), review?.id ?? "new", t.saved);
       }}
     />
   );
@@ -145,12 +147,13 @@ export function VisitReviews({ hut, ids, today }: { hut: string; ids: string[]; 
                   {confirming === review.id ? (
                     <div role="group" aria-label={t.confirmRemove(review.visitedOn)} className="visit-actions">
                       <p>{t.confirmRemove(review.visitedOn)}</p>
-                      <button type="button" className="button button-petit" data-tone="danger" onClick={() => settle(removeReview(all, review.id), t.removed)}>{t.confirm}</button>
-                      <button type="button" className="button button-quiet button-petit" data-keep onClick={() => back(`[data-remove="${review.id}"]`)}>{t.cancel}</button>
+                      <button type="button" className="button button-petit" data-tone="danger" onClick={() => settle(removeReview(all, review.id), review.id, t.removed)}>{t.confirm}</button>
+                      <button type="button" className="button button-quiet button-petit" data-keep onClick={() => back(`[data-remove="${review.id}"]`, () => setConfirming(null))}>{t.cancel}</button>
                     </div>
                   ) : (
                     <div className="visit-actions">
-                      <button type="button" className="button button-quiet button-petit" data-edit={review.id} aria-label={t.editNamed(review.visitedOn)} onClick={() => open(review.id)}>{t.edit}</button>
+                      {/* Un seul formulaire à la fois : en ouvrir un autre effacerait ce qui est tapé. */}
+                      {editing === null && <button type="button" className="button button-quiet button-petit" data-edit={review.id} aria-label={t.editNamed(review.visitedOn)} onClick={() => open(review.id)}>{t.edit}</button>}
                       <button
                         type="button" className="button button-quiet button-petit" data-tone="danger" data-remove={review.id} aria-label={t.removeNamed(review.visitedOn)}
                         onClick={() => {
