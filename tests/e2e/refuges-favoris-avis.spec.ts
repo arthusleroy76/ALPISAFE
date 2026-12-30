@@ -134,6 +134,45 @@ test("avis saisi au clavier, gardé, modifié puis supprimé ; les blocs de sour
   await expect(visits(page)).toContainText("Aucun avis de ta part.", { timeout: 30_000 });
 });
 
+test("supprimer un autre avis ne ferme ni n'efface le formulaire en cours", async ({ page }) => {
+  await openSheet(page);
+  for (const [date, comment] of [["2026-01-05", "Premier retour, fictif."], ["2026-02-05", "Second retour, fictif."]]) {
+    await visits(page).getByRole("button", { name: "Ajouter un avis" }).click();
+    await visits(page).getByRole("radio", { name: "4", exact: true }).check({ force: true });
+    await visits(page).getByLabel("Date de visite").fill(date);
+    await visits(page).getByLabel("Ton retour (facultatif)").fill(comment);
+    await visits(page).getByRole("button", { name: "Enregistrer l’avis" }).click();
+    await expect(visits(page)).toContainText(comment);
+  }
+
+  await visits(page).getByRole("button", { name: "Ajouter un avis" }).click();
+  const comment = visits(page).getByLabel("Ton retour (facultatif)");
+  await comment.fill("En cours de saisie, fictif.");
+  await expect(visits(page).getByRole("button", { name: /^Modifier l’avis du/ })).toHaveCount(0);
+  const remove = visits(page).getByRole("button", { name: /^Supprimer l’avis du/ });
+  await remove.first().click();
+  await visits(page).getByRole("button", { name: "Annuler" }).first().click();
+  await expect(remove.first()).toBeFocused();
+  await expect(comment).toHaveValue("En cours de saisie, fictif.");
+  await remove.first().click();
+  await visits(page).getByRole("button", { name: "Supprimer l’avis", exact: true }).click();
+  await expect(visits(page).getByRole("status")).toHaveText("Avis supprimé.");
+  await expect(comment).toHaveValue("En cours de saisie, fictif.");
+
+  // Pendant la modification d'un avis aussi.
+  await visits(page).getByRole("button", { name: "Annuler" }).click();
+  await visits(page).getByRole("button", { name: "Ajouter un avis" }).click();
+  await visits(page).getByRole("radio", { name: "3", exact: true }).check({ force: true });
+  await visits(page).getByLabel("Date de visite").fill("2026-03-05");
+  await visits(page).getByRole("button", { name: "Enregistrer l’avis" }).click();
+  await visits(page).getByRole("button", { name: /^Modifier l’avis du/ }).first().click();
+  await comment.fill("Modification en cours, fictive.");
+  await remove.first().click();
+  await visits(page).getByRole("button", { name: "Supprimer l’avis", exact: true }).click();
+  await expect(visits(page).getByRole("status")).toHaveText("Avis supprimé.");
+  await expect(comment).toHaveValue("Modification en cours, fictive.");
+});
+
 test("une écriture que le navigateur refuse est annoncée", async ({ page }) => {
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem;
@@ -154,6 +193,10 @@ test("une écriture que le navigateur refuse est annoncée", async ({ page }) =>
   await visits(page).getByRole("button", { name: "Enregistrer l’avis" }).click();
   await expect(visits(page).getByRole("alert")).toBeVisible();
   await expect(visits(page).getByLabel("Ton retour (facultatif)")).toHaveValue("Trace faite");
+  // Un second essai reprend le même avis : pas de doublon dans la liste ni dans la moyenne.
+  await visits(page).getByRole("button", { name: "Enregistrer l’avis" }).click();
+  await expect(visits(page)).toContainText("Moyenne de tes avis : 4 sur 5, 1 avis.");
+  await expect(visits(page).locator(".visit-stars")).toHaveCount(1);
 });
 
 test("Nuit en refuge ? Oui déplie la fiche utile du favori, gardée après rechargement ; Non replie sans effacer", async ({ page }) => {
