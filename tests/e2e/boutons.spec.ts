@@ -550,7 +550,7 @@ test.describe("noms de glaciers et sommaire de la synthèse : le système", () =
   ];
 
   for (const ecran of ecrans) {
-    for (const largeur of [375, 1280]) {
+    for (const largeur of [375, 768, 1280]) {
       test(`${ecran.nom} à ${largeur} px : boutons discrets de 44 px, texte à gauche, aucun mot coupé, sans se toucher`, async ({ page }) => {
         await page.setViewportSize({ width: largeur, height: 800 });
         await ecran.ouvrir(page);
@@ -571,13 +571,14 @@ test.describe("noms de glaciers et sommaire de la synthèse : le système", () =
             }
           }
           return {
-            coupes, nom: el.textContent, discret: el.matches(".button.button-quiet.button-petit"), souligne: css.textDecorationLine, aligne: css.textAlign, voile: css.backgroundColor,
+            coupes, nom: el.textContent, discret: el.matches(".button.button-quiet.button-petit"), souligne: css.textDecorationLine, decalage: Math.max(...lignes.map((l) => l.left - left - parseFloat(css.paddingLeft) - parseFloat(css.borderLeftWidth))), voile: css.backgroundColor,
             dedans: lignes.every((l) => l.left >= left && l.right <= right && l.top >= top && l.bottom <= bottom), left, right, top, bottom,
           };
         }));
         expect(boutons.length).toBeGreaterThanOrEqual(10);
         for (const [i, bouton] of boutons.entries()) {
-          expect(bouton, bouton.nom!).toMatchObject({ discret: true, souligne: "none", aligne: "left", dedans: true, coupes: [] });
+          expect(bouton, bouton.nom!).toMatchObject({ discret: true, souligne: "none", dedans: true, coupes: [] });
+          expect(bouton.decalage, `${bouton.nom} : chaque ligne part du bord gauche`).toBeLessThan(1);
           expect(bouton.voile, bouton.nom!).not.toBe("rgba(0, 0, 0, 0)");
           expect(bouton.bottom - bouton.top, bouton.nom!).toBeGreaterThanOrEqual(43.9);
           for (const autre of boutons.slice(i + 1)) {
