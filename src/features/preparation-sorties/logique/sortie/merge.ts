@@ -15,6 +15,8 @@ import { LINES_MAX } from "./pack";
 import { readReport } from "./report";
 import { readSavedOuting, type Done, type SavedOuting } from "./saved";
 import { readNights } from "./stages";
+import { restamp } from "@/features/preparation-sorties/logique/parcours/restamp";
+import { dropReliefBlock } from "@/shared/gpx/relief-block";
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object";
 const keysOf = (...values: object[]) => [...new Set(values.flatMap((value) => Object.keys(value)))];
@@ -133,8 +135,21 @@ export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: Saved
   const base = asStored(from);
   const stored = asStored(kept);
   if (sameValue(base, stored)) return { ...withGroup(wanted), savedAt };
-  const mine = asStored(wanted);
+  return mergeVersions(...underOneStamp(base, asStored(wanted), stored), savedAt);
+}
 
+/** La trace sans ses altitudes du relief : en changer n'est pas changer de trace. */
+const positions = ({ main }: SavedOuting) => main && { ...main, text: dropReliefBlock(main.text) };
+
+/** Quand seules les altitudes diffèrent, les trois versions passent sous l'empreinte du texte gardé avant la fusion. */
+function underOneStamp(base: SavedOuting, mine: SavedOuting, stored: SavedOuting): [SavedOuting, SavedOuting, SavedOuting] {
+  const all: [SavedOuting, SavedOuting, SavedOuting] = [base, mine, stored];
+  if (!base.main || all.some((outing) => !sameValue(positions(outing), positions(base)))) return all;
+  const text = pick(base.main.text, mine.main!.text, stored.main!.text);
+  return all.map((outing) => restamp(outing, text)) as typeof all;
+}
+
+function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting, savedAt: string): SavedOuting {
   const details = pickFields(base.details, mine.details, stored.details);
   // La date et la période s'excluent : elles viennent du même côté.
   const when = (outing: SavedOuting) => [outing.details.date, outing.prep?.period ?? null];
@@ -155,7 +170,7 @@ export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: Saved
   };
 
   // Les points de passage désignent des points du tracé : quand il change d'un côté, tout vient de ce côté.
-  const side = !sameValue(base.main, mine.main) ? mine : !sameValue(base.main, stored.main) ? stored : null;
+  const side = !sameValue(positions(base), positions(mine)) ? mine : !sameValue(positions(base), positions(stored)) ? stored : null;
   if (side) {
     const { main, variant, checkpoints, tooFar, nights, dayStarts } = side;
     Object.assign(merged, { main, variant, checkpoints, tooFar, nights, dayStarts, planB: { ...merged.planB, checkpoint: side.planB.checkpoint } });

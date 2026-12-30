@@ -24,10 +24,9 @@ const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   // Le carnet d’observations, sans la carte (MapLibre n’arrive qu’au deuxième écran) ni préchargement du pied de page :
   // mesuré à 164 Ko de JavaScript le 27/12/2026.
   "/fr/observation": { js: 170, css: 30, font: 64 },
-  // Le carnet ne charge ni carte ni feuille de relecture. Les styles comptent ceux de « Préparer », que Next précharge
-  // pour le lien du pied de page : mesuré à 26 Ko le 27/12/2026.
-  // 305 Ko de JavaScript le 30/12/2026 (299 avant) : le menu précharge « Refuges », dont la carte a ses commandes.
-  "/fr/sorties": { js: 305, css: 30, font: 64 },
+  // Le carnet ne charge ni carte ni feuille de relecture, et son pied de page ne précharge rien (« Préparer » pesait
+  // plus de 80 Ko) : mesuré à 215 Ko de JavaScript le 30/12/2026.
+  "/fr/sorties": { js: 300, css: 30, font: 64 },
   "/fr/sources": { js: 300, css: 24, font: 64 },
   "/fr/securite": { js: 300, css: 24, font: 64 },
 };

@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { elevateLines, type LinesReliefResult } from "@/features/carte/relief/terrain-sampler";
 import { ACCOUNT_OUTING_MAX_BYTES } from "@/features/comptes/logique/outings";
 import { GPX_LIMITS } from "@/shared/gpx/parse";
-import { dropReliefBlock, withReliefBlock } from "@/shared/gpx/relief-block";
+import { dropReliefBlock, readReliefBlock, withReliefBlock } from "@/shared/gpx/relief-block";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { frRelief as t } from "@/shared/i18n/fr-relief";
 import { providers } from "@/shared/providers";
@@ -25,10 +25,12 @@ type Props = {
   text: string;
   variantText?: string;
   onApply: (text: string) => void;
+  /** Dans « Préparer », qui enregistre tout seul et a une étape Repli. */
+  inPrep?: boolean;
 };
 
 /** Chargé au premier clic sur « Comparer avec le relief ». `onApply` reçoit le GPX avec les altitudes choisies. */
-export function ReliefCompare({ gpx, stats, text, variantText = "", onApply }: Props) {
+export function ReliefCompare({ gpx, stats, text, variantText = "", onApply, inPrep = false }: Props) {
   const [read, setRead] = useState<Read | null>(null);
   const [tooHeavy, setTooHeavy] = useState(false);
   // Les points ne changent pas quand on change d'altitudes : la lecture reste la même.
@@ -41,7 +43,8 @@ export function ReliefCompare({ gpx, stats, text, variantText = "", onApply }: P
   const elevations = read && "elevations" in read.result ? read.result.elevations : null;
   const comparison = elevations && compareAltitudes(gpx.segments, elevations);
   const relief = comparison?.relief.status === "read" ? comparison.relief : null;
-  const usesRelief = gpx.altitudes === "relief";
+  // Lu dans le texte : une grosse trace est relue hors du fil principal, `gpx` a un temps de retard.
+  const usesRelief = useMemo(() => readReliefBlock(text, gpx.segments) !== null, [text, gpx]);
 
   const reliefText = elevations && relief ? withReliefBlock(text, gpx.segments, elevations) : null;
   // La taille compte en JSON, comme dans le compte ; dite avant le choix.
@@ -86,6 +89,7 @@ export function ReliefCompare({ gpx, stats, text, variantText = "", onApply }: P
         <>
           {relief.climb && <p className="notice">{t.noRule}</p>}
           <p className="notice">{t.model(stats.ascentThresholdM)}</p>
+          {comparison!.file === "absent" && <p className="notice">{t.sparse}</p>}
           {relief.climb && <p className="notice">{t.notRoute}</p>}
           <p className="hint">{t.source(read!.day)} <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">{t.attribution}</a></p>
         </>
@@ -97,7 +101,7 @@ export function ReliefCompare({ gpx, stats, text, variantText = "", onApply }: P
             legend={t.choice} value={usesRelief ? "relief" : "fichier"} onChange={choose}
             options={[{ value: "fichier", label: t.fromFile }, { value: "relief", label: t.fromRelief, disabled: !relief && !usesRelief }]}
           />
-          <p className="hint">{t.used(usesRelief)}</p>
+          <p className="hint">{comparison?.file === "absent" && !usesRelief ? t.absentKept : t.used(usesRelief, inPrep)}</p>
         </>
       )}
       {tooHeavy && <p role="alert" className="notice notice-warn">{t.tooHeavy}</p>}

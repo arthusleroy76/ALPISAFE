@@ -277,3 +277,15 @@ for (const width of [360, 375]) {
     }
   });
 }
+
+test("au doigt, une trace sans altitude reçoit celles du relief et son profil", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").tap();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/sans-altitude-fictif.gpx");
+  const slider = page.getByRole("slider", { name: "Position sur le profil altimétrique" });
+  await page.getByRole("button", { name: "Lire les altitudes du relief" }).tap();
+  await expect(slider).toHaveCount(0);
+  await page.getByRole("radio", { name: "Altitudes du relief" }).tap();
+  await expect(slider).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

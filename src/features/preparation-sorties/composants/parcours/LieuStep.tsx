@@ -42,6 +42,7 @@ const t = placeTexts;
 const RESUME_SHOWN = 3;
 /** Chiffres, profil et cotations de la trace : leur code n'arrive qu'avec elle. */
 const trackBlock = deferred(() => import("./TrackBlock"), null);
+const compareBlock = deferred(() => import("./TrackCompare"), null);
 /** Le filtre et la liste de la zone : leur code n'arrive qu'avec une recherche. */
 const zoneList = deferred(() => import("./ZoneList"), null);
 const NO_SAMPLES: ProfileSample[] = [];
@@ -109,6 +110,7 @@ function Body({ head }: { head: ReactNode }) {
   }, []);
   const { track, failed: unreadable } = useTrackRead(outing?.main?.text ?? null);
   const blocks = trackBlock.use(!!track);
+  const compare = compareBlock.use(!!track);
   const samples = useMemo(() => (track ? buildProfile(track.segments) : NO_SAMPLES), [track]);
   const profiled = useMemo(() => samples.some((sample) => sample.ele !== null), [samples]);
   /** Le point choisi vaut pour la trace où il a été pris. */
@@ -123,7 +125,11 @@ function Body({ head }: { head: ReactNode }) {
     if (nearest) setCursor(nearest.index);
   };
   const profile = track && blocks.module && (
-    <blocks.module.TrackProfile gpx={track} samples={samples} cursor={cursor} onCursor={setCursor} />
+    <>
+      <blocks.module.TrackProfile gpx={track} samples={samples} cursor={cursor} onCursor={setCursor} />
+      {compare.status}
+      {compare.module && <compare.module.default gpx={track} />}
+    </>
   );
   /** La réponse de recherche déjà utilisée : ses résultats se rangent jusqu'à la recherche suivante. */
   const [used, setUsed] = useState<object | null>(null);

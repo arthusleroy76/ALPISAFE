@@ -63,6 +63,7 @@ export const frPages = {
       "Les étapes Lieu et date, Météo, Conditions, Organisation, Repli puis Relire pour préparer la sortie, avec une fiche à imprimer.",
       "Un fichier de plus de 200 Ko est lu à part, pour ne pas figer la page pendant la lecture.",
     ],
+    lectureRelief: "Si tu le demandes, tes altitudes sont comparées à un modèle de relief, ou ajoutées si ta trace n’en a pas, et tu choisis celles que la sortie utilise. Seuls des numéros de tuiles partent chez Mapterhorn, jamais ta trace ; ils indiquent la zone lue.",
     lectureHuts: "À l’étape Organisation, les hébergements de Refuges & Abris proches de la trace.",
     lectureWeather: "À l’étape Météo, la prévision à la demande au lieu de la sortie : après un import, le départ de la trace.",
     confidentialiteTitle: "Ce qui part, et ce qui reste",

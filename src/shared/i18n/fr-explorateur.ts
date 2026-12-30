@@ -47,6 +47,7 @@ export const frExplorateur = {
     ],
   imported: "Trace chargée sur la carte.",
   compareRelief: "Comparer avec le relief",
+  readRelief: "Lire les altitudes du relief",
   webcams: mapWebcamTexts,
   draw: {
     straight: "Tes points sont reliés en ligne droite : ce n’est pas un chemin. Vérifie sur la carte et dans ta source ce qu’il y a entre eux.",

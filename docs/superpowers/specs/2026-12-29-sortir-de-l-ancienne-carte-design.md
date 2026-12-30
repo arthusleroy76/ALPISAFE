@@ -26,7 +26,7 @@ L'ancienne carte (`/fr/carte/outils`) est sortie du menu. En y arrivant, la pers
 - Les chiffres et les avertissements sont communs avec l'ancienne carte (`TrackFigures`), dont l'affichage ne change pas.
 - `/fr/outils/gpx` mène à `/fr/preparer` par un seul bouton et ne décrit que ce que fait Préparer. Variante, horaire estimé, météo aux heures de passage, « Ce qui a changé » près des glaciers et pente la plus forte sur 100 m sortent du texte.
 - « Aller à » : « profil » et « dénivelé » mènent aussi à `/fr/preparer`.
-- Hors lot : comparaison au relief, variante, croisement avec le bulletin, altitudes à ajouter sur un tracé sans altitude.
+- Hors lot : variante, croisement avec le bulletin. La comparaison au relief et les altitudes d'un tracé qui n'en a pas sont venues ensuite : `2026-12-30-altitudes-dans-preparer-design.md`.
 
 ### Corrections après relecture (29/12)
 

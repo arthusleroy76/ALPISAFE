@@ -20,6 +20,7 @@ export const metadata: Metadata = pageMetadata({
 export default function OutilGpxPage() {
   const lecture = [
     ...t.lecture,
+    ...(providers.terrain.enabled ? [t.lectureRelief] : []),
     ...(providers.catalogue.enabled ? [t.lectureHuts] : []),
     ...(providers.weather.enabled ? [t.lectureWeather] : []),
   ];

@@ -78,7 +78,7 @@ function withBasis(outing: SavedOuting, basis: Prep["basis"]): SavedOuting {
 }
 
 /** Un texte écrit sans base (depuis la carte) prend celle d'avant le changement. */
-function anchor(outing: SavedOuting): SavedOuting {
+export function anchor(outing: SavedOuting): SavedOuting {
   const basis = { ...prepOf(outing).basis };
   for (const step of ["lieu", "meteo", "conditions", "organisation", "repli"] as const) if (isBound(outing, step)) basis[step] ??= basisFor(outing, step);
   return withBasis(outing, basis);
