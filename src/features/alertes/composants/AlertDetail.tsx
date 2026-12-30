@@ -1,9 +1,8 @@
 "use client";
 
 import type { Change, FollowEntry } from "@/features/alertes/logique/follow-entry";
-import { frCompte } from "@/shared/i18n/fr-compte";
+import { frAlertes as t } from "@/shared/i18n/fr-alertes";
 
-const t = frCompte.alerts;
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });
 const hourFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const dayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });

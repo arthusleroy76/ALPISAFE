@@ -6,12 +6,10 @@ import { at, moment } from "@/features/alertes/composants/AlertDetail";
 import { keepKeyboard } from "@/features/alertes/composants/follow-focus";
 import { FollowMassif } from "@/features/alertes/composants/FollowMassif";
 import { More } from "@/ui/composants/More";
-import { frCompte } from "@/shared/i18n/fr-compte";
+import { frAlertes as t } from "@/shared/i18n/fr-alertes";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 import { comparedPoint, settle, snapshotBasis } from "@/features/alertes/logique/point";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
-
-const t = frCompte.alerts;
 
 /** Ce qui est comparé pour cette sortie, en une phrase. */
 function comparedLine(outing: SavedOuting): string {

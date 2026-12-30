@@ -1,4 +1,4 @@
-/** Textes du compte, des sorties gardées en ligne et des alertes, hors de `fr.ts` : ils ne chargent qu’avec les écrans qui les lisent. */
+/** Textes du compte et des sorties gardées en ligne, hors de `fr.ts` : ils ne chargent qu’avec les écrans qui les lisent. */
 export const frCompte = {
   account: {
     where: "Garder ici envoie la sortie dans ton compte AlpiSafe (Supabase, Paris) : trace, prénoms des participants, notes, checklist et sac compris. Le prénom et le téléphone du proche à prévenir, et ce que chacun a déjà fait, restent sur cet appareil. Supprime-la ici quand tu veux.",
@@ -70,57 +70,5 @@ export const frCompte = {
     deleteReconnect: "Ta session a expiré : reconnecte-toi, puis réessaie.",
     deleteFailure: "Impossible de joindre ton compte. Réessaie dans un instant.",
     deleteRefused: "La suppression a été refusée. Réessaie, ou reconnecte-toi.",
-  },
-  alerts: {
-    regionLabel: "Sorties suivies : ce qui a changé depuis ta dernière visite",
-    bannerCount: (count: number) => (count === 1 ? "1 sortie suivie a changé" : `${count} sorties suivies ont changé`),
-    bannerTail: " depuis ta dernière visite",
-    bannerView: "Voir",
-    bannerClose: "Fermer le bandeau",
-    detailLabel: (title: string) => `Ce qui a changé depuis ta dernière visite : ${title}`,
-    openOuting: "Ouvrir cette sortie",
-    follow: "Suivre les changements",
-    unfollow: "Ne plus suivre",
-    followedNoTrack: "Sans trace ni lieu, le suivi n’observe plus rien.",
-    unreadableTrack: "La trace est illisible : la météo et le bulletin SLF ou Euregio ne sont plus comparés.",
-    comparedTrack: (dated: boolean) => `${dated ? "Météo et bulletin SLF ou Euregio : comparés" : "Bulletin SLF ou Euregio : comparé"} au départ de ta trace seulement. Plus haut, sur un autre versant ou dans une zone de bulletin voisine, les conditions peuvent être différentes.`,
-    comparedPlace: (name: string, dated: boolean) => `Sans trace, ${dated ? "la météo et le bulletin SLF ou Euregio sont suivis" : "le bulletin SLF ou Euregio est suivi"} en un seul point : ${name}. Plus haut, sur un autre versant ou dans une zone de bulletin voisine, les conditions peuvent être différentes.`,
-    comparedMassif: "Tu as choisi un massif entier : un seul point, vers son centre, est comparé, pas tout le massif. Pour viser un endroit, choisis un sommet, un refuge ou un village.",
-    noForecast: "Sans date, la météo n’est pas comparée.",
-    settings: "Massif Météo-France et réglages du suivi",
-    restarted: (when: string) => `Ta sortie a changé : la comparaison repart de zéro depuis le ${when}. Une source en panne repart de sa réponse suivante. Ce qui a changé avant n’est pas signalé.`,
-    restartedMassif: "Vérifie le massif choisi pour Météo-France.",
-    followedHint: "Suivie sur cet appareil : comparée à chaque ouverture du site. Rien ne tourne quand le site est fermé : aucun message, aucune notification.",
-    moreLabel: "Ce qui est comparé et ce qui part",
-    changedSince: "Ce qui a changé depuis ta dernière visite",
-    sentHint: "À chaque comparaison, la prévision est redemandée à Open-Meteo pour le point comparé (départ de ta trace ou lieu choisi), position arrondie, et le bulletin passe par le relais d’AlpiSafe. Rien d’autre ne part.",
-    sentUndated: "À chaque comparaison, le bulletin passe par le relais d’AlpiSafe. Rien d’autre ne part.",
-    noDateHint: "Sans date de sortie, seuls les bulletins sont suivis (le degré du bulletin français pour le jour de la sortie a besoin d’une date).",
-    followFailed: "Impossible de noter le suivi sur cet appareil (stockage indisponible).",
-    dismiss: "Compris",
-    stop: "Ne plus suivre cette sortie",
-    bulletin: (source: string, publishedAt: string) => `Bulletin ${source} : nouvelle publication ${publishedAt}. Relis-le.`,
-    bulletinFields: (source: string, publishedAt: string, fields: string) => `Bulletin ${source} ${publishedAt} : ${fields}. Lis-le en entier.`,
-    fields: {
-      degre: "degré différent", "sous-degre": "sous-degré différent", problemes: "problèmes différents", orientations: "orientations différentes",
-      altitudes: "altitudes différentes", evolution: "évolution dans la journée différente", amende: "bulletin amendé", paru: "publié là où il n’y en avait pas",
-    },
-    same: (source: string, publishedAt: string) =>
-      `Bulletin ${source} republié ${publishedAt} : degré, problèmes, orientations et altitudes lus sont les mêmes que dans le précédent. Le texte peut avoir changé.`,
-    compared: "L’alerte compare des champs du bulletin, pas son texte. Sans alerte, le bulletin peut avoir changé.",
-    level: (source: string, day: string, before: number, after: number, move: string, publishedAt: string) =>
-      `Bulletin ${source} du massif choisi : le degré annoncé pour le ${day} ${move}, de ${before} à ${after} sur 5 (publié ${publishedAt}). Ce degré vaut pour tout le massif. Relis le bulletin.`,
-    rose: "monte",
-    fell: "baisse",
-    publishedUnknown: "date de publication non indiquée",
-    massifLabel: "Massif pour le bulletin de Météo-France",
-    massifNone: "Aucun massif (bulletin français non suivi)",
-    massifHint: "Choisis le massif pour suivre le bulletin de Météo-France et son degré le jour de la sortie : AlpiSafe ne le déduit pas. Seul son numéro part, par le serveur d’AlpiSafe. Un bulletin indisponible ou hors saison n’est pas remplacé par une estimation.",
-    bulletinNoDate: (source: string) => `Bulletin ${source} : modifié, date de publication non indiquée. Relis-le.`,
-    metrics: { freezing: "isotherme 0 °C maximal", gusts: "rafales maximales", precipitation: "cumul de précipitations" },
-    units: { freezing: "m", gusts: "km/h", precipitation: "mm" },
-    forecast: (day: string, metric: string, before: string, after: string, askedAt: string) =>
-      `Prévision du ${day} : ${metric}, de ${before} à ${after} (source Open-Meteo, modèle DWD ICON, lue ${askedAt}). Relis-la.`,
-    settingsNote: "Réglages de la comparaison : un écart d’au moins 300 m d’isotherme 0 °C, 25 km/h de rafales ou 10 mm de précipitations sur le jour de la sortie. Un écart plus petit n’est pas signalé, ce qui ne dit rien sur la sortie.",
   },
 } as const;

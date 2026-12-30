@@ -231,6 +231,30 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   });
 }
 
+test("départ en Lombardie : le bulletin AINEVA est suivi, et l'alerte dit sa source et sa licence", async ({ page }) => {
+  await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+  const asked = new Set<string>();
+  const aineva = (hoursAgo: number, level: 2 | 3) => page.route("**/api/avalanche/it**", (route) => asked.add(new URL(route.request().url()).search) && route.fulfill({
+    json: {
+      status: "ok", receivedAt: T0,
+      bulletins: [{
+        id: "fictif-aineva", publishedAt: T0 - hoursAgo * 3_600_000, validFrom: T0 - hoursAgo * 3_600_000, validTo: T0 + 79_200_000, nextUpdate: null,
+        regions: ["Zone fictive de Lombardie"], ratings: [{ level, word: "", subdivision: "", period: "all_day" }], problems: [],
+        rings: [[[[9, 45.5], [10, 45.5], [10, 46.5], [9, 46.5], [9, 45.5]]]],
+      }],
+    },
+  }));
+  await aineva(3, 2);
+  await keepOuting(page);
+  await page.getByRole("button", { name: "Suivre les changements : Sortie suivie fictive" }).click();
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key) ?? "", KEY)).toContain("AINEVA (ARPA Lombardia, CC BY 4.0)");
+  expect([...asked]).toEqual(["?region=IT-25"]);
+  await aineva(1, 3);
+  await makeDue(page);
+  await page.reload();
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await expect(alerts(page)).toContainText(/Bulletin AINEVA \(ARPA Lombardia, CC BY 4\.0\) le .* : degré différent/);
+});
 
 const HERE = { kind: "lieu", name: "Col fictif", lat: 46, lng: 9.6 };
 const followButton = (page: Page, title: string) => page.getByRole("button", { name: `Suivre les changements : ${title}` });

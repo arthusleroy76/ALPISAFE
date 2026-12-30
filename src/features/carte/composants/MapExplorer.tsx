@@ -869,7 +869,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       key="gpx" isOpen={isOpen} onToggle={toggleFold}
       onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} onAltitudes={providers.terrain.enabled ? (text) => void applyAltitudes(text) : undefined} variantText={outing.variant?.text} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onRecenter={recenter} onPrepare={() => openTab("sortie")}
       onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); toggleFold("change"); outing.clear(); }}
-      bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount + track.gpx.altitudes} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
+      bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount + track.gpx.altitudes} track={track} avalanche={avalanche} euregio={euregio} italyAran={italyAran} onPortions={setBulletinMatch} /> : undefined}
       onConditions={providers.weather.enabled ? () => openTab("meteo") : undefined}
       routes={<>{track && searchBlock}{routesSection}</>}
     />
@@ -995,7 +995,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   return (
     <div
-      ref={root} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-compact={compact || undefined} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
+      ref={root} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-bulletin-match={bulletinMatch.length || undefined} data-map={size} data-compact={compact || undefined} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >

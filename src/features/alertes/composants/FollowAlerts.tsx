@@ -4,14 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { frCompte } from "@/shared/i18n/fr-compte";
+import { frAlertes as t } from "@/shared/i18n/fr-alertes";
 import { SAVED_PARAM, SHOW_FOLLOW_EVENT } from "@/features/carte/logique/panel-tab";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 import { restarted, settle, snapshotBasis } from "@/features/alertes/logique/point";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { getOuting, useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 
-const t = frCompte.alerts;
 /** Au plus une comparaison par sortie toutes les 30 minutes : revenir sur l'onglet ne relance pas tout. */
 const CHECK_EVERY_MS = 30 * 60_000;
 

@@ -38,7 +38,19 @@ export type Crossing =
   | { status: "ok"; portions: Portion[]; used: UsedBulletin[]; altitudeMissing: boolean; treelineHit: boolean };
 
 /** `declared` : source sans contour (bulletin français par massif) ; le massif a été choisi par la personne, il vaut pour les points qu'aucune autre source ne couvre. */
-export type BulletinSource = { name: string; bulletins: Bulletin[]; declared?: boolean };
+/** `skip` : les points que cette source ne doit pas servir (un massif français reste français). */
+export type BulletinSource = { name: string; bulletins: Bulletin[]; declared?: boolean; skip?: (point: LatLon) => boolean };
+
+/** Le bulletin en cours de cette source pour ce point, ou `null`. */
+export function bulletinFor({ bulletins, declared, skip }: BulletinSource, point: LatLon, now: number): Bulletin | null {
+  if (skip?.(point)) return null;
+  const current = bulletins.filter((bulletin) => bulletinState(bulletin, now) === "valable");
+  return declared ? (current[0] ?? null) : bulletinAt(current, { lat: point.lat, lng: point.lon });
+}
+
+/** Les sources dont aucun bulletin en cours ne couvre un point de la trace. */
+export const sourcesWithoutBulletin = (segments: LatLon[][], sources: BulletinSource[], now: number) =>
+  sources.filter((source) => !segments.some((segment) => segment.some((point) => bulletinFor(source, point, now)))).map((source) => source.name);
 
 type Cited = { problem: Problem; bulletin: UsedBulletin };
 
@@ -49,9 +61,10 @@ type Cited = { problem: Problem; bulletin: UsedBulletin };
 export function crossTrack(segments: LatLon[][], sampleAt: (at: LatLon) => number | null, sources: BulletinSource[], now: number): Crossing {
   const used = new Map<string, UsedBulletin>();
   const citedAt = (point: LatLon): Cited[] => {
-    for (const { name, bulletins, declared } of sources) {
-      const bulletin = declared ? (bulletins[0] ?? null) : bulletinAt(bulletins, { lat: point.lat, lng: point.lon });
-      if (!bulletin || bulletinState(bulletin, now) !== "valable") continue;
+    for (const source of sources) {
+      const bulletin = bulletinFor(source, point, now);
+      if (!bulletin) continue;
+      const { name } = source;
       const info = used.get(`${name}/${bulletin.id}`) ?? { id: bulletin.id, source: name, publishedAt: bulletin.publishedAt, writtenAt: bulletin.writtenAt ?? null, regions: bulletin.regions };
       used.set(`${name}/${bulletin.id}`, info);
       return bulletin.problems.filter((problem) => problem.aspects.length > 0).map((problem) => ({ problem, bulletin: info }));

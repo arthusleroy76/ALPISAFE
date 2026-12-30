@@ -3,12 +3,15 @@ import { braDigest, bulletinDigest } from "@/features/alertes/logique/digest";
 import type { DayLevel, Digest, Observation } from "@/features/alertes/logique/follow-entry";
 import { comparedPoint, FRENCH_SOURCE } from "@/features/alertes/logique/point";
 import { braLevelForDay } from "@/features/meteo-avalanches/avalanches/logique/bra-bulletin";
+import { ainevaSourceName, ARAN_SOURCE_NAME } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { bulletinAt } from "@/features/meteo-avalanches/avalanches/logique/common";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { providers } from "@/shared/providers";
-import { fetchBulletin, fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
+import { fetchAinevaBulletin, fetchAranBulletin, fetchBulletin, fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
+import type { BulletinAnswer } from "@/features/meteo-avalanches/avalanches/donnees/avalanche-server";
 import { fetchBra } from "@/features/meteo-avalanches/avalanches/donnees/bra";
 import type { BraAnswer } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
+import { findCoverage } from "@/features/meteo-avalanches/avalanches/donnees/italy-aran-at";
 import { fetchForecast } from "@/features/meteo-avalanches/meteo/donnees/weather";
 
 /**
@@ -41,15 +44,27 @@ export async function observeOuting(outing: SavedOuting, massif: number | null =
   const observation: Observation = { bulletins: {}, forecast: null, digests };
   const start = comparedPoint(outing);
   const date = outing.details.date;
+  const compare = async (name: string, ask: () => Promise<BulletinAnswer>) => {
+    if (!start) return;
+    const answer = await ask();
+    if (answer.status !== "ok") return;
+    const found = bulletinAt(answer.bulletins, start);
+    digests[name] = found && bulletinDigest(found);
+    if (found) observation.bulletins[name] = found.publishedAt;
+  };
   await Promise.all([
-    ...([["SLF", providers.avalanche.enabled, fetchBulletin], ["Euregio", providers.euregio.enabled, fetchEuregioBulletin]] as const).map(async ([name, enabled, ask]) => {
-      if (!start || !enabled) return;
-      const answer = await ask();
-      if (answer.status !== "ok") return;
-      const found = bulletinAt(answer.bulletins, start);
-      digests[name] = found && bulletinDigest(found);
-      if (found) observation.bulletins[name] = found.publishedAt;
-    }),
+    providers.avalanche.enabled && compare("SLF", fetchBulletin),
+    providers.euregio.enabled && compare("Euregio", fetchEuregioBulletin),
+    (async () => {
+      if (!start || (!providers.aineva.enabled && !providers.aran.enabled)) return;
+      // Contours non chargés : la source reste inconnue, comme une panne.
+      const found = await findCoverage(start).catch((error) => {
+        console.warn("Contours d'AINEVA et du Val d'Aran non chargés", error);
+        return null;
+      });
+      if (found?.source === "aineva" && providers.aineva.enabled) await compare(ainevaSourceName(found.region), () => fetchAinevaBulletin(found.region));
+      if (found?.source === "aran" && providers.aran.enabled) await compare(ARAN_SOURCE_NAME, fetchAranBulletin);
+    })(),
     (async () => {
       if (massif === null) return;
       const french = await observeFrench(massif, date);

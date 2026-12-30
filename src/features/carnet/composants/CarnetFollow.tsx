@@ -5,9 +5,7 @@ import { keepKeyboard } from "@/features/alertes/composants/follow-focus";
 import { stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 import { comparedPoint } from "@/features/alertes/logique/point";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { frCompte } from "@/shared/i18n/fr-compte";
-
-const t = frCompte.alerts;
+import { frAlertes as t } from "@/shared/i18n/fr-alertes";
 
 /** Le suivi s'arrête de lui-même pour une sortie faite ou annulée. */
 const over = ({ status }: SavedOuting) => status === "faite" || status === "annulee";
