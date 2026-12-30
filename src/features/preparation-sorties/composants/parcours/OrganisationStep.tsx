@@ -12,12 +12,13 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { chooseHut, settleHut, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night } from "@/features/preparation-sorties/logique/parcours/prep";
 import { searchArea } from "@/features/refuges/logique/catalogue/around";
-import { searchFrom, type SearchFrom } from "@/features/parkings/logique/search-point";
+import { searchFrom } from "@/features/parkings/logique/search-point";
 import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
 import { providers } from "@/shared/providers";
+import { AccessFolds, type Access } from "./AccessFolds";
 import { Gate, NeedPlace } from "./Gate";
 import { HutSearch } from "./HutSearch";
 import { MiniMap } from "./MiniMap";
@@ -25,15 +26,11 @@ import { useParcours, useStepVisit } from "./PrepContext";
 import { Reasons } from "./Reasons";
 import type { MapMark } from "./usePrepMap";
 import { useTrackRead } from "./useTrack";
-import "./nearby.css";
 
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
 const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
 const MissingBlock = () => <p role="alert" className="notice notice-warn">{fr.prepare.organisation.parkingsMissing}</p>;
-const NearbyTransport = dynamic(() => import("./NearbyTransport").catch(() => ({ default: MissingBlock })), {
-  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
-});
 const loadKit = () => import("./KitBody");
 const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock })), {
   loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
@@ -83,22 +80,6 @@ function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
   );
 }
 
-type Nearby = { from: SearchFrom; placeHref: string; outingDate: string; onMark: (mark: MapMark) => void };
-
-function NearbyFold({ from, ...rest }: Nearby) {
-  // Le contenu reste monté une fois ouvert : replier ne perd pas les réponses.
-  const [opened, setOpened] = useState(false);
-  const point = from.kind === "waiting" ? "" : `${from.kind}-${from.point.lat},${from.point.lng}`;
-  return (
-    <details className="prep-nearby" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
-      <summary>{t.parkings}</summary>
-      {opened && (from.kind === "waiting"
-        ? <p role="status" className="hint">{t.parkingsReading}</p>
-        : <NearbyTransport key={point} from={from} {...rest} />)}
-    </details>
-  );
-}
-
 /** Une ligne de texte et son bouton. */
 function AddLine({ label, button, max, onAdd }: { label: string; button: string; max: number; onAdd: (value: string) => void }) {
   const [value, setValue] = useState("");
@@ -115,7 +96,7 @@ function AddLine({ label, button, max, onAdd }: { label: string; button: string;
   );
 }
 
-function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | null; nearby: Nearby | null }) {
+function Line({ outing, area, access }: { outing: SavedOuting; area: HutArea | null; access: Access }) {
   const { update } = useParcours();
   const { participants } = outing.details;
   const people = (next: (details: SavedOuting["details"]) => SavedOuting["details"]) => update((now) => {
@@ -130,7 +111,7 @@ function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | n
         <div className="field">
           <label>{t.accessField}<textarea rows={2} maxLength={NOTE_MAX} value={outing.prep!.access} onChange={(event) => update((now) => withContent(now, "organisation", { prep: { access: event.target.value } }))} /></label>
         </div>
-        {nearby && <NearbyFold {...nearby} />}
+        <AccessFolds {...access} />
       </li>
       <li>
         <h2>{t.departure}</h2>
@@ -184,25 +165,27 @@ function Body() {
   const { outing, update } = useParcours();
   const place = outing?.prep?.place;
   const { track, failed } = useTrackRead(outing?.main?.text ?? null);
-  /** `from` : le lieu et le point pour lesquels le repère a été posé ; il ne les suit pas. */
-  const [marked, setMarked] = useState<(MapMark & { from: string }) | null>(null);
+  /** `from` et `text` : le lieu, le point et la trace pour lesquels le repère a été posé ; il ne les suit pas. */
+  const [marked, setMarked] = useState<(MapMark & { from: string; text: string | null }) | null>(null);
   if (!outing || !place) return <NeedPlace />;
   // Une trace illisible ne bloque pas la recherche : elle repart du lieu, et le bloc le dit.
   const attached = !!outing.main && !failed;
   const segments = track?.segments ?? null;
   const from = searchFrom(place, !!outing.main, segments, failed);
   const searched = `${placeKey(place)}|${from.kind === "waiting" ? "" : `${from.point.lat},${from.point.lng}`}`;
-  if (marked && from.kind !== "waiting" && marked.from !== searched) setMarked(null);
-  const mark = marked?.from === searched ? marked : null;
-  const nearby: Nearby | null = providers.routes.osm.enabled
-    ? { from, placeHref: `${prepHref("lieu", outing.id)}#changer`, outingDate: outing.details.date, onMark: (next) => setMarked({ ...next, from: searched }) }
-    : null;
+  const text = outing.main?.text ?? null;
+  if (marked && from.kind !== "waiting" && (marked.from !== searched || marked.text !== text)) setMarked(null);
+  const mark = marked?.from === searched && marked.text === text ? marked : null;
+  const access: Access = {
+    from, place, text, track, unreadable: failed, placeHref: `${prepHref("lieu", outing.id)}#changer`, outingDate: outing.details.date,
+    onMark: (next) => setMarked({ ...next, from: searched, text }),
+  };
   return (
     <>
       <Reasons step="organisation" />
       {stepContent(outing, "organisation") === null && !outing.checklist.length && !outing.pack.length && !outing.huts.length && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
-        <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} nearby={nearby} />
+        <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} access={access} />
         <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} />
       </div>
       {providers.catalogue.enabled && (

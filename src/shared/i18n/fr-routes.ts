@@ -189,3 +189,32 @@ export const frRoutes = {
     switzerland: { label: "Cols suisses (TCS)", href: "https://www.tcs.ch/fr/tools/inforoute-situation-trafic/cols-en-suisse.php" },
   },
 };
+
+/** La même recherche faite depuis le lieu de la sortie, faute de trace : seuls les textes qui disaient « du départ » changent. */
+export const frRoutesPlace: typeof frRoutes = {
+  ...frRoutes,
+  intro: `Événements publiés à moins de ${RADIUS_KM} km du lieu, à vol d’oiseau (rayon choisi par AlpiSafe), pas le long de ta route : ton accès peut fermer plus loin. Ce que les gestionnaires ont publié, pas l’état des routes.`,
+  sent: {
+    ...frRoutes.sent,
+    france: "Au clic : AlpiSafe lit le fichier national de Bison Futé sans recevoir ton point, et ton navigateur envoie à l’IGN un rectangle d’environ 60 km autour du lieu, arrondi à environ 1 km.",
+  },
+  distance: (distance: string) => `à ${distance} du lieu à vol d’oiseau`,
+  navarre: {
+    ...frRoutes.navarre,
+    none: `Rien de publié dans ce fichier à moins de ${RADIUS_KM} km du lieu.`,
+    unlocated: (count: number) => (count === 1 ? `1 annonce sans position n’est pas affichée : elle peut être à moins de ${RADIUS_KM} km du lieu.` : `${count} annonces sans position ne sont pas affichées : certaines peuvent être à moins de ${RADIUS_KM} km du lieu.`),
+  },
+  osm: {
+    ...frRoutes.osm,
+    only: `Restrictions saisonnières que des contributeurs d’OpenStreetMap déclarent à moins de ${RADIUS_KM} km du lieu, à vol d’oiseau (rayon choisi par AlpiSafe). Ce n’est pas ton trajet : une route listée peut ne pas te concerner, et la tienne peut fermer plus loin. Pas l’état des routes.`,
+    nearest: (distance: string) => `le plus proche à ${distance} du lieu à vol d’oiseau`,
+    none: `Aucune restriction saisonnière trouvée dans OpenStreetMap à moins de ${RADIUS_KM} km du lieu. Ça ne veut pas dire que la route est ouverte.`,
+  },
+};
+
+/** Ce que Préparer dit avant la recherche, quand elle part du lieu. */
+export const frRoutesPrep = {
+  noTrack: "Sans trace, la recherche part du lieu de ta sortie, pas de ton départ.",
+  otherSide: "Ton accès peut passer par une autre vallée ou un autre pays, pas toujours lu ici.",
+  massif: "Tu as choisi un massif entier : la recherche part de son centre approximatif. Des routes d’accès, sur ses bords ou un autre versant, peuvent manquer.",
+};
