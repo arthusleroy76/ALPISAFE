@@ -21,7 +21,7 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
   const missing = found?.status === "ready" ? missingNeeds(found.groups) : [];
   return (
     <details className="more" data-testid="elsewhere" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
-      <summary>{t.title}</summary>
+      <summary className="button button-quiet button-petit">{t.title}</summary>
       <div className="stack">
         <p className="hint">{t.intro}</p>
         <p className="hint">{privacy}</p>
@@ -30,7 +30,7 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
           {found?.groups.map((group) => (
             <section key={group.need} aria-label={t.needs[group.need]}>
               <details className="more elsewhere-need">
-                <summary><h3>{t.needs[group.need]} ({group.links.length})</h3></summary>
+                <summary className="button button-quiet button-petit"><h3>{t.needs[group.need]} ({group.links.length})</h3></summary>
                 {group.need === "past" && <p className="hint">{t.pastLimit}</p>}
                 <ElsewhereLinks links={group.links} />
               </details>

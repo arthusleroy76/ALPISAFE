@@ -5,8 +5,8 @@ import { frPorteurs as t } from "@/shared/i18n/fr-porteurs";
 export function Holders({ item, participants, onSet }: { item: Item; participants: string[]; onSet: (name: string, on: boolean) => void }) {
   const said = item.holders ? t.by(item.holders.join(", ")) : t.nobody;
   return (
-    <details className="prep-holders">
-      <summary aria-label={`${t.who(item.label)}, ${said}`}>{said}</summary>
+    <details className="more prep-holders">
+      <summary className="button button-quiet button-petit" aria-label={`${t.who(item.label)}, ${said}`}>{said}</summary>
       <fieldset>
         <legend className="sr-only">{t.who(item.label)}</legend>
         {participants.map((name) => (

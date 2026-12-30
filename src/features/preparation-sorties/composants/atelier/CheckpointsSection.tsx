@@ -45,7 +45,7 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
         {rows.map((row) => (
           <li key={row.key}>
             <div className="roadbook-head">
-              {onCursor ? <button type="button" className="roadbook-name" onClick={() => onCursor(row.index)}>{row.name}</button> : <strong>{row.name}</strong>}
+              {onCursor ? <button type="button" className="button button-quiet button-petit roadbook-name" onClick={() => onCursor(row.index)}>{row.name}</button> : <strong>{row.name}</strong>}
               <When low={row.minutesLow} high={row.minutes} start={start} />
             </div>
             <p className="roadbook-data">km {km(row.distanceM)} · {row.ele === null ? "altitude absente" : formatElevation(row.ele)}{climb(row.ascentM, row.descentM) && row.leg ? ` · ${climb(row.ascentM, row.descentM)} depuis le départ` : ""}</p>

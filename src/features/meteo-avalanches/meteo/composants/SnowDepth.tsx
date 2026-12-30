@@ -47,7 +47,7 @@ export function SnowDepth({ forecast, askedAt, point, day, timezone, label }: {
   const texts = snowTexts;
   return (
     <details className="more wx-details" data-testid="snow-depth">
-      <summary>{texts.summary}</summary>
+      <summary className="button button-quiet button-petit">{texts.summary}</summary>
       <div className="stack">
         <p className="hint">{texts.intro}</p>
         <Model forecast={forecast} askedAt={askedAt} day={day} timezone={timezone} label={label} />

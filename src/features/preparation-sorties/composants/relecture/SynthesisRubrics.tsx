@@ -108,7 +108,7 @@ export function Toc({ entries, onGo }: { entries: Array<{ key: string; label: st
       <ul>
         {entries.map((entry) => (
           <li key={entry.key}>
-            <button type="button" onClick={() => onGo(entry.key)}>
+            <button type="button" className="button button-quiet button-petit" onClick={() => onGo(entry.key)}>
               <span>{entry.label}</span>
               {entry.state && <small>{entry.state}</small>}
             </button>
