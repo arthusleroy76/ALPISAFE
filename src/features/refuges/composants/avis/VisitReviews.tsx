@@ -14,12 +14,15 @@ import { useKept } from "./useKept";
 // Interrupteur éteint, le paquet des avis partagés n'est pas demandé.
 const SharedReviews = providers.reviews.enabled ? lazy(() => import("./SharedReviews")) : null;
 
+/** La note en étoiles : le chiffre, écrit à côté, la dit aussi. */
+const Stars = ({ rating }: { rating: number }) => <span className="visit-stars" aria-hidden="true">{"★".repeat(rating)}{"☆".repeat(RATINGS.length - rating)}</span>;
+
 /** Note, date, état constaté et textes d'une visite : écrit au passé, avec sa date. */
 export function VisitFacts({ visit, today }: { visit: ReviewDraft; today: string }) {
   const { visitTexts: t } = useTexts();
   return (
     <>
-      <p><strong>{visit.rating !== null && t.rating(visit.rating)}</strong></p>
+      {visit.rating !== null && <p><Stars rating={visit.rating} /> <strong>{t.rating(visit.rating)}</strong></p>}
       <p className="hint">{t.visit(visit.visitedOn, today)}</p>
       {visit.state && <p>{t.seen(visit.state, visit.visitedOn)}</p>}
       {visit.access && <p>{t.accessSeen(visit.access)}</p>}
@@ -47,7 +50,7 @@ function VisitForm({ initial, today, onSave, onCancel }: { initial: ReviewDraft;
   return (
     <form ref={form} className="visit-form" onSubmit={submit} noValidate>
       <p className="visit-label" aria-hidden="true">{t.ratingLabel}</p>
-      <Segmented legend={t.ratingLabel} value={draft.rating === null ? "" : String(draft.rating)} options={RATINGS.map((n) => ({ value: String(n), label: String(n) }))} onChange={(value) => set({ rating: Number(value) })} />
+      <Segmented legend={t.ratingLabel} value={draft.rating === null ? "" : String(draft.rating)} options={RATINGS.map((n) => ({ value: String(n), label: <>{n}<span aria-hidden="true"> ★</span></> }))} onChange={(value) => set({ rating: Number(value) })} />
       {errors.includes("rating") && <p className="field-error" role="alert">{t.errors.rating}</p>}
       <div className="field">
         <label>{t.dateLabel}<input type="date" required min={FIRST_DAY} max={today} value={draft.visitedOn} aria-invalid={dateError ? true : undefined} aria-describedby={dateError ? `${id}-date` : undefined} onChange={(event) => set({ visitedOn: event.target.value })} /></label>

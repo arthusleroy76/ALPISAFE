@@ -386,7 +386,7 @@ test("sans réseau, les refuges notés se relisent avec leur crédit, sans lien 
   const id = await chooseMassif(page);
   await page.goto(`/fr/preparer/organisation?sortie=${id}`);
   await page.locator("details.prep-hutsnotes summary").click();
-  await page.locator("details.prep-hutsnotes").getByRole("button", { name: "Chercher un refuge" }).click();
+  await page.locator("details.prep-hutsnotes").getByRole("button", { name: "Lister les refuges proches" }).click();
   await page.getByRole("button", { name: "Noter dans ma sortie : Gîte Imaginaire" }).click();
   await expect(saved(page)).toBeVisible();
   await waitForServiceWorker(page);

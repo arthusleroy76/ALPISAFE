@@ -104,6 +104,14 @@ describe("avis partagés (migration non appliquée)", () => {
     expect(await base.admin("select action from public.refuge_journal")).toEqual([{ action: "avis_retire" }]);
   });
 
+  it("republier ne fait pas disparaître un signalement", async () => {
+    await publish(ana);
+    const [{ id }] = (await listed()).avis;
+    await call(bo, "refuge_avis_signaler", id);
+    await publish(ana, { comment: "Autre texte" });
+    expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{ id, retour: "Autre texte", signalements: 1 }]);
+  });
+
   it("un signalement écarté laisse l'avis ; l'auteur peut supprimer le sien", async () => {
     await publish(ana);
     const [{ id }] = (await listed()).avis;

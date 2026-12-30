@@ -134,8 +134,9 @@ function Chosen({ id }: { id: string }) {
 
 export default function NightHut({ hut, hutId, onPick }: { hut: string; hutId?: string; onPick: OnPick }) {
   const [favorites] = useStoredValue(FAVORITES_KEY, parseFavorites);
-  // Le catalogue n'est lu pour la recherche qu'à son ouverture.
-  const [searching, setSearching] = useState(false);
+  // Sans refuge choisi, la recherche est ouverte ; ensuite, le catalogue n'est lu qu'à la demande.
+  const [open, setOpen] = useState(!hutId);
+  const [searching, setSearching] = useState(open);
   return (
     <>
       {favorites.length > 0 && (
@@ -146,7 +147,13 @@ export default function NightHut({ hut, hutId, onPick }: { hut: string; hutId?: 
           ))}
         </div>
       )}
-      <details className="night-catalogue" onToggle={(event) => event.currentTarget.open && setSearching(true)}>
+      <details
+        className="night-catalogue" open={open}
+        onToggle={(event) => {
+          setOpen(event.currentTarget.open);
+          if (event.currentTarget.open) setSearching(true);
+        }}
+      >
         <summary>{t.catalogue}</summary>
         {searching && <Search onPick={onPick} />}
       </details>

@@ -103,6 +103,7 @@ test("avis saisi au clavier, gardé, modifié puis supprimé ; les blocs de sour
 
   await expect(visits(page).getByRole("status")).toHaveText("Avis enregistré.");
   await expect(visits(page)).toContainText("Moyenne de tes avis : 4 sur 5, 1 avis.");
+  await expect(visits(page).locator(".visit-stars")).toHaveText("★★★★☆");
   await expect(visits(page)).toContainText(/Visite du .+ \d{4}, il y a 4 mois/);
   await expect(visits(page)).toContainText(/Vu ouvert le /);
   // Un ancien avis ne change aucun état : ni sur la fiche, ni dans la liste.
@@ -159,6 +160,8 @@ test("Nuit en refuge ? Oui déplie la fiche utile du favori, gardée après rech
   await expect(panel(page)).toHaveCount(0);
   await question.getByRole("radio", { name: "Oui" }).check();
   await expect(page.getByText("Panneau du refuge déplié.")).toBeAttached();
+  // Aucun refuge choisi : la recherche par nom est déjà ouverte.
+  await expect(panel(page).getByRole("searchbox", { name: "Nom du refuge" })).toBeVisible();
   await panel(page).getByRole("group", { name: "Tes favoris" }).getByRole("button", { name: GOUTER.name }).click();
   const info = panel(page).getByRole("region", { name: "Fiche du refuge choisi" });
   await expect(panel(page).getByLabel("Refuge", { exact: true })).toHaveValue(GOUTER.name);

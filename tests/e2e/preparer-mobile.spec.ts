@@ -106,7 +106,7 @@ for (const width of [360, 375]) {
     }
     await page.goto(`/fr/preparer/organisation?sortie=${id}`);
     await page.getByRole("radio", { name: "Oui", exact: true }).check();
-    await page.getByRole("button", { name: "Chercher un refuge" }).click();
+    await page.getByRole("button", { name: "Lister les refuges proches" }).click();
     await expect(page.getByRole("button", { name: "Choisir Gîte Imaginaire" })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.goto(`/fr/preparer/conditions?sortie=${id}`);
@@ -251,7 +251,7 @@ test("320 px : un refuge noté au nom long tient sans débordement", async ({ pa
   await page.goto(`/fr/preparer/organisation?sortie=${id}`);
   const fold = page.locator("details.prep-hutsnotes");
   await fold.locator("summary").click();
-  await fold.getByRole("button", { name: "Chercher un refuge" }).click();
+  await fold.getByRole("button", { name: "Lister les refuges proches" }).click();
   await fold.getByRole("button", { name: /^Noter dans ma sortie/ }).click();
   await expect(fold.getByRole("button", { name: /^Retirer/ })).toBeVisible();
   await expect(saved).toBeVisible();

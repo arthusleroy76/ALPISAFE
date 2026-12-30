@@ -123,8 +123,7 @@ begin
     set note = excluded.note, etat_constate = excluded.etat_constate, acces = excluded.acces,
         retour = excluded.retour, ecrit_le = clock_timestamp()
   returning id into v_id;
-  -- Un texte changé n'est plus celui qui a été signalé.
-  delete from public.refuge_avis_signalements where avis_id = v_id;
+  -- Les signalements restent : seule l'administration les écarte, sinon il suffirait de republier pour y échapper.
   return jsonb_build_object('id', v_id);
 end;
 $$;

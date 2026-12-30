@@ -17,7 +17,7 @@ export function FavoriteButton({ hut, ids }: { hut: Favorite; ids: string[] }) {
     <div className="sheet-favorite">
       <button type="button" className="button button-petit" aria-pressed={added} onClick={() => keep(toggleFavorite(list, hut, ids))}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill={added ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-          <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z" />
+          <path d="M12 20s-7.8-4.7-7.8-10.4A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.8 2.3C19.8 15.3 12 20 12 20z" />
         </svg>
         {added ? t.added : t.add}
       </button>

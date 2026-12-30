@@ -335,7 +335,7 @@ test("refuge complet : je change de lieu, groupe, date et notes restent, ce qui 
   await setDay(page, day(2));
   await openStep(page, "Organisation");
   await page.getByRole("radio", { name: "Oui", exact: true }).check();
-  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await page.getByRole("button", { name: "Lister les refuges proches" }).click();
   await expect(page.getByText(/Source : refuges\.info/)).toBeVisible();
   await page.getByRole("button", { name: "Choisir Gîte Imaginaire" }).click();
   await page.getByRole("radio", { name: "Complet" }).check();
@@ -511,13 +511,13 @@ test("un autre lieu : les refuges de l'ancien ne restent pas", async ({ page }) 
   await chooseMassif(page);
   await openStep(page, "Organisation");
   await page.getByRole("radio", { name: "Oui", exact: true }).check();
-  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await page.getByRole("button", { name: "Lister les refuges proches" }).click();
   await expect(page.getByText(/Source : refuges\.info/)).toBeVisible();
   await step(page, "Lieu et date").click();
   await page.getByRole("button", { name: "Changer de lieu" }).click();
   await page.getByRole("button", { name: "Écrins", exact: true }).click();
   await openStep(page, "Organisation");
-  await expect(page.getByRole("button", { name: "Chercher un refuge" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lister les refuges proches" })).toBeVisible();
   await expect(page.getByText(/Source : refuges\.info/)).toHaveCount(0);
 });
 
@@ -998,7 +998,7 @@ test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la n
   await block.getByRole("button", { name: "Choisir Refuge du Trait" }).click();
   await expect(block.getByText("Noté pour la nuit : Refuge du Trait.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await page.getByRole("button", { name: "Lister les refuges proches" }).click();
   const hut = page.getByRole("button", { name: "Choisir Gîte Imaginaire" });
   // Jamais « à 0 km » : tout près, la distance est dite comme dans la liste du catalogue.
   await expect(hut).toContainText(/Gîte d'étape · 2\s100\sm · à moins de 100 m du tracé/);
@@ -1077,7 +1077,7 @@ test("trace illisible : la recherche part du lieu, et la page le dit", async ({ 
   await page.goto("/fr/preparer/organisation?sortie=posee");
   await expect(around(page)).toContainText("Refuge du Col");
   await expect(around(page)).toContainText("La trace jointe n’a pas pu être lue");
-  await expect(page.getByRole("button", { name: "Chercher un refuge" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Lister les refuges proches" })).toBeEnabled();
 });
 
 test("sortie faite : Relire se lit au passé ; en préparation, rien ne change", async ({ page }) => {
@@ -1117,7 +1117,7 @@ test("un refuge se note sans nuit prévue, se retrouve après rechargement avec 
   await openHuts(page);
   await expect(hutsFold(page)).toContainText("Aucun refuge noté.");
   expect(network.requests.filter(({ url }) => url.includes("refuges.info"))).toHaveLength(before);
-  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await hutsFold(page).getByRole("button", { name: "Lister les refuges proches" }).click();
   await noteImaginary(page).click();
   await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Gîte Imaginaire");
   await expect(noteImaginary(page)).toHaveCount(0);
@@ -1144,7 +1144,7 @@ test("un refuge se note sans nuit prévue, se retrouve après rechargement avec 
   await expect(page.locator(":focus")).toHaveRole("status");
   await expect(hutsFold(page)).toContainText("Aucun refuge noté.");
 
-  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await hutsFold(page).getByRole("button", { name: "Lister les refuges proches" }).click();
   await noteImaginary(page).click();
   await expect(keptHuts(page)).toHaveCount(1);
   await expect(page.getByText("Retiré de ta sortie : Gîte Imaginaire.")).toHaveCount(0);
@@ -1157,7 +1157,7 @@ test("noter depuis la recherche de la nuit ne change ni le refuge choisi ni la d
   await page.getByRole("radio", { name: "Oui", exact: true }).check();
   await page.getByLabel("Refuge", { exact: true }).fill("Un autre toit");
   await page.getByRole("radio", { name: "Confirmée" }).check();
-  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await page.getByRole("button", { name: "Lister les refuges proches" }).click();
   await noteImaginary(page).click();
   await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Gîte Imaginaire");
   await expect(page.getByLabel("Refuge", { exact: true })).toHaveValue("Un autre toit");
@@ -1172,7 +1172,7 @@ test("Relire montre les refuges notés dans une partie à part, à l’écran et
   await expect(page.getByRole("region", { name: "Refuges et abris notés" })).toHaveCount(0);
   await openStep(page, "Organisation");
   await openHuts(page);
-  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await hutsFold(page).getByRole("button", { name: "Lister les refuges proches" }).click();
   await noteImaginary(page).click();
   await openStep(page, "Relire");
   const part = page.getByRole("region", { name: "Refuges et abris notés" });
@@ -1191,13 +1191,13 @@ test("refuges.info en panne : la recherche le dit, les refuges notés restent et
   await chooseMassif(page);
   await openStep(page, "Organisation");
   await openHuts(page);
-  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await hutsFold(page).getByRole("button", { name: "Lister les refuges proches" }).click();
   await noteImaginary(page).click();
   await expect(saved(page)).toBeVisible();
   network.down.add("refuges");
   await page.reload();
   await openHuts(page);
-  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await hutsFold(page).getByRole("button", { name: "Lister les refuges proches" }).click();
   await expect(hutsFold(page).getByRole("alert")).toContainText("refuges.info ne répond pas");
   await expect(keptHuts(page)).toContainText("Gîte Imaginaire");
   await keptHuts(page).getByRole("button", { name: "Retirer Gîte Imaginaire" }).click();
@@ -1207,7 +1207,7 @@ test("refuges.info en panne : la recherche le dit, les refuges notés restent et
 test("un refuge noté dans Préparer se lit dans l’ancienne carte", async ({ page }) => {
   await importTrack(page);
   await openHuts(page);
-  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await hutsFold(page).getByRole("button", { name: "Lister les refuges proches" }).click();
   await noteImaginary(page).click();
   await expect(saved(page)).toBeVisible();
   await openMap(page);

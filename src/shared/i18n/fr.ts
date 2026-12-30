@@ -206,7 +206,7 @@ export const fr = {
       yes: "Oui",
       no: "Non",
       hut: "Refuge",
-      find: "Chercher un refuge",
+      find: "Lister les refuges proches",
       finding: "Recherche des refuges…",
       failed: "refuges.info ne répond pas : écris le nom du refuge, ou réessaie.",
       none: (along: boolean) => `Aucun hébergement trouvé par refuges.info ${along ? "près du tracé" : "autour du lieu"}.`,
