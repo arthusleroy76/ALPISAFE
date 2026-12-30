@@ -36,6 +36,14 @@ function prepared() {
 }
 
 describe("changer les altitudes de la trace", () => {
+  it("une décision abîmée dans l'enregistrement n'empêche pas de changer d'altitudes", () => {
+    const outing = prepared();
+    outing.prep!.decisions = { ...readDecisions(outing.prep!.decisions), [decisionId(fileStamp, 2)]: "abîmée", [decisionId(fileStamp, 3)]: null };
+    const after = withAltitudes(outing, file, relief);
+    expect(after.main?.text).toBe(relief);
+    expect(readDecisions(after.prep?.decisions)[decisionId(reliefStamp, 1)]?.watch).toBe("Vent");
+  });
+
   it("garde le tracé, les points, les nuits, les départs, la variante, le demi-tour, le lieu et le titre", () => {
     const before = prepared();
     const after = withAltitudes(before, file, relief);

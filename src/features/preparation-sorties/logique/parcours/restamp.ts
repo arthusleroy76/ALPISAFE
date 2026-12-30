@@ -5,7 +5,8 @@
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { trackStamp } from "./prep";
 
-type Rows = Record<string, object>;
+/** Gardées telles quelles dans la sortie : une valeur abîmée se déplace sans être lue. */
+type Rows = Record<string, unknown>;
 
 /**
  * Les clés `empreinte:rang` de `from` passent à `to`. Une entrée qui occupait la place d'une déplacée prend
@@ -15,7 +16,7 @@ function swapped(rows: Rows, from: string, to: string): Rows {
   return Object.fromEntries(Object.entries(rows).map(([key, row]) => {
     const [stamp, index] = key.split(":");
     const next = stamp === from ? to : stamp === to && `${from}:${index}` in rows ? from : null;
-    return next === null ? [key, row] : [`${next}:${index}`, "track" in row ? { ...row, track: next } : row];
+    return next === null ? [key, row] : [`${next}:${index}`, row && typeof row === "object" && "track" in row ? { ...row, track: next } : row];
   }));
 }
 

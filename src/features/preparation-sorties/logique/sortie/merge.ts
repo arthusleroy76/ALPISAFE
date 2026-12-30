@@ -146,7 +146,6 @@ function underOneStamp(base: SavedOuting, mine: SavedOuting, stored: SavedOuting
 }
 
 function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting, savedAt: string): SavedOuting {
-
   const details = pickFields(base.details, mine.details, stored.details);
   // La date et la période s'excluent : elles viennent du même côté.
   const when = (outing: SavedOuting) => [outing.details.date, outing.prep?.period ?? null];
