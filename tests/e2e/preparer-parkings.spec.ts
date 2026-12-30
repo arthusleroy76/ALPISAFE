@@ -607,6 +607,26 @@ test("domaines : après un tour par une autre étape, la réponse et les pistes 
   await expect(scale).toHaveText("1 km");
 });
 
+test("domaines : étape quittée pendant que la carte va vers les pistes, elle y est au retour", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await seed(page, fictivePlace, gpx);
+  await open(page, "ski");
+  await searchSki(page).click();
+  await showArea(page).click();
+  const scale = drawn(page).locator(".maplibregl-ctrl-scale");
+  await expect(scale).toHaveText("500 m");
+  await expect(areaMarker(page)).toBeInViewport();
+  await showPistes(page).click();
+  const steps = page.getByRole("navigation", { name: "Étapes de la préparation" });
+  await steps.getByRole("link", { name: /^Lieu et date/ }).click();
+  await expect(page.getByRole("button", { name: "Changer de lieu", exact: false })).toBeVisible();
+  await steps.getByRole("link", { name: /^Organisation/ }).click();
+  await expect(drawn(page)).toHaveAttribute("data-pistes", "1");
+  // Laisse finir le déplacement repris.
+  await page.waitForTimeout(3000);
+  await expect(scale).toHaveText("1 km");
+});
+
 test("domaines : changer de lieu efface la réponse, et une réponse tardive ne s'affiche pas", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await seed(page);

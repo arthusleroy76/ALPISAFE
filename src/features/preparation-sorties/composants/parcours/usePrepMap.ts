@@ -71,8 +71,13 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   }, [cameraRef, key, lat, lng, zoom]);
 
   const [view, setView] = useState<MapView>(() => ({ lng: lng ?? CARTE_VIEW.center[0], lat: lat ?? CARTE_VIEW.center[1], zoom: zoom ?? CARTE_VIEW.zoom }));
+  /** Un déplacement demandé par le site est en cours. */
+  const flying = useRef(false);
   const onView = (next: MapView) => {
     setView(next);
+    // Le style lu pendant un déplacement annonce une vue de passage : elle ne se garde pas.
+    if (api.current?.moving()) return;
+    if (api.current) flying.current = false;
     if (framed.current === key) cameraRef.current = { ...next, key };
   };
 
@@ -85,6 +90,7 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     const bounds = track && trackBounds(track.segments);
     if (bounds) api.current?.fit(bounds);
     else api.current?.flyTo([lng, lat], zoom!);
+    flying.current = !!api.current?.moving();
   }, [status, key, main, track, lat, lng, zoom, left]);
 
   // Après le cadrage, pour qu'une carte à peine ouverte finisse sur le repère demandé. Une seule fois par repère :
@@ -94,6 +100,7 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     if (status !== "ready" || !mark || shownMark.current === mark || (main && !track && !failed)) return;
     shownMark.current = mark;
     api.current?.flyTo([mark.lng, mark.lat], mark.zoom ?? 15);
+    flying.current = !!api.current?.moving();
   }, [status, mark, main, track, failed]);
 
   const shownFrame = useRef<Bounds | null>(null);
@@ -101,10 +108,18 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     if (status !== "ready" || !frame || shownFrame.current === frame || (main && !track && !failed)) return;
     shownFrame.current = frame;
     api.current?.fit(frame);
+    flying.current = !!api.current?.moving();
   }, [status, frame, main, track, failed]);
 
   const onApi = useCallback((next: MapApi | null) => {
     api.current = next;
+    // Étape quittée en plein déplacement : la vue de passage n'est pas gardée, et le cadrage demandé reprend au retour.
+    if (!next && flying.current) {
+      framed.current = "";
+      shownMark.current = null;
+      shownFrame.current = null;
+    }
+    flying.current = false;
   }, []);
 
   const basemap = resolveBasemap({ preference: prefs.basemap, center: view, ignStatus: providers.ign.enabled ? "ok" : "disabled" }).active;

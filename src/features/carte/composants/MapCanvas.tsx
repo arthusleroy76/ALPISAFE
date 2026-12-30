@@ -21,6 +21,7 @@ setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)
 
 export type MapApi = {
   camera: () => Orientation;
+  moving: () => boolean;
   ease: (camera: Partial<Orientation>) => void;
   zoomBy: (delta: number) => void;
   /** Sans `camera`, le cadrage garde l’inclinaison et l’orientation du moment. */
@@ -277,6 +278,7 @@ export default function MapCanvas(props: Props) {
         const marker = new Marker({ element, anchor: "center" }).setLngLat(position).addTo(instance);
         return () => void marker.remove();
       },
+      moving: () => instance.isMoving(),
       camera: () => ({ pitch: instance.getPitch(), bearing: instance.getBearing() }),
       // MapLibre supprime de lui-même l'animation quand « réduire les animations » est actif.
       ease: (camera) => instance.easeTo({ ...camera, duration: 700 }),

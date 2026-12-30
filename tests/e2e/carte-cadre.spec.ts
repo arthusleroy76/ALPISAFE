@@ -7,7 +7,7 @@ import { expect, explorer, importTrack, isUncovered, openMap, test } from "./sup
 test.use({ reducedMotion: "reduce", viewport: { width: 1000, height: 700 } });
 test.describe.configure({ timeout: 180_000 });
 
-const settledMap = (map: Locator) => expect(map).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+const settledMap = (map: Locator) => expect(map).toHaveAttribute("data-status", "ready", { timeout: 90_000 });
 const button = (scope: Page | Locator, name: string) => scope.getByRole("button", { name, exact: true });
 const options = (page: Page) => page.getByRole("group", { name: "Options de carte" });
 const openOptions = (scope: Page | Locator) => button(scope, "Options de carte").click();
@@ -232,6 +232,8 @@ test("explorateur : un seul menu « Options de carte », avec la caméra et la r
 });
 
 test("parcours : la carte du Lieu et la petite carte sont là d'office, et se masquent sans perdre la vue", async ({ page }) => {
+  // Deux cartes 3D à la suite, sans carte graphique : sur la CI, la seconde est arrivée après 32 s.
+  test.setTimeout(300_000);
   await page.goto("/fr/preparer");
   await page.getByRole("button", { name: "Vanoise", exact: true }).click();
   await expect(page).toHaveURL(/\?sortie=/);
