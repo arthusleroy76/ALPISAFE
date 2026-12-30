@@ -98,7 +98,7 @@ export function DecisionBlock() {
                 </select>
               </label>
             </div>
-            {decision.step && <p className="prep-links"><Link href={prepHref(decision.step, id)}>{t.goTo(labelOf(decision.step))}</Link></p>}
+            {decision.step && <p className="prep-links"><Link className="link-action" href={prepHref(decision.step, id)}>{t.goTo(labelOf(decision.step))}</Link></p>}
           </div>
         )}
       </div>

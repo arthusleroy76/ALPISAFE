@@ -28,7 +28,7 @@ export const snowTexts = {
   missing: "n. f.",
   absent: "non fourni",
   absentFeminine: "non fournie",
-  intro: "Deux sources séparées : un calcul de modèle et des mesures sur le terrain. Elles ne sont ni moyennées ni comparées, et chaque valeur dit ce qu’elle est.",
+  intro: "Calcul de modèle et mesures de terrain, à part : ni moyennés ni comparés.",
   model: {
     title: "Modèle",
     method: "Hauteur de neige au sol calculée par les modèles ICON du service météo allemand (Deutscher Wetterdienst), lue par Open-Meteo, sur une maille de 2 à 13 km selon l’horizon. Le vent, le versant et le relief fin ne sont pas vus : ce n’est pas la neige d’une pente. Le service ne dit pas si l’altitude demandée corrige cette valeur.",

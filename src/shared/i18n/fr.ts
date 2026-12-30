@@ -357,6 +357,7 @@ export const fr = {
     title: "Météo d’un point",
     choose: "Touche la carte pour poser le point, ou prends le centre.",
     sent: "Quand tu demandes la prévision, ces coordonnées partent chez Open-Meteo (Suisse), avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes.",
+    sentShort: "Au clic, ces coordonnées partent chez Open-Meteo (Suisse), avec ton adresse de connexion. Ni trace ni position jointes.",
     asking: "Demande en cours…",
     centerButton: "Prendre le centre de la carte",
     highPointButton: "Prendre le point haut de la trace",
@@ -415,7 +416,8 @@ export const fr = {
     },
     timeline: {
       legend: (day: string) => `Heure par heure, ${day}`,
-      hint: "Choisis une heure pour lire ses valeurs et son écart avec l’heure précédente.",
+      hint: "Choisis une heure.",
+      hintDetail: "Tu lis ses valeurs et son écart avec l’heure précédente.",
       hintKeys: "Les flèches du clavier passent d’une heure à l’autre.",
       gustsScale: (max: string) => `Barres des rafales à l’échelle du jour : la plus haute vaut ${max}.`,
       outing: "Sortie",

@@ -5,6 +5,7 @@
  * la synthèse de la sortie peut le recevoir tel quel, avec le point de départ et son altitude.
  * Rien ne part avant le clic ; les deux demandes sont indépendantes. Pour un autre départ, donner une autre `key` : les réponses du précédent ne restent pas à l'écran.
  */
+import { More } from "@/ui/composants/More";
 import { useRef, useState } from "react";
 import { FrostResult } from "@/features/debits-et-glace/composants/FrostResult";
 import { HydroResult } from "@/features/debits-et-glace/composants/HydroResult";
@@ -77,8 +78,8 @@ export function OffSnowConditions({ point, elevation, typedElevation, outing }: 
       {waterAvailable && (
         <section className="stack" aria-labelledby="hydro-title" data-testid="hydro-section">
           <h3 id="hydro-title">{t.hydro.title}</h3>
-          <p className="hint">{t.hydro.intro}</p>
-          <p className="hint">{t.hydro.sent}</p>
+          <p className="hint">{t.hydro.intro} <More label="Stations couvertes">{t.hydro.coverage}</More></p>
+          <p className="hint">{t.hydro.sent} <More label="Ce qui part">{t.hydro.sentMore}</More></p>
           <button type="button" className="button" disabled={askingHydro} onClick={() => void askHydro()}>{t.hydro.button}</button>
           <p role="status" className="hint">{askingHydro ? t.hydro.asking : !hydro ? "" : anyAsked ? t.hydro.done(silent) : t.hydro.notAsked}</p>
           {hydro?.vigilance && <VigilanceResult answer={hydro.vigilance} askedAt={hydro.askedAt} outing={outing} />}

@@ -317,3 +317,7 @@ Règles de la base (corrigées après relecture) : supprimer garde la ligne et s
 **Reste avant d'allumer** : les mêmes conditions que le réseau gardiens (offre, DPA, confidentialité, qui doit citer les avis) ; appliquer la migration au projet de test, puis la retirer de `NON_APPLIQUEES` (`tests/unit/supabase-test-base-pglite.ts`) et l'ajouter à `controle-apres-migration.sql` et `remise-a-zero.sql`.
 
 **Reste aussi** : essai avec un lecteur d'écran et sur un vrai téléphone ; relecture des mots en anglais, italien, espagnol et allemand. Un refuge choisi par la recherche refuges.info ne donne qu'un nom : sa fiche se choisit dans les favoris, le catalogue ou la liste autour du tracé.
+
+## Peaufinage, lot E : textes épurés (30/12/2026)
+
+Fait : phrases raccourcies ou passées en bulle, actions isolées sans soulignement, contours de texte remplis (`refonte/2026-12-30-inventaire-textes.md`). **Reste** : rendu à valider par la personne ; essai sur de vrais téléphones et Safari ; refuges et poids du sac non relus.

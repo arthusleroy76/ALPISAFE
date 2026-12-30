@@ -80,7 +80,7 @@ function Body() {
       {outing.status !== "faite" && (
         <>
           <ShareProgramme key={outing.id} outing={outing} />
-          <p className="prep-links"><Link href="/fr/sorties" prefetch={false}>{fr.prepare.place.allOutings}</Link></p>
+          <p className="prep-links"><Link className="link-action" href="/fr/sorties" prefetch={false}>{fr.prepare.place.allOutings}</Link></p>
         </>
       )}
       <Remove />

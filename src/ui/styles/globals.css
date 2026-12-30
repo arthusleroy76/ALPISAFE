@@ -12,6 +12,9 @@
   a { color: var(--as-accent); text-decoration: none; text-underline-offset: 2px; }
   /* Souligné dans une phrase, une liste ou un tableau (liens du texte et des sources). Seul, un lien se dit autrement : fond, forme. */
   :where(p, li, dd, td, th, figcaption, blockquote, small, label, .hint, .notice, .row) a:not(.button, nav a) { text-decoration: underline; }
+/* Une action posée seule, hors d'une phrase : un fond léger la désigne, sans trait. */
+a.link-action { display: inline-flex; align-items: center; min-height: 44px; padding: .25rem .9rem; border-radius: 75px; background: color-mix(in srgb, var(--as-ink) 7%, transparent); color: var(--as-ink); text-decoration: none; }
+a.link-action.link-row { flex-wrap: wrap; column-gap: .5rem; border-radius: .75rem; }
   :focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; }
   button { cursor: pointer; }
   input, progress { accent-color: var(--as-accent); }
@@ -344,8 +347,8 @@
 .result .figure { margin: .4rem 0 .6rem; }
 .result .figure strong { font-size: clamp(3.5rem, 6vw, 4.5rem); font-weight: 300; line-height: 1; letter-spacing: -.05em; }
 /* Cotations (code B) : degré encadré, crans pleins puis vides, et la place écrite à côté. */
-.grade { display: inline-block; padding: .1rem .45rem; border: 2px solid var(--as-accent); border-radius: var(--as-radius); }
-.grade[data-state="vide"] { border-style: dashed; }
+.grade { display: inline-block; padding: .2rem .55rem; border: 2px solid transparent; border-radius: var(--as-radius); background: color-mix(in srgb, var(--as-ink) 14%, transparent); }
+.grade[data-state="vide"] { background: transparent; color: var(--as-ink-muted); }
 .gauge { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .5rem; margin-top: .3rem; font: 400 .78rem var(--as-font-text); color: var(--as-ink-muted); }
 .steps { display: flex; flex: none; gap: 2px; }
 .steps i { width: 11px; height: 11px; border: 1px solid var(--as-ink-muted); border-radius: 2px; }
@@ -666,7 +669,7 @@
 
 /* Repère d'un lieu cherché : le nom au-dessus d'un losange, jamais la couleur seule. */
 .place-marker { display: grid; justify-items: center; padding-bottom: 9px; }
-.place-marker span { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .15rem .6rem; border: 2px solid var(--as-accent); border-radius: 999px; background: var(--as-surface); color: var(--as-ink); font-size: .8rem; font-weight: 700; }
+.place-marker span { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .15rem .6rem; border: 2px solid transparent; border-radius: 999px; background: var(--as-surface); box-shadow: 0 1px 4px rgb(0 0 0 / .45); color: var(--as-ink); font-size: .8rem; font-weight: 700; }
 .place-marker::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 12px; transform: rotate(45deg); background: var(--as-accent); border: 2px solid var(--as-accent); }
 /* Hébergements trouvés : un carré plein, loin de la pointe des lieux et des traces. */
 .hut-marker { width: 16px; height: 16px; border: 2px solid var(--as-accent); border-radius: 3px; background: var(--as-surface); box-shadow: inset 0 0 0 3px var(--as-accent); cursor: pointer; }

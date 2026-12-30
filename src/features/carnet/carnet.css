@@ -12,6 +12,7 @@ summary.carnet-kicker { display: list-item; min-height: 44px; margin: 0; padding
 .carnet-row > * { justify-self: stretch; min-width: 0; }
 .carnet-title { margin: 0 0 -.25rem; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
 .carnet-name { display: inline-flex; align-items: center; min-height: 44px; padding-block: .25rem; color: var(--as-ink); font-weight: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.carnet-name::after { content: "›" / ""; margin-left: .5rem; font-size: 1.25em; }
 .carnet-state { font-weight: 600; color: var(--as-ink); }
 .carnet-soon { margin: 0; font-size: .92rem; font-weight: 600; }
 .carnet-row > .carnet-actions { margin-top: .25rem; }

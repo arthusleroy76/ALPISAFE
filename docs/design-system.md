@@ -135,6 +135,12 @@ Conceptions : `superpowers/specs/2026-12-29-boutons-liquides-design.md`, puis `s
 - Souligné : un lien placé dans une phrase, une liste ou un tableau, les liens de source et les crédits de la carte.
 - Jamais souligné : boutons, menus, onglets, titres. Un lien d'action isolé est un bouton discret ; un titre ou une ligne qui mène à une page porte un voile.
 - Un lien sans soulignement se reconnaît à son fond ou à sa forme, jamais à la couleur seule.
+- Une action posée seule prend la classe `link-action` (fond à 7 % d'encre, 44 px). Aucun texte non cliquable n'est cerné : cotations et étiquettes de carte sont remplies.
+
+## Textes courts et bulle ⓘ (30/12/2026, demande de la personne, rendu à valider)
+- Une phrase longue mais utile garde un libellé court ; le détail passe dans `More`. Une bulle par bloc au plus.
+- Restent lisibles sans geste : alertes, limites d'une donnée, source et date, consignes d'étape, et l'essentiel de ce qui part (quoi, vers qui, quand).
+- Ce qui a changé est listé dans `refonte/2026-12-30-inventaire-textes.md`.
 
 ## « Aller à », la recherche de l’en-tête (28/12/2026, provisoire)
 Conception : `superpowers/specs/2026-12-28-aller-a-design.md`. **Pas encore validé par la personne.**

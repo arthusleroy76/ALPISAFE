@@ -49,7 +49,8 @@ export const frAvalanche = {
   },
   bulletinCrossing: {
     title: "Orientations et altitudes citées par le bulletin",
-    hint: "Met en évidence, sur ta trace, les portions dont l’orientation et l’altitude correspondent à celles que le bulletin cite. Les bulletins du SLF et de l’Euregio sont demandés, ceux d’AINEVA (Italie) ou du Val d’Aran quand ta trace y passe ; la trace ne part pas.",
+    hint: "Repère sur ta trace les orientations et altitudes que cite le bulletin. La trace ne part pas.",
+    how: "Met en évidence, sur ta trace, les portions dont l’orientation et l’altitude correspondent à celles que le bulletin cite. Les bulletins du SLF et de l’Euregio sont demandés, ceux d’AINEVA (Italie) ou du Val d’Aran quand ta trace y passe ; la trace ne part pas.",
     button: "Croiser la trace avec le bulletin",
     working: "Croisement en cours…",
     again: "Recroiser",

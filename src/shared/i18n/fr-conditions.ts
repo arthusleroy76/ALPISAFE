@@ -10,8 +10,10 @@ const EXPIRED_HOURS = HYDRO_EXPIRED_SECONDS / 3600;
 export const frConditions = {
   hydro: {
     title: "Cours d’eau près du départ",
-    intro: `Débits et niveaux (débit seul en Suisse) mesurés par des stations officielles en France, en Suisse, en Autriche et dans la province de Bolzano, dans un rayon de ${HYDRO_RADIUS_KM} km autour du départ. En France, la vigilance crues de Vigicrues s’ajoute. Des mesures passées, pas une prévision.`,
-    sent: "Au clic, le point du départ, arrondi à environ 1 km, part vers AlpiSafe, qui n’interroge que les pays proches, sans ton adresse de connexion. Hub’Eau reçoit ce point arrondi, le service autrichien un rectangle autour ; les autres sources ne reçoivent aucune coordonnée.",
+    intro: `Mesures de stations officielles à moins de ${HYDRO_RADIUS_KM} km du départ. Des mesures passées, pas une prévision.`,
+    coverage: "Débits et niveaux (débit seul en Suisse) mesurés par des stations officielles en France, en Suisse, en Autriche et dans la province de Bolzano. En France, la vigilance crues de Vigicrues s’ajoute.",
+    sent: "Au clic, le point de départ, arrondi à environ 1 km, part vers AlpiSafe puis les services de mesure des pays proches.",
+    sentMore: "Au clic, le point du départ, arrondi à environ 1 km, part vers AlpiSafe, qui n’interroge que les pays proches, sans ton adresse de connexion. Hub’Eau reçoit ce point arrondi, le service autrichien un rectangle autour ; les autres sources ne reçoivent aucune coordonnée.",
     button: "Chercher les stations proches",
     asking: "Recherche des stations…",
     out: "AlpiSafe lit des mesures de cours d’eau en France, en Suisse, en Autriche et dans la province de Bolzano. Ce point n’est proche d’aucun de ces territoires : rien n’a été demandé.",
