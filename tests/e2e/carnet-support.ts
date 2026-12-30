@@ -7,13 +7,14 @@ export const day = (offset: number) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
-type Seed = { id: string; title?: string; status?: string; date?: string; days?: string; done?: { on: string; note: string }; period?: { from: string; to: string }; area?: string };
+type Seed = { id: string; title?: string; status?: string; date?: string; days?: string; done?: { on: string; note: string }; period?: { from: string; to: string }; area?: string; place?: { kind: string; name: string; lat: number; lng: number }; gpx?: string };
 
-export function outing({ id, title = id, status = "preparation", date = "", days = "", done, period, area = "Massif fictif" }: Seed) {
+export function outing({ id, title = id, status = "preparation", date = "", days = "", done, period, area = "Massif fictif", place, gpx }: Seed) {
   return {
     version: 1, id, savedAt: "2026-12-01T10:00:00.000Z", title, status, ...(done && { done }),
+    ...(gpx && { main: { fileName: "fictive.gpx", text: gpx, demo: false } }),
     details: { area, date, days, participants: [], checks: {} },
-    prep: { place: { kind: "massif", name: area, where: "France", lat: 45.38, lng: 6.83, zoom: 10, source: "alpisafe", url: null }, ...(period && { period }) },
+    prep: { place: { kind: "massif", name: area, where: "France", lat: 45.38, lng: 6.83, zoom: 10, source: "alpisafe", url: null, ...place }, ...(period && { period }) },
   };
 }
 

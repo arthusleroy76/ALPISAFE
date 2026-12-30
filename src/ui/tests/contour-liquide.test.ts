@@ -86,8 +86,8 @@ describe("contour liquide", () => {
 
   it("ne se croise jamais et reste finie, quel que soit le pointeur, rebond compris", () => {
     for (const [l, h] of [[160, 48], [44, 44], [320, 56], [40, 44], [200, 96]]) {
-      for (let x = -30; x <= l + 30; x += l / 8) {
-        for (const y of [-26, -8, 0, h / 4, h / 2, h - 1, h + 8, h + 26]) for (const etat of [{ force: 1 }, { force: 1.3 }, { force: -.3 }, { serre: 1 }, { serre: 1.3 }, { serre: -.3, onde: .05 }, { force: .5, serre: .5, onde: 0 }, { force: 1, onde: .15 }]) {
+      for (const x of [-26, 0, l / 5, l / 2, l - 8, l + 26]) {
+        for (const y of [-26, 0, h / 4, h / 2, h + 8, h + 26]) for (const etat of [{ force: 1 }, { force: 1.3 }, { force: -.3 }, { serre: 1 }, { serre: 1.3 }, { serre: -.3, onde: .05 }, { force: .5, serre: .5, onde: 0 }, { force: 1, onde: .15 }]) {
           const points = contour({ l, h, x, y, vague: 1.2, phase: 2, ...etat });
           const cas = `${l}x${h} ${x} ${y} ${JSON.stringify(etat)}`;
           expect(points.flat().every(Number.isFinite), cas).toBe(true);

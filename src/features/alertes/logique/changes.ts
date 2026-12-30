@@ -87,7 +87,10 @@ export function checkFollow(entry: FollowEntry, current: Observation, { today, n
   }
   // Un changement qui attend rend fausse la mention « republié, mêmes champs ».
   if (entry.lastAlertDay === today && !changes.some(rises)) return { ...entry, checkedAt: now, same: [] };
-  return { ...entry, checkedAt: now, observation: merge(entry.observation, current), same: [], lastAlertDay: today, alert: { day: today, at: now, changes } };
+  // Une alerte prend le relais de l'avis « la comparaison repart ».
+  const kept = { ...entry };
+  delete kept.restartedAt;
+  return { ...kept, checkedAt: now, observation: merge(entry.observation, current), same: [], lastAlertDay: today, alert: { day: today, at: now, changes } };
 }
 
 /** Résumé du jour de la sortie dans une prévision, ou `null` si ce jour n'y figure pas. */

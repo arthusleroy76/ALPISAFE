@@ -165,6 +165,9 @@
 .more.elsewhere-need h3 { display: inline; margin: 0; font: inherit; letter-spacing: normal; }
 .page-text .sites > section + section { margin-top: clamp(2.75rem, 5vw, 4rem); }
 .page-text .sites li { overflow-wrap: anywhere; }
+/* /fr/essai : chaque mission commence à son titre, plus grand que le texte et détaché de la précédente. */
+.page-text .missions h3 { margin: 0 0 .75rem; font-size: 1.5rem; }
+.page-text .missions > div + div { margin-top: 2.5rem; }
 .sites-facts { display: block; font-size: .82rem; color: var(--as-ink-muted); }
 .sites-empty { display: none; }
 .sites:has(option[value="france"]:checked) li[data-countries]:not([data-countries~="france"]) { display: none; }
