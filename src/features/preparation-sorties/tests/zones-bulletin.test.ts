@@ -205,3 +205,31 @@ describe("zones gardées avec la sortie", () => {
     expect(kept.prep!.relief).not.toHaveProperty("zones");
   });
 });
+
+describe("AINEVA et le Val d’Aran face à la pente", () => {
+  const SOURCE = "AINEVA (ARPA Lombardia, CC BY 4.0)";
+
+  it("le bulletin demandé est croisé, avec son attribution", async () => {
+    const { result } = await read(valtellina);
+    expect(result.bulletin?.used.map((used) => used.source)).toEqual([SOURCE]);
+  });
+
+  it("un bulletin qui ne couvre pas le jour est dit hors validité", async () => {
+    const { result } = await read(valtellina, { aineva: async () => answer(bulletin("Vieux", 3, { validFrom: 0, validTo: 1 })) });
+    expect(result.bulletin?.used).toEqual([]);
+    expect(result.bulletin?.outside).toEqual([{ source: SOURCE, validFrom: 0, validTo: 1 }]);
+  });
+
+  it("le Val d’Aran est croisé de même", async () => {
+    const { result } = await read(gpxOf([[42.7, 0.8], [42.71, 0.8]], [1800, 2100]), { aran: async () => answer(bulletin("Aran fictif", 2)) });
+    expect(result.bulletin?.used.map((used) => used.source)).toEqual(["Val d’Aran (Lauegi, Conselh Generau d’Aran, CC BY 4.0)"]);
+  });
+
+  it("sur la crête, un point d'un massif français n'est pas comparé au bulletin italien", async () => {
+    const piedmont = bulletin("Piémont fictif", 2, { problems: [{ label: "Neige soufflée", period: "all_day", elevation: null, aspects: ["O"], text: "" }] });
+    const { result } = await read(gpxOf([[44.2, 7.176], [44.2, 7.26]], [2500, 2000]), { aineva: async () => answer(piedmont) });
+    expect(result.bulletin?.used.map((used) => used.source)).toEqual(["AINEVA (ARPA Piemonte, CC BY 4.0)"]);
+    expect(result.bulletin?.uncompared[0]?.fromM).toBe(0);
+    expect(result.bulletin!.uncomparedM).toBeLessThan(6000);
+  });
+});

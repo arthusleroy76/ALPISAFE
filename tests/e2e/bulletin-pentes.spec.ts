@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { tilePosition } from "../../src/features/carte/relief/dem";
-import { expect, importTrack, info, openMap, test } from "./support";
+import { expect, explorer, importTrack, info, openMap, test } from "./support";
 
 const SLOPE = Math.tan((40 * Math.PI) / 180);
 
@@ -140,4 +140,51 @@ test("Météo-France en échec et les autres aussi : les trois sont nommés, rie
   await expect(crossing(page)).toContainText("Sans réponse : SLF (Suisse), Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie, Météo-France.");
   await expect(crossing(page)).toContainText("Lu : aucune source.");
   await expect(crossing(page)).not.toContainText("ne couvre cette trace");
+});
+
+/** Trace fictive en Lombardie. */
+const LOMBARDY = `<?xml version="1.0"?><gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="46.3000" lon="10.3000"><ele>2000</ele></trkpt><trkpt lat="46.3090" lon="10.3000"><ele>2300</ele></trkpt></trkseg></trk></gpx>`;
+
+test("trace en Lombardie : AINEVA est croisé ; sans réponse, il est nommé à part", async ({ page, network }) => {
+  network.down.add("italie-aran");
+  // Les faux bulletins suisse et de l'Euregio couvrent aussi la trace : vidés pour ne lire que le cas d'AINEVA.
+  await page.route(/\/api\/avalanche\/(ch|euregio)$/, (route) => route.fulfill({ json: { status: "ok", receivedAt: Date.now(), bulletins: [] } }));
+  await openMap(page);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "lombardie.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(LOMBARDY) });
+  await page.getByRole("button", { name: "Orientations et altitudes citées par le bulletin" }).click();
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Sans réponse : AINEVA (ARPA Lombardia, CC BY 4.0).");
+  network.down.delete("italie-aran");
+  await crossing(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
+  // Le SLF et l'Euregio sont demandés pour toute trace : les nommer ici n'apprendrait rien.
+  await expect(crossing(page)).toContainText("Sans bulletin en cours sur ta trace : AINEVA (ARPA Lombardia, CC BY 4.0).");
+  await expect(crossing(page)).not.toContainText("Sans réponse");
+  expect(network.requests.filter((r) => r.url.endsWith("/api/avalanche/it?region=IT-25"))).toHaveLength(2);
+  expect(network.requests.some((r) => r.url.includes("/api/avalanche/aran"))).toBe(false);
+});
+
+test("trace changée pendant le croisement : les portions de l'ancienne ne sont pas dessinées", async ({ page }) => {
+  await prepare(page, { elevation: "au-dessus de 2000 m", elevationRange: { lower: 2000, upper: null, treeline: false }, aspects: ["O", "NO"] });
+  await run(page).click();
+  await expect(explorer(page)).toHaveAttribute("data-bulletin-match", /\d/);
+  await crossing(page).getByRole("button", { name: "Retirer de la carte" }).click();
+  await expect(explorer(page)).not.toHaveAttribute("data-bulletin-match");
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  // Les bulletins du SLF et de l'Euregio sont gardés : celui de Météo-France est redemandé à chaque croisement.
+  await page.route("**/api/avalanche/fr**", async (route) => {
+    await held;
+    await route.fulfill({ json: { status: "none" } });
+  });
+  await crossing(page).getByRole("combobox").selectOption({ label: "Belledonne" });
+  const sent = page.waitForRequest("**/api/avalanche/fr**");
+  await run(page).click();
+  await sent;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "autre.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(LOMBARDY) });
+  await expect(crossing(page)).not.toContainText("Croisement en cours");
+  release();
+  await page.waitForTimeout(3000);
+  await expect(explorer(page)).not.toHaveAttribute("data-bulletin-match");
 });

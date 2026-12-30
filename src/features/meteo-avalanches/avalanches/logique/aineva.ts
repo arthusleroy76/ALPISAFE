@@ -16,3 +16,7 @@ export const AINEVA_REGIONS = {
 export type AinevaRegion = keyof typeof AINEVA_REGIONS;
 export const AINEVA_REGION_IDS = Object.keys(AINEVA_REGIONS) as AinevaRegion[];
 export const isAinevaRegion = (value: unknown): value is AinevaRegion => typeof value === "string" && Object.hasOwn(AINEVA_REGIONS, value);
+
+/** Le nom d'une source avec son attribution, là où elle n'a pas de pied de bulletin (suivi, croisement). */
+export const ainevaSourceName = (region: AinevaRegion) => `AINEVA (${AINEVA_REGIONS[region].producer}, CC BY 4.0)`;
+export const ARAN_SOURCE_NAME = `Val d’Aran (${ARAN_SERVICE}, CC BY 4.0)`;
