@@ -707,7 +707,7 @@ test("zone : chaque ligne dit la cotation de la source, le filtre suit une éche
   const rows = zone.getByRole("listitem");
   await expect(rows).toHaveCount(12);
   await expect(rows.filter({ hasText: "OpenStreetMap" }).first()).toContainText("sans cotation dans la source");
-  await expect(rows.filter({ hasText: /(Randonnée|Cotation globale|Ski : globale \(Labande\)) : \S+/ }).first()).toBeVisible();
+  await expect(rows.filter({ hasText: /(Randonnée|Cotation globale|Ski, globale \(Labande\)) : \S+/ }).first()).toBeVisible();
   const toggle = zone.getByRole("button", { name: /Filtrer les résultats/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toContainText("Aucun filtre");

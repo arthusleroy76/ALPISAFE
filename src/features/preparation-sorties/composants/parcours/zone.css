@@ -2,3 +2,12 @@
 .prep-zone-list .route-filters { margin-block: .75rem; }
 .prep-zone-list .zone-wide { grid-column: 1 / -1; }
 .prep-zone-list p:empty { margin: 0; }
+/* La case du site, décochée, montre un point : ici elle se lisait comme cochée. Même carré à coche que les filtres des refuges. */
+.prep-zone-list .check-line input[type="checkbox"] { position: static; display: grid; place-content: center; width: 1.5rem; height: 1.5rem; border: 1.5px solid var(--as-ink); border-radius: .3rem; background: var(--as-surface); transition: none; }
+.prep-zone-list .check-line input[type="checkbox"]::after { content: none; }
+.prep-zone-list .check-line input[type="checkbox"]:checked { background: var(--as-ink); }
+.prep-zone-list .check-line input[type="checkbox"]:checked::after { content: ""; position: static; width: .4rem; height: .8rem; margin: -.15rem 0 0; border: solid var(--as-surface); border-width: 0 2px 2px 0; border-radius: 0; background: none; transform: rotate(45deg); }
+@media (forced-colors: active) {
+  .prep-zone-list .check-line input[type="checkbox"] { appearance: auto; }
+  .prep-zone-list .check-line input[type="checkbox"]:checked::after { content: none; }
+}

@@ -17,9 +17,11 @@ import "./zone.css";
 const t = fr.prepare.place;
 const ZONE_SHOWN = 12;
 
+/** « Ski : globale » s'écrit « Ski, globale » devant sa valeur : un seul deux-points par cotation. */
+const scaleName = (scale: string) => (Object.hasOwn(SCALES, scale) ? SCALES[scale].name.replace(" : ", ", ") : scale);
 /** Toutes les cotations, sous le nom de leur échelle et mot pour mot. */
 const graded = ({ grades }: RouteSummary) =>
-  grades.map(({ scale, value }) => `${Object.hasOwn(SCALES, scale) ? SCALES[scale].name : scale} : ${value}`).join(" ; ") || frFiltres.unrated;
+  grades.map(({ scale, value }) => `${scaleName(scale)} : ${value}`).join(" ; ") || frFiltres.unrated;
 
 /** `answer` absent : la demande est en route, seule la ligne d'état attend d'être remplie. */
 export default function ZoneList({ answer, routes, onPick }: { answer: RoutesList | null; routes: Routes; onPick: (route: RouteSummary) => void }) {

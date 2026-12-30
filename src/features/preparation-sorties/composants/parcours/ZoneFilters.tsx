@@ -48,7 +48,7 @@ export function ZoneFilters({ routes, filters, result, open, onToggle, onChange 
         <p className="hint">{f.note}</p>
         <div className="fields">
           {options.activities.length > 0 && (
-            <div className="field">
+            <div className="field zone-wide">
               <label>
                 <span>{f.activity}</span>
                 <select value={filters.activity} onChange={(event) => set({ activity: event.target.value })}>
