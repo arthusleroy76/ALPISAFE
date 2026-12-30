@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { MapApi, MapView } from "@/features/carte/composants/MapCanvas";
 import { MapBar, mapData, useMapFrame } from "@/features/carte/composants/MapFrame";
 import { slopesLayer, slopesShown } from "@/features/carte/logique/slopes-choice";
 import { framingChanged } from "@/features/carte/logique/zone";
+import type { DraftPoint } from "@/features/preparation-sorties/logique/sortie/draw";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
@@ -32,7 +33,7 @@ export const written = ({ lat, lng }: Spot) => `${lat.toFixed(4)}, ${lng.toFixed
  * La carte de la page Lieu. Elle ne montre que la trace jointe, telle quelle : jamais de tracé inventé.
  * `onZone` : proposé après un déplacement fait par la personne, jamais après un cadrage du site.
  */
-export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTrackPoint }: {
+export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTrackPoint, draw = null, centerRef }: {
   outing: SavedOuting | null;
   touched: Spot | null;
   onTouch: (spot: Spot | null) => void;
@@ -42,6 +43,13 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   cursor: { lon: number; lat: number } | null;
   /** Absent sans profil : un appui sur la trace propose alors le lieu, comme ailleurs sur la carte. */
   onTrackPoint: ((spot: Spot) => void) | null;
+  /**
+   * Tracé à la main en cours : un appui pose un point, et rien d'autre ne répond sur la carte. `bar` : ses commandes,
+   * posées sur la carte quand le bandeau n'est pas à côté d'elle.
+   */
+  draw?: { points: DraftPoint[]; onPoint: (spot: Spot) => void; bar: ReactNode; onHidden: (hidden: boolean) => void } | null;
+  /** Le centre de la partie visible, pour « Ajouter le centre ». */
+  centerRef?: RefObject<Spot | null>;
 }) {
   const side = useMedia(SIDE_PANEL);
   // Carte étroite : les sources se replient derrière « i » pour ne pas couvrir l'échelle.
@@ -53,6 +61,17 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   /** Vrai tant que le prochain mouvement vient du site : un geste sur la carte l'annule. */
   const own = useRef(true);
   const lastMarked = useRef(marked);
+  // Le dessin se fait sur la carte : masquée, elle revient.
+  const [wasDrawing, setWasDrawing] = useState(false);
+  if (wasDrawing !== !!draw) {
+    setWasDrawing(!!draw);
+    if (draw && size === "hidden") setSize("normal");
+  }
+  const onHidden = draw?.onHidden;
+  useEffect(() => onHidden?.(size === "hidden"), [onHidden, size]);
+  useEffect(() => {
+    if (centerRef) centerRef.current = { lng: view.lng, lat: view.lat };
+  }, [centerRef, view.lng, view.lat]);
   const userMoves = () => {
     own.current = false;
   };
@@ -68,11 +87,12 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   /** La carte annonce un appui sur la trace avant l'appui sur le fond : celui-là ne propose pas un autre lieu. */
   const onTrace = useRef<Spot | null>(null);
   const report = (spot: Spot) => {
-    if (!onTrackPoint) return;
+    if (!onTrackPoint || draw) return;
     onTrace.current = spot;
     onTrackPoint(spot);
   };
   const touch = (spot: Spot) => {
+    if (draw) return draw.onPoint(spot);
     // Sur la trace, le point choisi avant hors d'elle s'efface.
     onTouch(onTrace.current?.lng === spot.lng && onTrace.current.lat === spot.lat ? null : spot);
   };
@@ -81,7 +101,8 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   const [slopesOn, setSlopesOn] = useState(false);
   const available = slopesLayer(view, SOURCES);
   const layer = slopesOn ? available : null;
-  const input = useMemo(() => (layer ? { ...styleInput, layers: { ...styleInput.layers, [layer]: true } } : styleInput), [styleInput, layer]);
+  const draft = draw?.points;
+  const input = useMemo(() => (layer || draft ? { ...styleInput, draft, layers: layer ? { ...styleInput.layers, [layer]: true } : styleInput.layers } : styleInput), [styleInput, layer, draft]);
   const source = layer === "slopes" ? "slopes" : layer ? "slopes-computed" : null;
   /** L'échec ne vaut que pour la couche et le lieu où il a eu lieu : toute nouvelle demande de tuiles l'efface. */
   const [failed, setFailed] = useState(false);
@@ -119,7 +140,7 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   };
   const detail = layer && info.module && <info.module.SlopesDetail layer={layer} notice={notice} ready={ready} />;
   /** Sur téléphone, « Prendre ce point » prend la place en bas de la carte : la clé et le message passent dessous. */
-  const aside = !side && !!touched;
+  const aside = !side && (!!touched || !!draw);
   // La zone annoncée est toujours là : elle doit exister avant son texte.
   const key = (
     <>
@@ -139,7 +160,7 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
           styleInput={input} initialView={initialView} rotation={relief.mode === "3d"} cursor={cursor} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
           onApi={mapApi} onStatus={setStatus} onView={moved} onTile={relief.onTile} onDataError={noop} onOverlayError={(id) => id === layer && setFailed(true)} onWeatherError={noop}
           watch={source} onWatch={(seen, loading) => setLoaded(loading ? null : seen)}
-          onTrackPoint={report} drawing={false} onPick={touch} compactCredit={narrow}
+          onTrackPoint={report} drawing={!!draw} onPick={touch} compactCredit={narrow}
         />
       )}
       {status !== "no-webgl" && (
@@ -162,12 +183,18 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
               {side && detail}
             </div>
           )}
-          {onZone && framingChanged(from, view) && (
+          {onZone && !draw && framingChanged(from, view) && (
             <button type="button" className="button button-petit map-control map-zone prep-zone" onClick={() => { setFrom(view); onZone(view); }}><Icon name="search" />{t.zone}</button>
           )}
         </>
       )}
-      {touched && (
+      {draw && size !== "hidden" && (
+        <>
+          <span className="draw-aim" aria-hidden="true" style={{ left: side ? `calc(50% + ${PANEL_PX / 2}px)` : "50%", top: "50%" }} />
+          {(!side || size === "large") && draw.bar}
+        </>
+      )}
+      {touched && !draw && (
         <div className="prep-touched" role="status">
           <p>{t.touched(written(touched))}</p>
           <button type="button" className="button button-primary" data-tone="valide" onClick={() => onTake(touched, view.zoom)}>{t.take}</button>

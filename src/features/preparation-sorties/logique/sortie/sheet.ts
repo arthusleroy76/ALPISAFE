@@ -1,3 +1,4 @@
+import { isDrawn } from "./drawn";
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
@@ -155,7 +156,9 @@ export function buildSheet(input: SheetInput): string {
 
   const route = section(
     "Parcours",
-    p("Calculé depuis le fichier de la trace.", "small"),
+    isDrawn("", gpx)
+      ? p("Tracé fait à la main, en lignes droites entre des points posés : ce n’est pas un chemin vérifié.", "warn")
+      : p("Calculé depuis le fichier de la trace.", "small"),
     gpx.altitudes === "relief" ? p("Altitudes lues sur le modèle de relief, au choix de la personne, à la place de celles du fichier.", "small") : "",
     table(null, [
       ["Distance", formatDistance(stats.distanceM)],

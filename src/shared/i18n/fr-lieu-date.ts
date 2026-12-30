@@ -48,6 +48,8 @@ export const placeTexts = {
   official: "Tracé officiel, à vérifier",
   published: "Tracé publié par un organisme public, à vérifier",
   fileTrack: (name: string) => `Trace de ton fichier : ${name}`,
+  drawOpen: "Dessiner un tracé",
+  drawnTrack: "Tracé fait à la main, en lignes droites entre tes points : ce n’est pas un chemin vérifié.",
   noTrack: "Aucun tracé fourni. La carte montre seulement son point.",
   keepTrack: "Garder la trace",
   dropTrack: "Retirer la trace",

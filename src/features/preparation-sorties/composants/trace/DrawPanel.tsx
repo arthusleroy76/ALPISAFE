@@ -6,7 +6,7 @@ import { DRAFT_MAX, draftDistanceM, nameDraftPoint, removeDraftPoint, type Draft
 import { formatDistance } from "@/shared/trace/format";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 
-export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFinish, onCancel }: {
+export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFinish, onCancel, compact = false, replacesText = frExplorateur.draw.replaces }: {
   points: DraftPoint[];
   /** Vrai quand une trace est déjà affichée : terminer la remplacera. */
   replaces: boolean;
@@ -15,6 +15,9 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
   onAddCenter: () => void;
   onFinish: () => void;
   onCancel: () => void;
+  /** Ajouter, annuler, compter et terminer sont sur la carte : le panneau ne garde que les points. */
+  compact?: boolean;
+  replacesText?: string;
 }) {
   const full = points.length >= DRAFT_MAX;
   return (
@@ -23,14 +26,18 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
       <p className="notice notice-warn">{frExplorateur.draw.straight}</p>
       <p className="hint">{frExplorateur.draw.how}</p>
-      <div className="row">
-        <button type="button" className="button" data-tone="valide" onClick={onAddCenter} disabled={full}><Icon name="plus" /><span>Ajouter le centre de la carte</span></button>
-        <button type="button" className="button" data-tone="danger" onClick={() => onChange(points.slice(0, -1))} disabled={!points.length}>Annuler le dernier point</button>
-      </div>
+      {!compact && (
+        <div className="row">
+          <button type="button" className="button" data-tone="valide" onClick={onAddCenter} disabled={full}><Icon name="plus" /><span>Ajouter le centre de la carte</span></button>
+          <button type="button" className="button" data-tone="danger" onClick={() => onChange(points.slice(0, -1))} disabled={!points.length}>Annuler le dernier point</button>
+        </div>
+      )}
       {full && <p role="status" className="notice">{frExplorateur.draw.full(DRAFT_MAX)}</p>}
-      <p role="status" className="result">
-        {points.length} {points.length > 1 ? "points" : "point"} · en lignes droites <strong data-testid="draft-distance">{formatDistance(draftDistanceM(points))}</strong>
-      </p>
+      {!compact && (
+        <p role="status" className="result">
+          {points.length} {points.length > 1 ? "points" : "point"} · en lignes droites <strong data-testid="draft-distance">{formatDistance(draftDistanceM(points))}</strong>
+        </p>
+      )}
       {points.length > 0 && (
         <ol className="draw-points" aria-label="Points du tracé">
           {points.map((point, i) => (
@@ -47,9 +54,9 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
           ))}
         </ol>
       )}
-      {replaces && <p className="hint">{frExplorateur.draw.replaces}</p>}
+      {replaces && <p className="hint">{replacesText}</p>}
       <div className="row">
-        <button type="button" className="button button-primary" data-tone="valide" onClick={onFinish} disabled={points.length < 2}>Terminer le tracé</button>
+        {!compact && <button type="button" className="button button-primary" data-tone="valide" onClick={onFinish} disabled={points.length < 2}>Terminer le tracé</button>}
         <button type="button" className="button button-quiet" data-tone="danger" onClick={onCancel}>Abandonner</button>
       </div>
     </section>
