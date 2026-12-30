@@ -319,6 +319,29 @@ test("sur l'accueil, les boutons suivent le même système : pleins, et liquides
   }
 });
 
+test.describe("script en retard", () => {
+  // Un script relayé par le service worker échapperait à la retenue.
+  test.use({ serviceWorkers: "block" });
+
+  test("souris arrêtée sur le bouton avant l'arrivée du script : il devient liquide sans autre mouvement", async ({ page }) => {
+    await openHome(page);
+    // Le script part au premier contact, à côté du bouton, et n'arrive qu'une fois la souris immobile.
+    let laisser = () => {};
+    const retenu = new Promise<void>((resolve) => { laisser = resolve; });
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await retenu;
+      await route.continue();
+    });
+    const demande = page.waitForRequest(/_next\/static\/.*\.js/);
+    await page.mouse.move(5, 700);
+    await demande;
+    const bouton = page.locator(".actions .button-primary");
+    await survoler(page, bouton);
+    laisser();
+    await repos(bouton).toMatchObject({ etat: "plein", contour: expect.stringMatching(/^path\(/) });
+  });
+});
+
 /** Fond, encre et trait calculés, à côté de ceux que demandent les variables du système. */
 const couleurs = (bouton: Locator) => bouton.evaluate((el) => {
   const lire = (n: Element) => { const css = getComputedStyle(n); return [css.backgroundColor, css.color, css.borderTopColor]; };
