@@ -88,7 +88,7 @@ Personas repris de `docs/analyse-questionnaire-2026-12.md`, section 3. Pour chac
 
 | Étape | Page / composant | État |
 |---|---|---|
-| Choisir un itinéraire | Onglet Explorer → vue chercher → section itinéraires (`RoutesSection.tsx`, `RoutesFilters.tsx`) | Présent ; filtres activité, cotation, dénivelé, altitude (lot 8, en ligne) |
+| Choisir un itinéraire | Onglet Explorer → vue chercher → section itinéraires (`RoutesSection.tsx`, `RoutesFilters.tsx`) ; dans « Préparer », liste de la zone (`ZoneList.tsx`, `ZoneFilters.tsx`) | Présent ; filtres activité, cotation, dénivelé, altitude (lot 8, en ligne) ; les mêmes dans Préparer, pas en ligne |
 | Charger le tracé dans la préparation | Bouton « Préparer » depuis Trace (`openTab("sortie")`, `MapExplorer.tsx:665`) | Présent |
 | Voir la synthèse (météo, BERA, neige, refuges, récits) | `SynthesisSection` en tête de l'onglet Préparer | Présent (lot 1, en ligne) |
 | Caler l'horaire, le plan B, les refuges | Étape Itinéraire (`ScheduleSection`, `TurnaroundSection`, `HutsSection`) | Présent |

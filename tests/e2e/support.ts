@@ -287,7 +287,7 @@ function announcementsBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"italie-aran" | "swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "navarre" | "cols-file" | "sources">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"italie-aran" | "swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "weather-no-elevation" | "snow-model-empty" | "snow-model-zero" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "navarre" | "cols-file" | "sources">; unexpected: string[] };
 
 /** État des sources, à la forme de la route d'AlpiSafe : « snow » coupe les mesures du SLF, webcams jamais testées. */
 function healthBody(down: Set<string>) {
@@ -653,6 +653,12 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (Number(url.searchParams.get("past_days")) > 1 && url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: pastBody(url) });
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
+          // Neige au sol d'un seul lieu : un objet, comme le service, et non une liste.
+          if (url.searchParams.get("hourly")?.includes("snow_depth")) {
+            const [body] = levelsBody(url);
+            const depth = network.down.has("snow-model-empty") ? null : network.down.has("snow-model-zero") ? 0 : body.hourly.snow_depth[0];
+            return route.fulfill({ headers, json: { ...body, hourly: { ...body.hourly, snow_depth: body.hourly.time.map(() => depth) } } });
+          }
           if (/cloud_cover_low|hPa/.test(url.searchParams.get("hourly") ?? "")) {
             if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
             return route.fulfill({ headers, json: aloftBody(url) });
@@ -660,7 +666,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           // Comparaison de modèles : plusieurs identifiants séparés par une virgule, jamais pour la prévision d'un point.
           if (url.searchParams.get("models")?.includes("meteofrance_arome_france_hd")) return route.fulfill({ headers, json: fineBody(url) });
           if (url.searchParams.get("models")?.includes(",")) return route.fulfill({ headers, json: compareBody() });
-          return route.fulfill({ headers, json: forecastBody() });
+          return route.fulfill({ headers, json: network.down.has("weather-no-elevation") ? { ...forecastBody(), elevation: undefined } : forecastBody() });
         }
         if (url.hostname === "data.geopf.fr" && url.searchParams.get("LAYER")?.includes("SLOPES")) {
           return network.down.has("slopes") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });

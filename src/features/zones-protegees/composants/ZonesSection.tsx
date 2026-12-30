@@ -98,7 +98,8 @@ export default function ZonesSection({ zones, segments, onShow, onUnmark }: Prop
   return (
     <>
       <p className="hint">{t.intro} <More>{t.sent}</More></p>
-      <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find(segments)}>{t.search}</button>
+      {/* `aria-disabled` et non `disabled` : le bouton garde le focus pendant la demande. */}
+      <button type="button" className="button" aria-disabled={shown.step === "asking"} onClick={() => { if (shown.step !== "asking") void find(segments); }}>{t.search}</button>
       {shown.step === "asking" && <p role="status" className="hint">{t.asking}</p>}
       {shown.step === "failed" && <p role="alert" className="notice">{t.unloaded}</p>}
       {shown.step === "found" && (

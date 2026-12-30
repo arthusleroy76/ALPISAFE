@@ -13,6 +13,7 @@ export const meteoTexts = {
   loading: "Chargement…",
   place: (name: string) => `Lieu : ${name}`,
   otherSites: "Autres sites météo pour ce lieu",
+  snow: { title: "Hauteur de neige au sol", notLoaded: "Ce bloc n’a pas pu se charger. Retrouve du réseau, puis recharge la page." },
   changePlace: "Changer de lieu",
   cancelChange: "Annuler",
   massif: "Ou un massif",

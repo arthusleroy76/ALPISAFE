@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { samePoint, type ShownForecast } from "@/features/meteo-avalanches/meteo/composants/useWeather";
 import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
@@ -23,6 +23,20 @@ import { useMeteo, type MeteoPlace } from "./MeteoShell";
 
 const t = fr.prepare.weather;
 const loading = () => <p role="status" className="hint">{meteoTexts.loading}</p>;
+const PlaceSnowMissing = () => <p role="alert" className="notice">{meteoTexts.snow.notLoaded}</p>;
+// Téléchargé à la première ouverture du bloc, avec ses textes.
+const PlaceSnow = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/PlaceSnow").then((module) => module.PlaceSnow).catch(() => PlaceSnowMissing), { loading });
+
+/** Hors de la section du jour : une mesure n'est pas une donnée du jour choisi. */
+function SnowFold(props: ComponentProps<typeof PlaceSnow>) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details className="prep-hourly" data-testid="place-snow" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+      <summary>{meteoTexts.snow.title}</summary>
+      {opened && <PlaceSnow {...props} />}
+    </details>
+  );
+}
 const WeatherTimeline = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/WeatherTimeline").then((module) => module.WeatherTimeline), { loading });
 const AloftSection = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/AloftSection").then((module) => module.AloftSection), { loading });
 const EnsembleRange = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/EnsembleRange").then((module) => module.EnsembleRange), { loading });
@@ -105,6 +119,7 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
           <ModelComparison compact key={`${lat},${lng}`} point={point} day={day} timezone={timezone} />
         </div>
       </section>
+      <SnowFold key={`${lat},${lng}`} place={place} elevation={forecast.elevation} day={day} timezone={timezone} now={now} />
     </>
   );
 }

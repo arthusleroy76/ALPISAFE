@@ -1150,6 +1150,7 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 }
 @media (max-width: 420px) { .meteo-categories a { font-size: .875rem; } }
 .meteo-direct .webcams { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; align-items: start; }
+.place-snow h4 { font-size: .85rem; font-weight: 600; }
 .meteo-add, .meteo-stories { padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); --prep-field: var(--as-surface); }
 .meteo-add h2 { font-size: 1.15rem; font-weight: 500; }
 .meteo-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.25rem; align-items: start; }

@@ -5,7 +5,7 @@ import OrganisationStep from "@/features/preparation-sorties/composants/parcours
 import { newDraft } from "@/features/preparation-sorties/logique/parcours/draft";
 
 const catalogue = vi.hoisted(() => ({ enabled: true }));
-vi.mock("@/shared/providers", () => ({ providers: { catalogue, refuges: { enabled: false }, routes: { osm: { enabled: false } } } }));
+vi.mock("@/shared/providers", () => ({ providers: { catalogue, refuges: { enabled: false }, routes: { osm: { enabled: false }, ch: { enabled: false } } } }));
 vi.mock("next/dynamic", () => ({ default: () => () => "bloc-catalogue" }));
 vi.mock("@/features/preparation-sorties/composants/parcours/Gate", () => ({ Gate: ({ children }: { children: ReactNode }) => children, NeedPlace: () => null }));
 vi.mock("@/features/preparation-sorties/composants/parcours/MiniMap", () => ({ MiniMap: () => null }));

@@ -1,7 +1,7 @@
 "use client";
 
 /** Mesures de stations et relevés de postes les plus proches du point, au clic. */
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { DAILY_TIMEZONE, type AlpineStationView, type AlpineValues, type Field } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
 import { SWISS_INTERVAL_MINUTES, type SwissStationView } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import { compass, formatClock, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -37,11 +37,18 @@ const noteText = (note: SnowNote) => {
   return texts.notes["no-value"];
 };
 
+/** Niveau des titres de groupe : un cran sous « Mesure », qui dépend de la page. */
+const GroupHeading = createContext<"h4" | "h5">("h5");
+
+/** Faux quand aucun réseau de stations n'est branché : il n'y a alors rien à demander. */
+export const hasSnowStations = [providers.snowStations, providers.nivoFr, providers.meteoSwiss, providers.tyrolStations, providers.geosphere, providers.bolzano, providers.piemonte, providers.trentino].some((provider) => provider.enabled);
+
 function Group({ title, empty, children }: { title: string; empty: boolean; children: ReactNode }) {
+  const level = useContext(GroupHeading);
   if (empty) return null;
   return (
     <div className="stack">
-      <h5>{title}</h5>
+      {level === "h4" ? <h4>{title}</h4> : <h5>{title}</h5>}
       {children}
     </div>
   );
@@ -198,11 +205,11 @@ function FrenchValues({ post }: { post: Post }) {
   );
 }
 
-function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "ok" }>; timezone: string }) {
+function Results({ answer, timezone, reference }: { answer: Extract<NearbySnow, { status: "ok" }>; timezone: string; reference: string }) {
   const shared = { timezone, askedAt: answer.askedAt };
   return (
     <>
-      <p className="hint">{texts.reference}</p>
+      <p className="hint">{reference}</p>
       <Group title={texts.groups.stations} empty={!answer.stations.length}>
         <ul className="forecast-models">{answer.stations.map((entry) => <Station key={entry.code} station={entry} kind="snow" {...shared} />)}</ul>
       </Group>
@@ -263,7 +270,12 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
   );
 }
 
-export function SnowMeasures({ point, timezone }: { point: Point; timezone: string }) {
+export function SnowMeasures({ point, timezone, reference = texts.reference, heading: Heading = "h4" }: {
+  point: Point; timezone: string;
+  /** Dit d'où les stations sont cherchées. */
+  reference?: string;
+  heading?: "h3" | "h4";
+}) {
   const [step, setStep] = useState<Step>("idle");
   const [answer, setAnswer] = useState<NearbySnow | null>(null);
   const latest = useRef(0);
@@ -289,7 +301,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   };
   return (
     <section className="stack" aria-labelledby="snow-measure-title" data-testid="snow-measure">
-      <h4 id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</h4>
+      <Heading id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</Heading>
       {!answer && <p className="hint">{texts.send}</p>}
       {!answer && swiss && <p className="hint">{texts.swissSend}</p>}
       {!answer && (wholeLists.length > 0 || trentino) && <p className="hint">{texts.otherSend(wholeLists, trentino)}</p>}
@@ -300,7 +312,9 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       {answer?.status === "ok" && (
         <>
           {answer.failed.map((source) => <p key={source} className="notice">{texts.sourceFailed[source]}</p>)}
-          <Results answer={answer} timezone={timezone} />
+          <GroupHeading value={Heading === "h3" ? "h4" : "h5"}>
+            <Results answer={answer} timezone={timezone} reference={reference} />
+          </GroupHeading>
         </>
       )}
       {france && <p className="hint">{texts.frenchLimits}</p>}

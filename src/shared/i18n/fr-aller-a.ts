@@ -15,7 +15,7 @@ export const frAllerA = {
   pages: {
     "/fr/carte": { title: "Carte", words: ["lieu", "sommet", "relief", "plan"] },
     "/fr/preparer": { title: "Préparer une sortie", words: ["itinéraires", "horaire", "demi-tour", "briefing", "fiche", "trace", "profil", "dénivelé", "parcours", "ski de rando", "raquettes", "parkings", "transports", "bus", "gare", "sac", "matériel", "checklist", "DVA", "pentes"] },
-    "/fr/meteo": { title: "Météo", words: ["prévision", "neige", "vent", "isotherme", "nuages", "orage"] },
+    "/fr/meteo": { title: "Météo", words: ["prévision", "neige", "hauteur de neige", "enneigement", "vent", "isotherme", "nuages", "orage"] },
     "/fr/meteo/avalanche": { title: "Bulletin d’avalanche", words: ["BERA", "BRA", "SLF", "danger", "neige", "risque"] },
     "/fr/meteo/retours": { title: "Retours de sorties", words: ["conditions", "récit", "topo", "neige"] },
     "/fr/meteo/cartes": { title: "Radar et cartes météo", words: ["radar", "pluie", "neige", "vent", "température", "nuages", "satellite", "animée"] },

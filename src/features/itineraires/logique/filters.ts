@@ -56,6 +56,10 @@ export function compareGrades(scale: string, a: string, b: string): number {
   return collator.compare(left.base, right.base) || left.sign - right.sign;
 }
 
+/** Comment lire les degrés : leur ordre, et les valeurs qui ont une place. */
+export type GradeOrder = { compare: (scale: string, a: string, b: string) => number; ranked: (scale: string, value: string) => boolean };
+const DEFAULT_ORDER: GradeOrder = { compare: compareGrades, ranked };
+
 export type FilterOptions = {
   activities: string[];
   scales: Array<{ scale: string; values: string[] }>;
@@ -73,14 +77,14 @@ const spread = (values: Array<number | null>): { min: number; max: number } | nu
 };
 
 /** Ce que les résultats contiennent, et rien d'autre : les choix des filtres en viennent. */
-export function filterOptions(routes: RouteSummary[]): FilterOptions {
+export function filterOptions(routes: RouteSummary[], order: GradeOrder = DEFAULT_ORDER): FilterOptions {
   const scales = new Map<string, Set<string>>();
-  for (const { grades } of routes) for (const g of grades) if (ranked(g.scale, g.value)) scales.set(g.scale, (scales.get(g.scale) ?? new Set()).add(g.value));
+  for (const { grades } of routes) for (const g of grades) if (order.ranked(g.scale, g.value)) scales.set(g.scale, (scales.get(g.scale) ?? new Set()).add(g.value));
   return {
     activities: [...new Set(routes.flatMap((r) => r.activities))].sort(),
     scales: [...scales]
       .sort(([a], [b]) => collator.compare(a, b))
-      .map(([scale, values]) => ({ scale, values: [...values].sort((a, b) => compareGrades(scale, a, b)) })),
+      .map(([scale, values]) => ({ scale, values: [...values].sort((a, b) => order.compare(scale, a, b)) })),
     diffUp: spread(routes.map((r) => r.heightDiffUp)),
     elevationMax: spread(routes.map((r) => r.elevationMax)),
     lengthKm: spread(routes.map(km)),
@@ -92,14 +96,14 @@ type Check = "yes" | "no" | "missing";
 const inRange = (value: number | null, range: Range): Check =>
   value === null ? "missing" : (range.min === null || value >= range.min) && (range.max === null || value <= range.max) ? "yes" : "no";
 
-function check(route: RouteSummary, criterion: Criterion, f: RouteFilters): Check {
+function check(route: RouteSummary, criterion: Criterion, f: RouteFilters, order: GradeOrder): Check {
   switch (criterion) {
     case "activity":
       return route.activities.length === 0 ? "missing" : route.activities.includes(f.activity) ? "yes" : "no";
     case "grade": {
-      const own = route.grades.filter((g) => g.scale === f.scale && ranked(g.scale, g.value));
+      const own = route.grades.filter((g) => g.scale === f.scale && order.ranked(g.scale, g.value));
       if (own.length === 0) return "missing";
-      const fits = own.some((g) => (!f.gradeFrom || compareGrades(f.scale, g.value, f.gradeFrom) >= 0) && (!f.gradeTo || compareGrades(f.scale, g.value, f.gradeTo) <= 0));
+      const fits = own.some((g) => (!f.gradeFrom || order.compare(f.scale, g.value, f.gradeFrom) >= 0) && (!f.gradeTo || order.compare(f.scale, g.value, f.gradeTo) <= 0));
       return fits ? "yes" : "no";
     }
     case "diffUp":
@@ -126,17 +130,17 @@ export type Filtered<T extends RouteSummary> = {
   missing: Partial<Record<Criterion, number>>;
 };
 
-export function applyFilters<T extends RouteSummary>(routes: T[], f: RouteFilters): Filtered<T> {
+export function applyFilters<T extends RouteSummary>(routes: T[], f: RouteFilters, order: GradeOrder = DEFAULT_ORDER): Filtered<T> {
   const active = activeCriteria(f);
   const passes = (route: T, skip?: Criterion) =>
     active.every((c) => {
       if (c === skip) return true;
-      const result = check(route, c, f);
+      const result = check(route, c, f, order);
       return result === "yes" || (result === "missing" && !!f.showMissing[c]);
     });
   const missing: Partial<Record<Criterion, number>> = {};
   for (const c of active) {
-    const count = routes.filter((route) => check(route, c, f) === "missing" && passes(route, c)).length;
+    const count = routes.filter((route) => check(route, c, f, order) === "missing" && passes(route, c)).length;
     if (count > 0) missing[c] = count;
   }
   return { shown: routes.filter((route) => passes(route)), active, missing };

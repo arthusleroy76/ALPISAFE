@@ -1,8 +1,5 @@
 "use client";
 
-import { PublicCredits } from "@/features/itineraires/composants/PublicCredits";
-import { officialCredits } from "@/features/itineraires/logique/official-sets";
-import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -21,8 +18,7 @@ import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/f
 import { momentText, whenText } from "@/features/preparation-sorties/logique/parcours/states";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
-import { pageUrlOf, routeFileName } from "@/shared/validation/links";
-import { MAX_PER_SOURCE, shortList } from "@/features/itineraires/logique/routes";
+import { routeFileName } from "@/shared/validation/links";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
 import { traceSearch } from "@/shared/i18n/fr-recherche";
@@ -42,10 +38,11 @@ import { Fusion } from "@/ui/composants/Fusion";
 import { deferred } from "@/ui/composants/deferred";
 
 const t = fr.prepare.place;
-const ZONE_SHOWN = 12;
 const RESUME_SHOWN = 3;
 /** Chiffres et profil de la trace : leur code n'arrive qu'avec elle. */
 const trackBlock = deferred(() => import("./TrackBlock"), null);
+/** Le filtre et la liste de la zone : leur code n'arrive qu'avec une recherche. */
+const zoneList = deferred(() => import("./ZoneList"), null);
 const NO_SAMPLES: ProfileSample[] = [];
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
@@ -249,7 +246,7 @@ function Body({ head }: { head: ReactNode }) {
   const { search } = routes;
   const nothing = places.state.step === "found" && places.state.places.status === "ok" && !places.state.places.places.length;
 
-  const zone = search.step === "found" ? shortList(search.answer.routes, ZONE_SHOWN) : [];
+  const listBlock = zoneList.use(search.step !== "idle");
   const zoneResults = (
     <>
       {search.step !== "idle" && (
@@ -269,33 +266,16 @@ function Body({ head }: { head: ReactNode }) {
               {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.missing[source]}</p>)}
               {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.busy[source]}</p>)}
               {!search.answer.unloaded && <p className="hint">{t.zoneAsked(sourceNames(search.answer), momentText(search.answer.askedAt))}</p>}
-              <ul className="prep-list">
-                {zone.map((found) => (
-                  <li key={`${found.source}-${found.id}`}>
-                    <button type="button" onClick={() => void pickRoute(found)}>
-                      <strong>{found.name}</strong>
-                      <span>{[found.publisher ?? fr.routes.sources[found.source], found.hasGeometry ? t.withTrack : t.withoutTrack, found.source === "off" && found.modified ? modifiedLabel("off", found.id, sourceDay(found.modified)!) : ""].filter(Boolean).join(" · ")}</span>
-                    </button>
-                    {found.source === "c2c" && (
-                      <a className="prep-fiche" href={pageUrlOf(found.source, found.id)} target="_blank" rel="noopener" aria-label={`${t.zoneSheet} : ${found.name}`}>{t.zoneSheet}</a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {search.answer.routes.length > zone.length && <p className="hint">{t.zoneCut(zone.length, search.answer.routes.length)}</p>}
-              {search.answer.swissCut > 0 && <p className="hint">{t.swissCut(search.answer.swissCut, MAX_PER_SOURCE)}</p>}
               {(search.answer.busy.length > 0 || !!search.answer.officialFailed?.length) && (
                 <div className="hut-actions">
                   <button type="button" className="button button-quiet" data-tone="moyen" disabled={search.refreshing} onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
                 </div>
               )}
               {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice notice-warn">{note}</p>)}
-              {search.answer.copies > 0 && <p className="hint">{fr.routes.copies(search.answer.copies)}</p>}
-              {search.answer.waysCut && <p className="hint">{fr.routes.waysCut}</p>}
-              <PublicCredits credits={officialCredits(zone)} />
-              {zone.length > 0 && <p className="hint">{fr.routes.credit([...new Set(zone.map((found) => found.source))])}</p>}
             </>
           )}
+          {listBlock.status}
+          {listBlock.module && <listBlock.module.default answer={search.step === "found" ? search.answer : null} routes={routes} onPick={(found) => void pickRoute(found)} />}
         </section>
       )}
       <p role="status" className="hint">{route === "asking" ? t.routeAsking : ""}</p>
