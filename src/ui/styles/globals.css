@@ -38,16 +38,8 @@
 .theme-toggle { position: relative; width: 44px; height: 44px; display: grid; place-content: center; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); }
 @media (hover: hover) { .theme-toggle:hover { border-color: var(--as-accent); background: color-mix(in srgb, var(--as-ink) 7%, transparent); } }
 
-/* « Aller à » : le pictogramme seul, le mot à partir de 1100 px (lu à toutes les largeurs). La fenêtre a sa propre feuille. */
-.aller-a-open { min-width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); font-size: .875rem; }
-.aller-a-open:hover { border-color: var(--as-accent); }
-.aller-a-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (min-width: 1100px) {
-  .aller-a-open { padding: 0 .9rem; }
-  .aller-a-open span { position: static; width: auto; height: auto; clip-path: none; }
-}
+/* L'encart d'attente d'« Aller à » ; son bouton est avec les autres, sa fenêtre a sa propre feuille. */
 .aller-a-wait { position: fixed; z-index: 20; top: var(--site-header-h); right: var(--gutter); max-width: calc(100% - 2 * var(--gutter)); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .9rem; border: 1px solid transparent; border-radius: .75rem; background: var(--as-surface); }
-@media (scripting: none) { .aller-a-open { display: none; } }
 /* Avec « Compte », une entrée de plus : le bouton tient en resserrant le menu. */
 @media (min-width: 768px) and (max-width: 1099px) {
   .site-header:has(.nav-info li:nth-child(3)) nav a { padding-inline: .3rem; }
@@ -101,14 +93,26 @@
 .button:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .button:where(:not(.accueil *)):is(:disabled, [aria-disabled="true"], :has(input:disabled)) { border-color: transparent; background: var(--as-surface-alt); color: var(--as-ink-muted); cursor: not-allowed; }
 
+/* « Aller à » : rond, puis une pilule avec son mot à partir de 1100 px (lu à toutes les largeurs). Même trait que le bouton de thème, son voisin. */
+.aller-a-open { --bouton-fond: transparent; --bouton-encre: var(--as-ink); --bouton-trait: color-mix(in srgb, var(--as-ink) 30%, transparent); display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: none; min-width: 44px; height: 44px; margin-left: .35rem; border: 1px solid var(--bouton-trait); border-radius: 75px; background: var(--bouton-fond); color: var(--bouton-encre); font-size: .875rem; }
+.aller-a-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) { .aller-a-open:hover { --bouton-trait: var(--as-accent); } }
+@media (min-width: 1100px) {
+  .aller-a-open { width: auto; padding: 0 .9rem; }
+  .aller-a-open span { position: static; width: auto; height: auto; clip-path: none; }
+}
+@media (scripting: none) { .aller-a-open { display: none; } }
+
 /* Forme liquide : ses calques sont dans `boutons-liquides.ts`, chargé au premier survol. L'encre change d'un coup, comme le fond. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *)) { transition: scale .45s var(--rebond); }
+  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *)), .info-button > span { transition: scale .45s var(--rebond); }
   :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *, :disabled, [aria-disabled="true"], :has(input:disabled), :focus-visible)):active { scale: .96; transition: scale .09s var(--ease); }
+  /* Deux pixels de moins, comme sur un bouton de 44 px : à 24 px, .96 ne se verrait pas. */
+  .info-button:not(:focus-visible):active > span { scale: .92; transition: scale .09s var(--ease); }
 }
 @media (forced-colors: active) {
   .button:where(:not(.accueil *)) { border-color: ButtonBorder; }
-  .button[aria-pressed="true"]:where(:not(.accueil *)) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  .button[aria-pressed="true"]:where(:not(.accueil *)), .info-button[aria-expanded="true"] > span { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
   .button:where(:not(.accueil *)):is(:disabled, [aria-disabled="true"], :has(input:disabled)) { border-color: GrayText; color: GrayText; }
 }
 
@@ -126,12 +130,12 @@
 .more[open] > summary::after { content: "−"; }
 .more > summary:hover { color: var(--as-ink); }
 .more > p { margin-top: 0; }
-/* (i) : cible de 44 px, cercle dessiné plus petit ; la bulle se place près du bouton (positions posées par More.tsx). */
+/* (i) : un bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes. Sans contour liquide : il toucherait le mot voisin. La bulle se place près du bouton (positions posées par More.tsx). */
 .info { display: inline-flex; vertical-align: middle; }
-.info-button { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-block: -12px; padding: 0; border: 0; background: none; color: var(--as-ink-muted); cursor: pointer; }
-.info-button > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid currentColor; border-radius: 50%; font: italic 600 .85rem/1 var(--as-font-text); }
-.info-button:hover { color: var(--as-ink); }
-.info-button[aria-expanded="true"] > span { background: var(--as-accent); border-color: var(--as-accent); color: var(--as-accent-ink); }
+.info-button { --bouton-fond: transparent; --bouton-encre: var(--as-ink-muted); --bouton-trait: color-mix(in srgb, var(--as-ink) 60%, transparent); display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-block: -12px; padding: 0; border: 0; border-radius: 75px; background: none; color: var(--bouton-encre); cursor: pointer; }
+.info-button > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--bouton-trait); border-radius: 75px; background: var(--bouton-fond); font: italic 600 .85rem/1 var(--as-font-text); }
+@media (hover: hover) { .info-button:hover { --bouton-encre: var(--as-ink); --bouton-trait: var(--as-accent); } }
+.info-button[aria-expanded="true"] { --bouton-fond: var(--as-accent); --bouton-encre: var(--as-accent-ink); --bouton-trait: var(--as-accent); }
 .info-bubble { width: min(22rem, calc(100vw - 1.5rem)); padding: .7rem .9rem; border: 1px solid var(--as-accent); background: var(--as-surface); color: var(--as-ink); font: 400 .88rem/1.4 var(--as-font-text); letter-spacing: 0; text-align: left; text-transform: none; }
 @supports not selector(:popover-open) { .info-button { display: none; } }
 @media print { .info-button { display: none; } .info-bubble { display: inline; position: static; width: auto; margin: 0; padding: 0; border: 0; } }

@@ -104,11 +104,13 @@ Conception : `superpowers/specs/2026-12-29-boutons-liquides-design.md`. Demande 
 - **Mouvement** : à la souris ou au stylet, le contour suit le pointeur en une seule silhouette, s'effile quand il s'éloigne (26 px au plus) et revient en rebondissant. Ondulation légère sur les variantes à contour et discrètes, très faible sur les boutons ronds. À l'appui, le bouton s'écrase. Rien ne se déforme au doigt, au clavier, avec « réduire les animations », en contraste forcé, désactivé ou sur l'accueil.
 - **Tons** (`data-tone`, rares) : rouge `danger` pour une action destructrice ; vert `valide` pour une action faite ou validée, jamais « sûr » ni un feu vert sur une sortie ; braise `normal` pour l'action courante mise en avant. La plupart des boutons restent neutres. Contrastes dans `toneCouples` (`src/ui/styles/contrast.ts`).
 - **Groupes à bascule** : le choix glisse d'une option à l'autre ; plusieurs choix voisins se soudent.
+- **« i » d'information** : le bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes de texte. Il s'écrase à l'appui (0,92, soit deux pixels, comme un bouton de 44 px) et se remplit quand sa bulle est ouverte. Pas de contour liquide : à cette taille, la pointe toucherait le mot voisin.
+- **« Aller à »** : mêmes variables et même mouvement que les autres, avec le trait plus léger du bouton de thème, son voisin. Sur l'accueil, il garde son aspect et ne bouge pas.
 - La règle « la braise n'est jamais un aplat de bouton » vaut pour les boutons neutres ; un bouton principal `normal` la porte en aplat, avec un texte noir.
 
 ## « Aller à », la recherche de l’en-tête (28/12/2026, provisoire)
 Conception : `superpowers/specs/2026-12-28-aller-a-design.md`. **Pas encore validé par la personne.**
-- Bouton en pilule à trait fin, comme le bouton de thème : loupe seule, « Aller à » écrit à partir de 1100 px, 44 px.
+- Bouton du système (voir « Boutons »), à trait fin comme le bouton de thème : rond avec la loupe seule, pilule avec « Aller à » écrit à partir de 1100 px, 44 px.
 - Fenêtre : l’allure de la feuille de « Préparer » (surface, voile noir à 50 %, « Fermer » souligné), posée en haut pour rester au-dessus du clavier virtuel, angles de 0,75 rem.
 - Choix courant d’une liste : ton `surface-alt` et soulignement, jamais la couleur seule.
 - Avec « Compte » dans le menu, les liens se resserrent entre 768 et 1099 px et sous 375 px.

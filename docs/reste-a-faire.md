@@ -282,6 +282,6 @@ Fait : sur « Mes sorties », les étapes à voir, l’âge de la prévision et 
 
 ## Boutons liquides (29/12/2026)
 
-Fait : pilules liquides, trois tons, fusion des groupes à bascule, démonstration sur `/fr/design` (conception `docs/superpowers/specs/2026-12-29-boutons-liquides-design.md`).
+Fait : pilules liquides, trois tons, fusion des groupes à bascule, « i » d'information et « Aller à » dans le même système, démonstration sur `/fr/design` (conception `docs/superpowers/specs/2026-12-29-boutons-liquides-design.md`).
 
 Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.

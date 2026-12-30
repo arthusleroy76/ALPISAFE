@@ -21,6 +21,9 @@ const load = () => (pending ??= import("./AllerAWindow").then(
 ));
 const preload = () => void load().catch(() => {});
 
+/** L’accueil garde ses boutons sans mouvement : là, « Aller à » ne porte pas les classes du système. */
+const HOME = "/fr";
+
 const WRITING = 'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="reset"], [type="file"])';
 
 export function AllerAButton({ texts, webcams }: { texts: Texts; webcams: boolean }) {
@@ -35,6 +38,7 @@ export function AllerAButton({ texts, webcams }: { texts: Texts; webcams: boolea
   if (openedOn !== null && openedOn !== pathname) setOpenedOn(null);
   const open = openedOn === pathname;
   const waiting = open && !arrived;
+  const home = pathname === HOME;
 
   useEffect(() => {
     if (!waiting || failed) return;
@@ -76,9 +80,11 @@ export function AllerAButton({ texts, webcams }: { texts: Texts; webcams: boolea
   return (
     <>
       <button
+        // Un bouton neuf en arrivant sur l’accueil ou en le quittant : un retour en arrière sous la souris y laisserait le contour liquide.
+        key={String(home)}
         ref={button}
         type="button"
-        className="aller-a-open"
+        className={home ? "aller-a-open" : "button button-rond aller-a-open"}
         aria-haspopup="dialog"
         aria-keyshortcuts={slash ? "Control+K Meta+K /" : "Control+K Meta+K"}
         onPointerEnter={preload}
