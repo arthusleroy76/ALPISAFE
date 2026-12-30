@@ -275,6 +275,7 @@ export const de: RefugesWords = {
       date: "Gib das Besuchsdatum an.",
       future: "Das Besuchsdatum darf nicht in der Zukunft liegen.",
     },
+    full: "Du hast 300 Bewertungen auf diesem Gerät, das Maximum. Lösche eine, um eine neue hinzuzufügen.",
     saved: "Bewertung gespeichert.",
     removed: "Bewertung gelöscht.",
     shared: {
@@ -284,8 +285,8 @@ export const de: RefugesWords = {
       retry: "Erneut versuchen",
       none: "Keine geteilte Bewertung für diese Hütte.",
       summary: {
-        one: "Durchschnitt der geteilten Bewertungen: {average} von 5, {count} Bewertung.",
-        other: "Durchschnitt der geteilten Bewertungen: {average} von 5, {count} Bewertungen.",
+        one: "Durchschnitt der jeweils letzten Bewertung pro Konto: {average} von 5, {count} Konto.",
+        other: "Durchschnitt der jeweils letzten Bewertung pro Konto: {average} von 5, {count} Konten.",
       },
       publish: "Meine Bewertung vom {date} veröffentlichen",
       published: "Bewertung veröffentlicht.",
@@ -298,7 +299,8 @@ export const de: RefugesWords = {
       signIn: "Anmelden (Seite auf Französisch)",
       refused: "Abgelehnt: keine E-Mail-Adresse, kein Link, keine Telefonnummer, mindestens 3 Zeichen pro Text.",
       tooMany: "Zu viele Einsendungen. Versuche es später erneut.",
-      removedByAdmin: "Diese Bewertung wurde von der Verwaltung entfernt.",
+      removedByAdmin: "Die Verwaltung hat eine deiner Bewertungen dieser Hütte entfernt: Du kannst hier nichts mehr veröffentlichen.",
+      orphan: "Diese Bewertung ist nicht auf diesem Gerät, bleibt aber veröffentlicht.",
       error: "Senden fehlgeschlagen. Versuche es erneut.",
     },
   },

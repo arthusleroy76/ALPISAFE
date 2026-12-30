@@ -275,6 +275,7 @@ export const it: RefugesWords = {
       date: "Indica la data della visita.",
       future: "La data della visita non può essere nel futuro.",
     },
+    full: "Hai 300 recensioni su questo dispositivo, il massimo. Eliminane una per aggiungerne un’altra.",
     saved: "Recensione salvata.",
     removed: "Recensione eliminata.",
     shared: {
@@ -284,8 +285,8 @@ export const it: RefugesWords = {
       retry: "Riprova",
       none: "Nessuna recensione condivisa per questo rifugio.",
       summary: {
-        one: "Media delle recensioni condivise: {average} su 5, {count} recensione.",
-        other: "Media delle recensioni condivise: {average} su 5, {count} recensioni.",
+        one: "Media dell’ultima recensione di ogni account: {average} su 5, {count} account.",
+        other: "Media dell’ultima recensione di ogni account: {average} su 5, {count} account.",
       },
       publish: "Pubblica la mia recensione del {date}",
       published: "Recensione pubblicata.",
@@ -298,7 +299,8 @@ export const it: RefugesWords = {
       signIn: "Accedi (pagina in francese)",
       refused: "Rifiutato: niente e-mail, link o numeri di telefono, e almeno 3 caratteri per testo.",
       tooMany: "Troppi invii. Riprova più tardi.",
-      removedByAdmin: "Questa recensione è stata rimossa dall’amministrazione.",
+      removedByAdmin: "L’amministrazione ha rimosso una tua recensione di questo rifugio: non puoi più pubblicarne qui.",
+      orphan: "Questa recensione non è su questo dispositivo, ma resta pubblicata.",
       error: "Invio non riuscito. Riprova.",
     },
   },

@@ -274,6 +274,7 @@ export const en: RefugesWords = {
       date: "Enter the date of your visit.",
       future: "The visit date cannot be in the future.",
     },
+    full: "You have 300 reviews on this device, the maximum. Delete one to add another.",
     saved: "Review saved.",
     removed: "Review deleted.",
     shared: {
@@ -283,8 +284,8 @@ export const en: RefugesWords = {
       retry: "Try again",
       none: "No shared review for this hut.",
       summary: {
-        one: "Average of shared reviews: {average} out of 5, {count} review.",
-        other: "Average of shared reviews: {average} out of 5, {count} reviews.",
+        one: "Average of each account’s latest review: {average} out of 5, {count} account.",
+        other: "Average of each account’s latest review: {average} out of 5, {count} accounts.",
       },
       publish: "Publish my review of {date}",
       published: "Review published.",
@@ -297,7 +298,8 @@ export const en: RefugesWords = {
       signIn: "Sign in (page in French)",
       refused: "Refused: no email address, link or phone number, and at least 3 characters per text.",
       tooMany: "Too many submissions. Try again later.",
-      removedByAdmin: "This review was removed by the administrators.",
+      removedByAdmin: "The administrators removed one of your reviews of this hut: you can no longer publish one here.",
+      orphan: "This review is not on this device, but it is still published.",
       error: "Sending failed. Try again.",
     },
   },

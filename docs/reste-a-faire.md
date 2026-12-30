@@ -310,6 +310,10 @@ Branche `refuges/favoris-et-avis`. Favoris et avis restent sur l'appareil (`alpi
 
 Avis partagés : éteints (`NEXT_PUBLIC_REFUGES_AVIS`, avec comptes et catalogue). Migration `supabase/migrations/20261230000000_refuges_avis.sql`, **appliquée nulle part**, essayée en PGlite seulement.
 
-**Reste avant d'allumer** : les mêmes conditions que le réseau gardiens (offre, DPA, confidentialité, qui doit citer les avis) ; une page d'administration pour les signalements (les fonctions SQL existent, pas l'écran) ; appliquer la migration au projet de test, puis la retirer de `NON_APPLIQUEES` (`tests/unit/supabase-test-base-pglite.ts`) et l'ajouter à `controle-apres-migration.sql` et `remise-a-zero.sql`.
+Règles de la base (corrigées après relecture) : supprimer garde la ligne et ses signalements, hors de toute lecture publique, texte vidé sans signalement en cours ; 20 envois par heure comptés à part ; un avis retiré ferme ce refuge à son compte ; moyenne et total sur le dernier avis de chaque compte.
+
+**Condition avant d'allumer l'interrupteur** : un écran d'administration des signalements. Les fonctions SQL existent (`refuge_avis_admin_signales`, `refuge_avis_admin_decider`), aucun écran ne les appelle : un avis signalé ne serait lu par personne.
+
+**Reste avant d'allumer** : les mêmes conditions que le réseau gardiens (offre, DPA, confidentialité, qui doit citer les avis) ; appliquer la migration au projet de test, puis la retirer de `NON_APPLIQUEES` (`tests/unit/supabase-test-base-pglite.ts`) et l'ajouter à `controle-apres-migration.sql` et `remise-a-zero.sql`.
 
 **Reste aussi** : essai avec un lecteur d'écran et sur un vrai téléphone ; relecture des mots en anglais, italien, espagnol et allemand. Un refuge choisi par la recherche refuges.info ne donne qu'un nom : sa fiche se choisit dans les favoris, le catalogue ou la liste autour du tracé.

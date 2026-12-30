@@ -243,6 +243,7 @@ export const fr = {
       date: "Indique la date de ta visite.",
       future: "La date de visite ne peut pas être dans le futur.",
     },
+    full: "Tu as 300 avis sur cet appareil, le maximum. Supprimes-en un pour en ajouter.",
     saved: "Avis enregistré.",
     removed: "Avis supprimé.",
     shared: {
@@ -252,8 +253,8 @@ export const fr = {
       retry: "Réessayer",
       none: "Aucun avis partagé pour ce refuge.",
       summary: {
-        one: "Moyenne des avis partagés : {average} sur 5, {count} avis.",
-        other: "Moyenne des avis partagés : {average} sur 5, {count} avis.",
+        one: "Moyenne du dernier avis de chaque compte : {average} sur 5, {count} compte.",
+        other: "Moyenne du dernier avis de chaque compte : {average} sur 5, {count} comptes.",
       },
       publish: "Publier mon avis du {date}",
       published: "Avis publié.",
@@ -266,7 +267,8 @@ export const fr = {
       signIn: "Se connecter (page en français)",
       refused: "Refusé : pas d’adresse e-mail, de lien ni de numéro de téléphone, et 3 caractères au moins par texte.",
       tooMany: "Trop d’envois. Réessaie plus tard.",
-      removedByAdmin: "Cet avis a été retiré par l’administration.",
+      removedByAdmin: "L’administration a retiré un de tes avis sur ce refuge : tu ne peux plus y publier.",
+      orphan: "Cet avis n’est pas sur cet appareil, mais il reste publié.",
       error: "L’envoi a échoué. Réessaie.",
     },
   },

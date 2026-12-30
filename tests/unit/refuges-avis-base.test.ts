@@ -3,7 +3,7 @@ import { createDatabase, type Caller } from "./refuges-gardiens-pglite";
 
 const MIGRATIONS = ["supabase/migrations/20261227000000_refuges_gardiens.sql", "supabase/migrations/20261230000000_refuges_avis.sql"];
 const HUT = "r000000000001";
-const TABLES = ["refuge_avis", "refuge_avis_signalements"];
+const TABLES = ["refuge_avis", "refuge_avis_signalements", "refuge_avis_envois"];
 
 let base: Awaited<ReturnType<typeof createDatabase>>;
 let chef: string;
@@ -30,10 +30,11 @@ async function day(offset = 0) {
   return d;
 }
 
-type Draft = { structure?: string; rating?: number; visit?: number; state?: string | null; access?: string; comment?: string };
-const publish = async (caller: Caller, { structure = HUT, rating = 4, visit = -3, state = "ouvert", access = "", comment = "Accueil simple." }: Draft = {}) =>
-  call(caller, "refuge_avis_publier", structure, rating, await day(visit), state, access, comment);
-type Listed = { total: number; moyenne: number | null; avis: { id: string; note: number; de_moi: boolean; retour: string }[] };
+type Draft = { key?: string; structure?: string; rating?: number; visit?: number; state?: string | null; access?: string; comment?: string };
+const publish = async (caller: Caller, { key, structure = HUT, rating = 4, visit = -3, state = "ouvert", access = "", comment = "Accueil simple." }: Draft = {}) =>
+  call(caller, "refuge_avis_publier", key ?? `${structure}:${visit}`, structure, rating, await day(visit), state, access, comment);
+type Listed = { total: number; moyenne: number | null; avis: { id: string; note: number; visite: string; de_moi: boolean; cle: string | null; retour: string }[] };
+const stored = () => base.admin<{ retour: string; supprime: boolean }>("select retour, supprime_le is not null as supprime from public.refuge_avis order by visite");
 const listed = (caller: Caller = null) => call<Listed>(caller, "refuge_avis_publics", [HUT]);
 const refused = (message: string, code: string) => expect.objectContaining({ code, message });
 
@@ -70,7 +71,40 @@ describe("avis partagés (migration non appliquée)", () => {
     await publish(ana, { rating: 2 });
     expect(await listed()).toMatchObject({ total: 1, moyenne: 2 });
     await publish(ana, { visit: -10 });
-    expect((await listed()).total).toBe(2);
+    expect((await listed()).avis).toHaveLength(2);
+  });
+
+  it("moyenne et total : le dernier avis de chaque compte, pas toutes ses dates", async () => {
+    for (let n = 1; n <= 5; n++) await publish(ana, { visit: -n, rating: n === 1 ? 4 : 1 });
+    await publish(bo, { visit: -40, rating: 2 });
+    expect(await listed()).toMatchObject({ total: 2, moyenne: 3 });
+    expect((await listed()).avis).toHaveLength(6);
+  });
+
+  it("joint toujours mes avis, même hors des 50 visites les plus récentes", async () => {
+    await publish(ana, { visit: -400 });
+    await base.admin("insert into public.refuge_avis (user_id, structure, note, visite) select $1, $2, 3, current_date - 1 - n from generate_series(1, 55) as n", [bo, HUT]);
+    expect((await listed()).avis).toHaveLength(50);
+    const mine = await listed(ana);
+    expect(mine.avis).toHaveLength(51);
+    expect(mine.avis.filter((row) => row.de_moi)).toMatchObject([{ cle: `${HUT}:-400` }]);
+  });
+
+  it("ne rend la clé d'un avis qu'à son auteur", async () => {
+    await publish(ana, { key: "appareil-1" });
+    expect((await listed()).avis[0].cle).toBeNull();
+    expect((await listed(bo)).avis[0].cle).toBeNull();
+    expect((await listed(ana)).avis[0].cle).toBe("appareil-1");
+  });
+
+  it("date corrigée puis republiée : un seul avis public", async () => {
+    await publish(ana, { key: "a1", visit: -5 });
+    await publish(ana, { key: "a1", visit: -6 });
+    expect((await listed()).avis).toMatchObject([{ visite: await day(-6) }]);
+    // Corrigée vers la date d'un autre de ses avis : il n'en reste qu'un à cette date.
+    await publish(ana, { key: "a2", visit: -9 });
+    await publish(ana, { key: "a1", visit: -9, comment: "Corrigé" });
+    expect((await listed()).avis).toMatchObject([{ visite: await day(-9), retour: "Corrigé" }]);
   });
 
   it("refuse une note, une date, un état, un refuge ou un texte hors règles", async () => {
@@ -84,9 +118,52 @@ describe("avis partagés (migration non appliquée)", () => {
     await expect(publish(ana, { access: "x".repeat(201) })).rejects.toEqual(refused("valeur_invalide", "22023"));
   });
 
-  it("limite à 20 publications par heure et par compte", async () => {
-    for (let n = 0; n < 20; n++) await publish(ana, { visit: -n });
-    await expect(publish(ana, { visit: -30 })).rejects.toEqual(refused("refuge_frequence", "P0001"));
+  it("limite à 20 envois par heure et par compte, que supprimer ou remplacer ne remet pas à zéro", async () => {
+    for (let n = 0; n < 10; n++) {
+      await publish(ana);
+      const [{ id }] = (await listed(ana)).avis;
+      await call(ana, "refuge_avis_supprimer", id);
+    }
+    for (let n = 0; n < 10; n++) await publish(ana, { rating: 2 });
+    await expect(publish(ana)).rejects.toEqual(refused("refuge_frequence", "P0001"));
+    await publish(bo);
+    await base.admin("update public.refuge_avis_envois set le = le - interval '2 hours'");
+    await publish(ana);
+  });
+
+  it("supprimer garde la ligne hors de toute lecture ; le texte signalé reste, sinon il est vidé", async () => {
+    await publish(ana, { visit: -5 });
+    await publish(ana, { visit: -8 });
+    const [first] = (await listed(ana)).avis;
+    await call(bo, "refuge_avis_signaler", first.id);
+    for (const { id } of (await listed(ana)).avis) await call(ana, "refuge_avis_supprimer", id);
+    expect(await listed(ana)).toMatchObject({ total: 0, moyenne: null, avis: [] });
+    expect(await stored()).toEqual([{ retour: "", supprime: true }, { retour: "Accueil simple.", supprime: true }]);
+    expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{ id: first.id, signalements: 1, supprime: true }]);
+    await call(chef, "refuge_avis_admin_decider", first.id, false);
+    expect((await stored()).map((row) => row.retour)).toEqual(["", ""]);
+    // Republier le même avis retrouve la ligne, et son signalement quand il n'a pas été écarté.
+    await publish(ana, { visit: -5 });
+    expect((await listed()).avis).toMatchObject([{ id: first.id }]);
+  });
+
+  it("un avis supprimé puis republié garde ses signalements", async () => {
+    await publish(ana);
+    const [{ id }] = (await listed()).avis;
+    await call(bo, "refuge_avis_signaler", id);
+    await call(ana, "refuge_avis_supprimer", id);
+    await publish(ana);
+    expect(await call(chef, "refuge_avis_admin_signales")).toMatchObject([{ id, signalements: 1, supprime: false }]);
+  });
+
+  it("un avis retiré par l'administration ferme ce refuge à ce compte, à toute date", async () => {
+    await publish(ana);
+    const [{ id }] = (await listed()).avis;
+    await call(chef, "refuge_avis_admin_decider", id, true);
+    await expect(publish(ana, { visit: -4 })).rejects.toEqual(refused("avis_retire", "P0001"));
+    await publish(ana, { structure: "r000000000002" });
+    await publish(bo);
+    expect((await listed()).total).toBe(1);
   });
 
   it("on ne retire que le sien ; l'administration retire après signalement, et rien ne revient", async () => {
@@ -124,8 +201,10 @@ describe("avis partagés (migration non appliquée)", () => {
 
   it("disparaît avec le compte", async () => {
     await publish(ana);
+    const [{ id }] = (await listed()).avis;
+    await call(bo, "refuge_avis_signaler", id);
+    await call(ana, "refuge_avis_supprimer", id);
     await base.admin("delete from auth.users where id = $1", [ana]);
-    expect((await listed()).total).toBe(0);
-    expect(await base.admin("select count(*)::int as n from public.refuge_avis")).toEqual([{ n: 0 }]);
+    for (const table of TABLES) expect(await base.admin(`select count(*)::int as n from public.${table}`), table).toEqual([{ n: 0 }]);
   });
 });

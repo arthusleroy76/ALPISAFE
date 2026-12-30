@@ -275,6 +275,7 @@ export const es: RefugesWords = {
       date: "Indica la fecha de tu visita.",
       future: "La fecha de la visita no puede ser futura.",
     },
+    full: "Tienes 300 opiniones en este dispositivo, el máximo. Elimina una para añadir otra.",
     saved: "Opinión guardada.",
     removed: "Opinión eliminada.",
     shared: {
@@ -284,8 +285,8 @@ export const es: RefugesWords = {
       retry: "Reintentar",
       none: "Ninguna opinión compartida de este refugio.",
       summary: {
-        one: "Media de las opiniones compartidas: {average} sobre 5, {count} opinión.",
-        other: "Media de las opiniones compartidas: {average} sobre 5, {count} opiniones.",
+        one: "Media de la última opinión de cada cuenta: {average} sobre 5, {count} cuenta.",
+        other: "Media de la última opinión de cada cuenta: {average} sobre 5, {count} cuentas.",
       },
       publish: "Publicar mi opinión del {date}",
       published: "Opinión publicada.",
@@ -298,7 +299,8 @@ export const es: RefugesWords = {
       signIn: "Iniciar sesión (página en francés)",
       refused: "Rechazado: sin correo, enlace ni teléfono, y al menos 3 caracteres por texto.",
       tooMany: "Demasiados envíos. Inténtalo más tarde.",
-      removedByAdmin: "La administración ha retirado esta opinión.",
+      removedByAdmin: "La administración ha retirado una opinión tuya de este refugio: ya no puedes publicar aquí.",
+      orphan: "Esta opinión no está en este dispositivo, pero sigue publicada.",
       error: "El envío ha fallado. Inténtalo de nuevo.",
     },
   },

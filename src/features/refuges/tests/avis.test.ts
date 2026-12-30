@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { average, draftErrors, EMPTY_DRAFT, ofHut, parseReviews, readShared, removeReview, saveReview, visitAge, type Review } from "@/features/refuges/logique/avis";
+import { average, draftErrors, EMPTY_DRAFT, losesEntries, ofHut, parseReviews, REVIEWS_MAX, reviewsFull, readShared, removeReview, saveReview, visitAge, type Review } from "@/features/refuges/logique/avis";
 
 const HUT = "r000000000001";
 const TODAY = "2026-12-30";
@@ -35,6 +35,22 @@ describe("avis de la personne", () => {
     expect(removeReview(edited, "a2").map((r) => r.id)).not.toContain("a2");
   });
 
+  it("au-delà du plafond, un ajout est refusé sans rien faire disparaître ; une modification passe", () => {
+    const full = Array.from({ length: REVIEWS_MAX }, (_, n) => ({ ...review, id: `a${n}` }));
+    expect(reviewsFull(full)).toBe(true);
+    expect(reviewsFull(full.slice(1))).toBe(false);
+    expect(saveReview(full, { ...review, id: "neuf" })).toBe(full);
+    expect(saveReview(full, { ...review, id: "a5", rating: 1 })[5].rating).toBe(1);
+  });
+
+  it("dit quand réécrire une valeur gardée en perdrait une partie", () => {
+    expect(losesEntries(null, parseReviews)).toBe(false);
+    expect(losesEntries(JSON.stringify([review]), parseReviews)).toBe(false);
+    expect(losesEntries("[{", parseReviews)).toBe(true);
+    expect(losesEntries('{"a":1}', parseReviews)).toBe(true);
+    expect(losesEntries(JSON.stringify([review, { ...review, id: "a2", rating: 9 }]), parseReviews)).toBe(true);
+  });
+
   it("moyenne des seuls avis donnés, rien sans avis", () => {
     expect(average([])).toBeNull();
     expect(average([review, { ...review, rating: 3 }, { ...review, rating: 3 }])).toBeCloseTo(3.33, 2);
@@ -44,14 +60,16 @@ describe("avis de la personne", () => {
     expect(visitAge("2026-12-30", TODAY, "fr-FR")).toBe("aujourd’hui");
     expect(visitAge("2026-12-27", TODAY, "fr-FR")).toBe("il y a 3 jours");
     expect(visitAge("2026-08-12", TODAY, "fr-FR")).toBe("il y a 4 mois");
+    expect(visitAge("2025-01-12", TODAY, "fr-FR")).toBe("il y a 23 mois");
+    expect(visitAge("2024-12-30", TODAY, "fr-FR")).toBe("il y a 2 ans");
     expect(visitAge("2024-08-12", TODAY, "fr-FR")).toBe("il y a 2 ans");
     expect(visitAge("2026-08-12", TODAY, "en-GB")).toBe("4 months ago");
   });
 
   it("relit les avis partagés sans rien inventer", () => {
-    const row = { id: "0f8fad5b-d9cb-469f-a165-70867728950e", note: 5, visite: "2026-07-01", etat_constate: "partiel", acces: "", retour: "Bien.", de_moi: false };
+    const row = { id: "0f8fad5b-d9cb-469f-a165-70867728950e", note: 5, visite: "2026-07-01", etat_constate: "partiel", acces: "", retour: "Bien.", de_moi: false, cle: null };
     expect(readShared({ total: 2, moyenne: 4.5, avis: [row, { ...row, note: 0 }] })).toEqual({
-      total: 2, average: 4.5, reviews: [{ id: row.id, rating: 5, visitedOn: "2026-07-01", state: "partiel", access: "", comment: "Bien.", mine: false }],
+      total: 2, average: 4.5, reviews: [{ id: row.id, rating: 5, visitedOn: "2026-07-01", state: "partiel", access: "", comment: "Bien.", mine: false, key: null }],
     });
     expect(readShared(null)).toBeNull();
     expect(readShared({ total: "2", avis: [] })).toBeNull();

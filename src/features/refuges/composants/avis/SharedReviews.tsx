@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publishReview, reportReview, sharedReviews, withdrawReview, type SendOutcome } from "@/features/refuges/donnees/avis";
-import type { Review, Shared } from "@/features/refuges/logique/avis";
+import type { Review, Shared, SharedReview } from "@/features/refuges/logique/avis";
 import { useTexts } from "../catalogue/texts";
 import { VisitFacts } from "./VisitReviews";
 
@@ -29,6 +29,8 @@ export default function SharedReviews({ ids, mine, today }: { ids: string[]; min
     status.current?.focus();
   };
   const answer = read?.key === key ? read.answer : undefined;
+  /** Publié, sans avis correspondant ici : supprimé de l'appareil, ou écrit sur un autre. */
+  const orphan = (review: SharedReview) => review.mine && !mine.some((kept) => kept.id === review.key);
 
   return (
     <div className="visit-shared">
@@ -41,11 +43,12 @@ export default function SharedReviews({ ids, mine, today }: { ids: string[]; min
         </>
       )}
       {answer && <p>{answer.average === null ? t.none : t.summary(answer.average, answer.total)}</p>}
+      <p role="status" className="sr-only">{answer?.reviews.some(orphan) && t.orphan}</p>
       {answer && answer.reviews.length > 0 && (
         <ul>
           {answer.reviews.map((review) => (
             <li key={review.id}>
-              {review.mine && <p className="hint">{t.mine}</p>}
+              {orphan(review) ? <p className="notice notice-warn">{t.orphan}</p> : review.mine && <p className="hint">{t.mine}</p>}
               <VisitFacts visit={review} today={today} />
               <div className="visit-actions">
                 {review.mine

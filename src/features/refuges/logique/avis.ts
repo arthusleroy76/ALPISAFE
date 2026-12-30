@@ -47,8 +47,23 @@ export function parseReviews(raw: string | null): Review[] {
   }
 }
 
+export const reviewsFull = (list: Review[]) => list.length >= REVIEWS_MAX;
+
+/** Plafond atteint, un ajout rend la liste telle quelle : aucun ancien avis n'est poussé dehors. */
 export function saveReview(list: Review[], review: Review): Review[] {
-  return list.some((kept) => kept.id === review.id) ? list.map((kept) => (kept.id === review.id ? review : kept)) : [review, ...list];
+  if (list.some((kept) => kept.id === review.id)) return list.map((kept) => (kept.id === review.id ? review : kept));
+  return reviewsFull(list) ? list : [review, ...list];
+}
+
+/** La valeur gardée contient-elle ce que la relecture écarte, et que la prochaine écriture effacerait ? */
+export function losesEntries(raw: string | null, parse: (raw: string) => unknown[]): boolean {
+  if (raw === null) return false;
+  try {
+    const data: unknown = JSON.parse(raw);
+    return !Array.isArray(data) || parse(raw).length < data.length;
+  } catch {
+    return true;
+  }
 }
 
 export const removeReview = (list: Review[], id: string) => list.filter((review) => review.id !== id);
@@ -68,10 +83,14 @@ export function visitAge(visitedOn: string, today: string, tag: string): string 
   if (months < 1) return words.format(-days, "day");
   // « always » : « l'année dernière » laisserait croire à une année civile.
   const counted = new Intl.RelativeTimeFormat(tag, { numeric: "always" });
-  return months < 12 ? counted.format(-months, "month") : counted.format(-Math.floor(months / 12), "year");
+  return months < 24 ? counted.format(-months, "month") : counted.format(-Math.floor(months / 12), "year");
 }
 
-export type SharedReview = { id: string; rating: number; visitedOn: string; state: SeenState | null; access: string; comment: string; mine: boolean };
+export type SharedReview = {
+  id: string; rating: number; visitedOn: string; state: SeenState | null; access: string; comment: string; mine: boolean;
+  /** La clé de l'avis sur l'appareil qui l'a publié ; connue de son auteur seulement. */
+  key: string | null;
+};
 export type Shared = { total: number; average: number | null; reviews: SharedReview[] };
 
 /** `null` : réponse illisible, à ne pas confondre avec aucun avis. */
@@ -79,9 +98,9 @@ export function readShared(data: unknown): Shared | null {
   const { total, moyenne, avis } = object(data);
   if (typeof total !== "number" || !Array.isArray(avis)) return null;
   const reviews = avis.flatMap((row) => {
-    const { id, note, visite, etat_constate, acces, retour, de_moi } = object(row);
+    const { id, note, visite, etat_constate, acces, retour, de_moi, cle } = object(row);
     if (typeof id !== "string" || !isRating(note) || !isDay(visite)) return [];
-    return [{ id, rating: note, visitedOn: visite as string, state: seen(etat_constate), access: cut(acces, ACCESS_MAX), comment: cut(retour, COMMENT_MAX), mine: de_moi === true }];
+    return [{ id, rating: note, visitedOn: visite as string, state: seen(etat_constate), access: cut(acces, ACCESS_MAX), comment: cut(retour, COMMENT_MAX), mine: de_moi === true, key: de_moi === true && typeof cle === "string" ? cle : null }];
   });
   return { total, average: typeof moyenne === "number" ? moyenne : null, reviews };
 }

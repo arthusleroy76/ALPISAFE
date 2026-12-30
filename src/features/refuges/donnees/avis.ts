@@ -32,8 +32,8 @@ export async function sharedReviews(ids: string[]): Promise<Shared | null> {
   return outcome === "ok" ? readShared(data) : null;
 }
 
-export const publishReview = async ({ hut, rating, visitedOn, state, access, comment }: Review) =>
-  (await call("refuge_avis_publier", { p_structure: hut, p_note: rating, p_visite: visitedOn, p_etat: state, p_acces: access, p_retour: comment })).outcome;
+export const publishReview = async ({ id, hut, rating, visitedOn, state, access, comment }: Review) =>
+  (await call("refuge_avis_publier", { p_cle: id, p_structure: hut, p_note: rating, p_visite: visitedOn, p_etat: state, p_acces: access, p_retour: comment })).outcome;
 
 export const withdrawReview = async (id: string) => (await call("refuge_avis_supprimer", { p_avis: id })).outcome;
 
