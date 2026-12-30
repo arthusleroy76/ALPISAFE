@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, explorer, isUncovered, openMap, test } from "./support";
+import { expect, explorer, importTrack, isUncovered, openMap, test } from "./support";
 
 /** Le cadre commun des cartes (30/12/2026) : affichées d'office, agrandies, masquées, et le menu « Options de carte ». */
 
@@ -60,7 +60,8 @@ async function enlargeAndReduce(page: Page, map: Locator) {
   await page.keyboard.press("Escape");
   await expect(map).toHaveAttribute("data-map-size", "normal");
   expect(await page.locator(".site-header").evaluate((header) => !!header.closest("[inert]"))).toBe(false);
-  await expect.poll(async () => Math.round((await map.locator("canvas").first().boundingBox())!.height)).toBe(Math.round(before.height));
+  // MapLibre ne remesure sa toile qu'à l'image suivante : sans carte graphique, après un plein écran, elle tarde.
+  await expect.poll(async () => Math.round((await map.locator("canvas").first().boundingBox())!.height), { timeout: 60_000 }).toBe(Math.round(before.height));
 }
 
 /** Les cartes que la page porte d'emblée, sans un seul geste. */
@@ -139,6 +140,19 @@ test("au clavier : le menu s'ouvre, Échap le ferme et rend le focus au bouton",
   await expect(trigger).toBeFocused();
 });
 
+test("carte agrandie : Échap ferme le menu « Options » sans réduire la carte, un second la réduit", async ({ page }) => {
+  await page.goto("/fr/carte");
+  const map = page.locator(".carte-simple");
+  await settledMap(map);
+  await button(map, "Agrandir la carte").click();
+  await openOptions(map);
+  await page.keyboard.press("Escape");
+  await expect(options(page)).toHaveCount(0);
+  await expect(map).toHaveAttribute("data-map-size", "large");
+  await page.keyboard.press("Escape");
+  await expect(map).toHaveAttribute("data-map-size", "normal");
+});
+
 test("relief en panne : 3D désactivée, la raison écrite dans le menu, la carte reste en 2D", async ({ page, network }) => {
   network.down.add("terrain");
   await page.addInitScript(() => localStorage.setItem("alpisafe:carte", JSON.stringify({ mode: "3d" })));
@@ -181,6 +195,18 @@ test("explorateur : le tracé en cours reste quand la carte est masquée puis af
   await button(page, "Afficher la carte").click();
   await expect(explorer(page)).toHaveAttribute("data-map", "side");
   await expect(page.getByText("1 point", { exact: false }).first()).toBeVisible();
+});
+
+test("explorateur : tracer à la main ou ouvrir une trace réaffiche la carte masquée", async ({ page }) => {
+  await openMap(page);
+  await button(page, "Masquer la carte").click();
+  await expect(explorer(page)).toHaveAttribute("data-map", "hidden");
+  await button(page, "Tracer à la main").click();
+  await expect(explorer(page)).toHaveAttribute("data-map", "side");
+  await openMap(page);
+  await button(page, "Masquer la carte").click();
+  await importTrack(page, "ligne-fictive.gpx");
+  await expect(explorer(page)).toHaveAttribute("data-map", "side");
 });
 
 test("explorateur : un seul menu « Options de carte », avec la caméra et la remise à zéro", async ({ page }) => {

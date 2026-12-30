@@ -8,7 +8,7 @@ import mlcontour from "maplibre-contour";
 import { useContext, useEffect, useEffectEvent, useRef } from "react";
 import { EnlargedMap } from "@/features/carte/composants/useMapSize";
 import { fitPadding, type Padding } from "@/features/carte/logique/frame";
-import { DEFAULT_3D_PITCH, type Orientation } from "@/features/carte/logique/view-mode";
+import { startPitch, type Orientation } from "@/features/carte/logique/view-mode";
 import type { Bounds } from "@/shared/trace/stats";
 import { cursorData } from "@/features/carte/style/gpx-data";
 import { registerTerrainProtocol } from "@/features/carte/relief/terrain-protocols";
@@ -188,7 +188,7 @@ export default function MapCanvas(props: Props) {
   const words = useEffectEvent(() => props.words ?? FRENCH);
   const initial = useEffectEvent(() => ({
     center: props.initialView.center, zoom: props.initialView.zoom, bearing: props.initialView.bearing ?? 0,
-    pitch: props.initialView.pitch ?? (styleInput.terrain ? DEFAULT_3D_PITCH : 0), style: fullStyle(styleInput),
+    pitch: startPitch(styleInput.terrain, props.initialView.pitch), style: fullStyle(styleInput),
   }));
 
   useEffect(() => {

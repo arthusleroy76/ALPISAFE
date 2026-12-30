@@ -136,8 +136,9 @@ export function WeatherMapsView() {
               </div>
             )}
           </div>
-          </MapFrame>
+          {/* Dans le cadre : agrandie, la carte couvre et rend inerte tout ce qui est dehors. */}
           {animated.bar && <WeatherTimeBar {...animated.bar} cloudsLegend={t.cloudsLegend} />}
+          </MapFrame>
         </>
       )}
     </section>

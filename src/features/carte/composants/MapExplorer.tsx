@@ -509,7 +509,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       setFolds((now) => new Set([...now].filter((key) => key !== "change" && key !== "routes")));
       setTab(tabAfter);
       setSheet("half");
-      setMapChoice((now) => (now === "large" ? choiceBefore.current : now));
+      // Une trace ouverte par la personne se voit : la carte masquée revient à côté du panneau.
+      setMapChoice((now) => (now === "large" ? choiceBefore.current : now === "hidden" ? "side" : now));
     });
     writeUrl(tabAfter);
     reframe();
@@ -554,6 +555,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setGpxError(null);
     openTab("trace");
     setSheet("half");
+    // Le tracé se fait sur la carte.
+    if (size === "hidden") setMapChoice("side");
   };
   // Le point météo se choisit dans l'onglet Météo, ou dans l'étape Conditions de « Préparer » : nulle part ailleurs.
   const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));

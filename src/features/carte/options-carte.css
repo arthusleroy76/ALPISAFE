@@ -31,7 +31,8 @@
 .prep-barre { position: absolute; z-index: 5; top: .6rem; left: .6rem; right: .6rem; pointer-events: none; }
 .prep-map[data-map-size="hidden"] > .prep-touched { display: none; }
 .prep-map .prep-zoom, .prep-map .prep-zone { top: 3.8rem; }
-.prep-map .prep-slopes { top: 9.8rem; }
+/* `button` et `.prep-route` : plus précis que preparer.css, dont la feuille arrive parfois après. */
+.prep-map button.prep-slopes { top: 9.8rem; }
 .prep-map .prep-slopes-box { top: 7rem; max-height: calc(100% - 10rem); }
 /* Grand écran : la barre tient dans le coin, le zoom dessous. */
 @media (min-width: 768px) {
@@ -49,7 +50,7 @@
 @media (max-width: 767px) {
   .explorer .map-menu.map-options { max-height: max(10rem, calc(100dvh - var(--header-h) - var(--sheet-h) - var(--tabs-h) - 5rem)); }
 }
-.prep-mini-slot:has([data-map-size="large"]) { position: static; }
+.prep-route > .prep-mini-slot:has([data-map-size="large"]) { position: static; }
 /* Un rappel qui ne se touche pas n'est pas cerné. */
 .map-options .chip, .overlay-status > .chip { border-color: transparent; }
 @media (max-width: 399px) {

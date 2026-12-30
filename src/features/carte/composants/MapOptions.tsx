@@ -50,6 +50,8 @@ export function MapOptions({ children, ...settings }: MapOptionsProps & { childr
       ref={root} className="map-options-wrap"
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !open) return;
+        // Carte agrandie : son Échap écoute aussi `document`, que stopPropagation n'arrête pas.
+        event.preventDefault();
         event.stopPropagation();
         setOpen(false);
         trigger.current?.focus();
