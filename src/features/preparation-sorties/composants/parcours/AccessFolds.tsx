@@ -1,12 +1,14 @@
 "use client";
 
-/** Sous « Accès » : quatre blocs fermés. Le code de chacun part à sa première ouverture, la recherche à son bouton. */
+/** Sous « Accès » : cinq blocs fermés. Le code de chacun part à sa première ouverture, la recherche à son bouton. */
 import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SearchFrom } from "@/features/parkings/logique/search-point";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { fr } from "@/shared/i18n/fr";
+import { frSkiFold } from "@/shared/i18n/fr-ski";
 import { providers } from "@/shared/providers";
+import type { SkiOnMap } from "./SkiNearbyBody";
 import type { MapMark } from "./usePrepMap";
 import "./nearby.css";
 
@@ -21,6 +23,7 @@ const NearbyTransport = dynamic(() => import("./NearbyTransport").catch(() => ({
 const RoadsBody = dynamic(() => import("./RoadsNearbyBody").catch(() => ({ default: missing(t.routesMissing) })), { loading });
 const ZonesBody = dynamic(() => import("./ZonesNearbyBody").catch(() => ({ default: missing(t.zonesMissing) })), { loading });
 const ClosuresBody = dynamic(() => import("./ClosuresNearbyBody").catch(() => ({ default: missing(t.closuresMissing) })), { loading });
+const SkiBody = dynamic(() => import("./SkiNearbyBody").catch(() => ({ default: missing(frSkiFold.missing) })), { loading });
 
 function Fold({ bloc, title, children }: { bloc: string; title: string; children: ReactNode }) {
   // Le contenu reste monté une fois ouvert : replier ne perd pas les réponses.
@@ -71,9 +74,12 @@ export type Access = {
   placeHref: string;
   outingDate: string;
   onMark: (mark: MapMark) => void;
+  /** Change avec le lieu, le point ou la trace : la réponse des domaines ne leur survit pas. */
+  searchKey: string;
+  ski: SkiOnMap;
 };
 
-export function AccessFolds({ from, place, text, track, unreadable, placeHref, outingDate, onMark }: Access) {
+export function AccessFolds({ from, place, text, track, unreadable, placeHref, outingDate, onMark, searchKey, ski }: Access) {
   const waiting = from.kind === "waiting";
   const point = from.kind === "waiting" ? "" : `${from.kind}-${from.point.lat},${from.point.lng}`;
   // La trace ne sert que si la recherche en part : sinon le lieu décide.
@@ -96,6 +102,11 @@ export function AccessFolds({ from, place, text, track, unreadable, placeHref, o
       {swiss && (
         <Fold bloc="fermetures" title={t.closures}>
           <ClosuresBody key={followed ? text : `sans-${point}`} track={followed} unreadable={unreadable} placeHref={placeHref} />
+        </Fold>
+      )}
+      {providers.routes.osm.enabled && (
+        <Fold bloc="ski" title={frSkiFold.title}>
+          {from.kind === "waiting" ? reading : <SkiBody key={searchKey} from={from} placeHref={placeHref} {...ski} />}
         </Fold>
       )}
     </>

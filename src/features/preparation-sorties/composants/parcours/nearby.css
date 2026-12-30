@@ -8,7 +8,7 @@
 .prep-nearby > :not(summary) { margin-block: .3rem; }
 .prep-nearby > .button { justify-self: start; }
 .prep-nearby h3 { margin-top: .6rem; }
-.prep-nearby :is(.parking-list, .road-list) { gap: .5rem; border: 0; }
-.prep-nearby :is(.parking-list, .road-list, .closures ul) > li { padding: .7rem .8rem; border: 0; border-radius: var(--prep-r-s); background: var(--as-surface); }
+.prep-nearby :is(.parking-list, .road-list, .ski-list) { gap: .5rem; border: 0; }
+.prep-nearby :is(.parking-list, .road-list, .ski-list, .closures ul) > li { padding: .7rem .8rem; border: 0; border-radius: var(--prep-r-s); background: var(--as-surface); }
 /* Les liens seuls sur leur ligne se touchent au doigt. */
-.prep-nearby .row > a, .prep-nearby > p > a { display: inline-flex; align-items: center; min-height: 44px; }
+.prep-nearby .row > a, .prep-nearby > p > a, .prep-nearby .ski-list a { display: inline-flex; align-items: center; min-height: 44px; }

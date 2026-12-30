@@ -8,7 +8,8 @@ import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 import { resolveBasemap } from "@/features/carte/logique/basemap";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
-import { trackBounds } from "@/shared/trace/stats";
+import { trackBounds, type Bounds } from "@/shared/trace/stats";
+import type { LngLat } from "@/features/domaines-skiables/logique/areas";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { parsePreferences } from "@/shared/stockage/preferences";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
@@ -19,7 +20,7 @@ import { useTrackRead } from "./useTrack";
 const NONE: never[] = [];
 
 /** Repère posé à la demande (parking, arrêt), à côté de celui du lieu. */
-export type MapMark = { lat: number; lng: number; name: string };
+export type MapMark = { lat: number; lng: number; name: string; zoom?: number };
 
 /** Le cadrage que la personne a laissé, partagé par la grande carte et les petites. `key` : le lieu et la trace cadrés. */
 export type Camera = MapView & { key: string };
@@ -27,9 +28,9 @@ export type Camera = MapView & { key: string };
 /**
  * Ce que toutes les cartes du parcours ont en commun : la trace jointe, le fond, et le même cadrage d'une page à
  * l'autre. Le site ne recadre que quand le lieu ou la trace changent, ou quand la personne demande à voir un repère.
- * `left` : ce qu'un bandeau couvre à gauche.
+ * `left` : ce qu'un bandeau couvre à gauche. `frame` : une emprise que la personne demande à voir.
  */
-export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark | null = null) {
+export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark | null = null, pistes: LngLat[][] = NONE, frame: Bounds | null = null) {
   const { cameraRef } = useParcours();
   const theme = useEffectiveTheme();
   const [prefs] = useStoredValue("alpisafe:carte", parsePreferences);
@@ -82,8 +83,15 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   useEffect(() => {
     if (status !== "ready" || !mark || shownMark.current === mark || (main && !track && !failed)) return;
     shownMark.current = mark;
-    api.current?.flyTo([mark.lng, mark.lat], 15);
+    api.current?.flyTo([mark.lng, mark.lat], mark.zoom ?? 15);
   }, [status, mark, main, track, failed]);
+
+  const shownFrame = useRef<Bounds | null>(null);
+  useEffect(() => {
+    if (status !== "ready" || !frame || shownFrame.current === frame || (main && !track && !failed)) return;
+    shownFrame.current = frame;
+    api.current?.fit(frame);
+  }, [status, frame, main, track, failed]);
 
   const onApi = useCallback((next: MapApi | null) => {
     api.current = next;
@@ -93,8 +101,8 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const segments = track?.segments ?? NONE;
   const waypoints = track?.waypoints ?? NONE;
   const styleInput = useMemo(
-    () => ({ palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap, terrain: false, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE }),
-    [theme, basemap, segments, waypoints],
+    () => ({ palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap, terrain: false, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE, pistes }),
+    [theme, basemap, segments, waypoints, pistes],
   );
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
 

@@ -8,6 +8,8 @@ import { fr } from "@/shared/i18n/fr";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { useParcours } from "./PrepContext";
 import { useMedia } from "@/shared/hooks/useMedia";
+import type { LngLat } from "@/features/domaines-skiables/logique/areas";
+import type { Bounds } from "@/shared/trace/stats";
 import { usePrepMap, type MapMark } from "./usePrepMap";
 
 const t = fr.prepare.map;
@@ -32,8 +34,10 @@ function parseChoice(raw: string | null): Choice {
   }
 }
 
-function Shown({ outing, mark }: { outing: SavedOuting; mark: MapMark | null }) {
-  const { onApi, status, setStatus, onView, initialView, styleInput, marked } = usePrepMap(outing, 0, mark);
+type Layer = { pistes?: LngLat[][]; frame?: Bounds | null };
+
+function Shown({ outing, mark, pistes, frame }: { outing: SavedOuting; mark: MapMark | null } & Layer) {
+  const { onApi, status, setStatus, onView, initialView, styleInput, marked } = usePrepMap(outing, 0, mark, pistes, frame);
   if (status === "no-webgl") return <p className="prep-map-fallback">{t.noWebgl}</p>;
   return (
     <MapCanvas
@@ -45,7 +49,7 @@ function Shown({ outing, mark }: { outing: SavedOuting; mark: MapMark | null }) 
 }
 
 /** La carte hors de la page Lieu : petite, redimensionnable, masquable. Masquée, elle ne charge rien. */
-export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mark?: MapMark | null; onUnmark?: () => void }) {
+export function MiniMap({ step, mark = null, onUnmark, pistes, frame = null }: { step: PrepStepId; mark?: MapMark | null; onUnmark?: () => void } & Layer) {
   const { outing } = useParcours();
   const wide = useMedia("(min-width: 1024px)");
   const [choice, setChoice] = useStoredValue("alpisafe:prep-carte", parseChoice);
@@ -53,8 +57,8 @@ export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mar
   const drag = useRef<{ y: number; height: number } | null>(null);
   const section = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const revealed = useRef<MapMark | null>(null);
-  /** Demander à voir un repère ouvre la carte masquée et l'amène à l'écran. */
+  const revealed = useRef<{ mark: MapMark | null; frame: Bounds | null }>({ mark: null, frame: null });
+  /** Demander à voir un repère ou les pistes ouvre la carte masquée et l'amène à l'écran. */
   const reveal = useEffectEvent(() => {
     // Déjà ouverte par défaut, elle n'enregistre rien : ce choix vaudrait pour toutes les étapes.
     if (!open) setChoice({ ...choice, open: true });
@@ -62,9 +66,9 @@ export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mar
   });
   // Next garde la page d'une visite à l'autre et relance ses effets : on n'y amène l'écran qu'au geste.
   useEffect(() => {
-    if (mark && revealed.current !== mark) reveal();
-    revealed.current = mark;
-  }, [mark]);
+    if ((mark && revealed.current.mark !== mark) || (frame && revealed.current.frame !== frame)) reveal();
+    revealed.current = { mark, frame };
+  }, [mark, frame]);
   if (!outing?.prep?.place) return null;
   const size = (height: number) => setChoice({ ...choice, height: clamp(height) });
   const big = choice.height >= HIGH - STEP;
@@ -98,7 +102,7 @@ export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mar
       </div>
       {open && (
         <>
-          <div className="prep-map" style={{ height: choice.height }}><Shown outing={outing} mark={mark} /></div>
+          <div className="prep-map" style={{ height: choice.height }} data-pistes={pistes?.length}><Shown outing={outing} mark={mark} pistes={pistes} frame={frame} /></div>
           <div
             className="prep-handle" role="separator" tabIndex={0} aria-orientation="horizontal" aria-label={t.resize}
             aria-valuemin={LOW} aria-valuemax={HIGH} aria-valuenow={choice.height} aria-valuetext={t.pixels(choice.height)}
