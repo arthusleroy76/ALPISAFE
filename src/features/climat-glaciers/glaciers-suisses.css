@@ -17,5 +17,5 @@
 .glacier-legende { margin-bottom: 1rem; }
 .swatch-glacier-1973 { flex: none; border-top-color: #40c057; border-top-style: dashed; }
 .swatch-glacier-2023 { flex: none; border-top-color: #22b8cf; }
-/* Nom cliquable du tableau : du texte souligné, avec une cible de 44 px. */
-.glacier-nom { display: inline-flex; align-items: center; min-height: 44px; margin-block: -.6rem; padding: .2rem .75rem; border: 0; border-radius: .75rem; background: color-mix(in srgb, var(--as-ink) 7%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* Nom cliquable du tableau : le retrait vertical garde la hauteur des lignes ; un nom long passe à la ligne entre deux mots. */
+.glacier-nom { justify-content: flex-start; margin-block: -.6rem; text-align: left; }

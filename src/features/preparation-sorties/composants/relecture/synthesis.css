@@ -3,7 +3,8 @@
 /* La barre des étapes reste collée en haut : le titre visé par le sommaire s'arrête sous elle. */
 .synthesis h3[tabindex] { scroll-margin-top: 4.5rem; }
 @media (max-width: 767px) { .synthesis h3[tabindex] { scroll-margin-top: 8rem; } }
-.synthesis-toc ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0 .5rem; margin: 0; padding: 0; list-style: none; }
-.synthesis-toc button { display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 44px; padding: .25rem .5rem; border: 0; border-radius: .5rem; background: var(--as-surface-alt); color: var(--as-ink); font: inherit; font-size: .85rem; line-height: 1.2; text-align: left; cursor: pointer; }
+.synthesis-toc ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .4rem; margin: 0; padding: 0; list-style: none; }
+/* Deux lignes par bouton : la rubrique, puis son état. */
+.synthesis-toc .button.button-quiet { flex-direction: column; align-items: flex-start; gap: 0; width: 100%; height: 100%; padding: .25rem .65rem; font-size: .85rem; line-height: 1.2; text-align: left; }
 .synthesis-toc span { font-weight: 600; }
-.synthesis-toc small { color: var(--as-ink-muted); }
+.synthesis-toc small { color: var(--as-ink-muted); font-weight: 400; }

@@ -129,6 +129,7 @@ Conceptions : `superpowers/specs/2026-12-29-boutons-liquides-design.md`, puis `s
 - **Groupes à bascule** : le choix glisse d'une option à l'autre ; plusieurs choix voisins se soudent.
 - **« i » d'information** : le bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes de texte. Il s'écrase à l'appui (0,92, soit deux pixels, comme un bouton de 44 px) et se remplit quand sa bulle est ouverte. Pas de contour liquide : à cette taille, la pointe toucherait le mot voisin.
 - **Replis** (`<details className="more">`) et **noms de points** à montrer sur la carte (`.roadbook-name`), 30/12/2026 : boutons discrets de 44 px, sans ton ni soulignement, qui suivent la souris et se resserrent comme les autres. Un texte long passe à la ligne, à gauche. Le repli porte « + » fermé et « − » ouvert, en `::before` : `::after` est pris par la forme liquide. Il reste un `<details>`, donc il s'ouvre au clavier et sans JavaScript. Pas de filet entre deux replis : leur fond les sépare.
+- **Noms de glaciers** (`.glacier-nom`) et **sommaire de la synthèse** (`.synthesis-toc`), 30/12/2026 : les mêmes boutons discrets. Un nom de glacier passe à la ligne entre deux mots, jamais au milieu : le tableau défile en largeur. Le sommaire porte deux lignes, la rubrique puis son état.
 - **« Aller à »** : mêmes variables et même mouvement que les autres, sur toutes les pages, accueil compris.
 - La braise n'est plus une couleur de bouton : trop proche du rouge en thème sombre, elle a laissé la place à un orange franc.
 

@@ -8,7 +8,7 @@ import { useHydrated } from "@/shared/hooks/useHydrated";
 export function GlacierName({ id, name, bounds }: { id: string; name: string; bounds: Bounds }) {
   if (!useHydrated()) return name;
   return (
-    <button type="button" className="glacier-nom" id={rowButtonId(id)} onClick={() => askFrame({ id, name, bounds })}>
+    <button type="button" className="button button-quiet button-petit glacier-nom" id={rowButtonId(id)} onClick={() => askFrame({ id, name, bounds })}>
       {name}
     </button>
   );

@@ -531,3 +531,75 @@ test.describe("noms de points et replis : le système, sans soulignement", () =>
     });
   }
 });
+
+test.describe("noms de glaciers et sommaire de la synthèse : le système", () => {
+  const GLACIERS = "/fr/climat/glaciers-suisses";
+  const glaciers = (page: Page) => page.getByRole("table").getByRole("button");
+  const sommaire = (page: Page) => page.getByRole("navigation", { name: "Sommaire de la synthèse" }).getByRole("button");
+
+  async function ouvrirSommaire(page: Page) {
+    await openMap(page);
+    await importTrack(page, "montee-fictive.gpx");
+    await page.getByRole("tab", { name: "Organisation" }).click();
+    await page.getByTestId("synthesis").getByRole("button", { name: /^Synthèse de la sortie/ }).click();
+    await expect(sommaire(page).first()).toBeVisible();
+  }
+  const ecrans = [
+    { nom: "noms de glaciers", ouvrir: (page: Page) => ouvrir(page, GLACIERS), boutons: glaciers },
+    { nom: "sommaire", ouvrir: ouvrirSommaire, boutons: sommaire },
+  ];
+
+  for (const ecran of ecrans) {
+    for (const largeur of [375, 1280]) {
+      test(`${ecran.nom} à ${largeur} px : boutons discrets de 44 px, texte à gauche, aucun mot coupé, sans se toucher`, async ({ page }) => {
+        await page.setViewportSize({ width: largeur, height: 800 });
+        await ecran.ouvrir(page);
+        await expect(ecran.boutons(page).first()).toBeVisible();
+        const boutons = await ecran.boutons(page).evaluateAll((nodes) => nodes.map((el) => {
+          const css = getComputedStyle(el);
+          const texte = document.createRange();
+          texte.selectNodeContents(el);
+          const { left, right, top, bottom } = el.getBoundingClientRect();
+          const lignes = [...texte.getClientRects()];
+          const coupes: string[] = [];
+          const feuilles = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          while (feuilles.nextNode()) {
+            for (const mot of feuilles.currentNode.textContent!.matchAll(/[^\s-]+/g)) {
+              texte.setStart(feuilles.currentNode, mot.index);
+              texte.setEnd(feuilles.currentNode, mot.index + mot[0].length);
+              if (texte.getClientRects().length > 1) coupes.push(mot[0]);
+            }
+          }
+          return {
+            coupes, nom: el.textContent, discret: el.matches(".button.button-quiet.button-petit"), souligne: css.textDecorationLine, aligne: css.textAlign, voile: css.backgroundColor,
+            dedans: lignes.every((l) => l.left >= left && l.right <= right && l.top >= top && l.bottom <= bottom), left, right, top, bottom,
+          };
+        }));
+        expect(boutons.length).toBeGreaterThanOrEqual(10);
+        for (const [i, bouton] of boutons.entries()) {
+          expect(bouton, bouton.nom!).toMatchObject({ discret: true, souligne: "none", aligne: "left", dedans: true, coupes: [] });
+          expect(bouton.voile, bouton.nom!).not.toBe("rgba(0, 0, 0, 0)");
+          expect(bouton.bottom - bouton.top, bouton.nom!).toBeGreaterThanOrEqual(43.9);
+          for (const autre of boutons.slice(i + 1)) {
+            const ecart = Math.max(autre.left - bouton.right, bouton.left - autre.right, autre.top - bouton.bottom, bouton.top - autre.bottom);
+            expect(ecart, `${bouton.nom} et ${autre.nom}`).toBeGreaterThanOrEqual(3.5);
+          }
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      });
+    }
+
+    test(`${ecran.nom} : le contour suit la souris et se resserre à l'appui`, async ({ page }) => {
+      await ecran.ouvrir(page);
+      const bouton = ecran.boutons(page).nth(1);
+      await expect(async () => {
+        await survoler(page, bouton, .3);
+        await survoler(page, bouton, .7);
+        expect((await forme(bouton)).etat).toBe("plein");
+      }).toPass();
+      await page.mouse.down();
+      await expect.poll(() => taille(bouton, .7)).toBeLessThan(.86);
+      await page.mouse.up();
+    });
+  }
+});

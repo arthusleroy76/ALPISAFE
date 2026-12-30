@@ -302,7 +302,7 @@ Fait : pilules liquides, trois tons, fusion des groupes à bascule, « i » d'in
 
 30/12/2026, à la demande de la personne : couleur selon le sens (vert, rouge, orange) sur tous les boutons d'action, et resserrement sur le pointeur à l'appui (conception `docs/superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`).
 
-30/12/2026, derniers boutons soulignés : les replis de texte, « qui porte quoi », les réglages du suivi et les noms de points de l'atelier sont des boutons discrets. **Reste**, à décider : les noms de glaciers des tableaux (`.glacier-nom` : une pilule par ligne tiendrait, à 4 px de la voisine au plus serré) et le sommaire de la synthèse (`.synthesis-toc`, deux lignes par case) sont encore soulignés ; d'autres replis gardent leur propre style, sans soulignement.
+30/12/2026, derniers boutons hors du système : les replis de texte, « qui porte quoi », les réglages du suivi, les noms de points de l'atelier, les noms de glaciers et le sommaire de la synthèse sont des boutons discrets. D'autres replis gardent leur propre style.
 
 Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.
 
