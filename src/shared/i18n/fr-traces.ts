@@ -1,5 +1,10 @@
 /** Textes de La Suisse à pied et des fermetures, à part de `fr.ts` : « Préparer » ne les charge pas. */
 export const frClosures = {
+  /** Préparer, quand il n'y a pas de trace à suivre. */
+  prep: {
+    none: "Les signalements de chemins se cherchent le long d’une trace. Sans trace, rien n’est cherché : ça ne veut pas dire que les chemins sont ouverts.",
+    unreadable: "La trace est illisible : les signalements ne sont pas cherchés. Ça ne veut pas dire que les chemins sont ouverts.",
+  },
   lead: "Signalements des chemins de randonnée de Suisse et du Liechtenstein : rien ici pour le VTT, le ski, la raquette, les via ferrata ou les routes d’accès. Au clic, le rectangle qui entoure le tracé part chez geo.admin.ch.",
   ask: "Chercher les signalements",
   asking: "Demande des signalements…",

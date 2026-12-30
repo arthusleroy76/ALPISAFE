@@ -63,6 +63,11 @@ const ORIGINS: Record<ZoneKind, string> = {
 const DATES = { contour: "Contour du", creation: "Créée le", decision: "Décision du", revision: "Fiches de la révision", etat: "Espaces déclarés jusqu’à" };
 
 export const frZones = {
+  /** Préparer, quand il n'y a pas de trace à suivre. */
+  prep: {
+    none: "Les zones protégées se cherchent le long d’une trace. Sans trace, rien n’est cherché : ça ne veut pas dire qu’il n’y a ni zone ni règle.",
+    unreadable: "La trace est illisible : aucune zone n’est cherchée. Ça ne veut pas dire qu’il n’y en a pas.",
+  },
   intro: "Cherche les contours officiels que ton tracé traverse ou touche : protections et réserves (France), faune et tirs de l’armée (Suisse), faune (Vorarlberg), parcs (Tyrol du Sud), parcs, réserves, monuments et sites naturels (Pyrénées espagnoles).",
   sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN pour la France, à geo.admin.ch pour la Suisse et à la province de Bolzano pour le Tyrol du Sud, avec ton adresse de connexion comme toute requête web. L’envoi suit des rectangles larges autour de chaque pays : le tien peut partir aussi vers le service d’un autre pays, même loin de sa frontière. La couche du Vorarlberg et le fichier des Pyrénées espagnoles sont demandés entiers à AlpiSafe, et seulement si le rectangle de ta trace touche leur secteur : la demande le révèle, rien de plus précis. Jamais les points de ta trace : le tri se fait sur ton appareil.",
   search: "Chercher les zones",
