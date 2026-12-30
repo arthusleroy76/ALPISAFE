@@ -1,12 +1,14 @@
-/** Géométrie des boutons liquides : une pilule échantillonnée le long de son bord, gonflée ou pincée sous le pointeur. Aucun DOM. */
+/** Géométrie des boutons liquides : une pilule échantillonnée le long de son bord, tirée vers le pointeur ou pincée par l'appui. Aucun DOM. */
 
 export type Point = [number, number];
 /**
- * `x` : le pointeur dans le repère du bouton. `gonfle` : 1 au survol. `serre` : 1 pendant l'appui. `onde` : secondes depuis
- * le relâchement. Zéro au repos ; les deux premiers dépassent un peu pendant le rebond.
+ * `x`, `y` : le pointeur dans le repère du bouton. `force` : 1 sous le pointeur. `serre` : 1 pendant l'appui. Zéro au repos,
+ * et un peu au-delà pendant le rebond. `vague`, `phase` : l'ondulation du bord. `onde` : secondes depuis le relâchement.
  */
-export type Goutte = { l: number; h: number; x: number; gonfle?: number; serre?: number; onde?: number };
+export type Goutte = { l: number; h: number; x: number; y: number; force?: number; serre?: number; vague?: number; phase?: number; onde?: number };
 
+/** Jusqu'où la pointe suit le pointeur hors du bouton, en pixels. */
+export const PORTEE = 26;
 /** Durée de l'onde du relâchement, en secondes. */
 export const ONDE = .55;
 /** Pincement le plus creux, en pixels : un texte sur deux lignes n'est qu'à 8 px du bord. */
@@ -39,15 +41,25 @@ function bord(l: number, h: number, r: number, s: number) {
   return { x: cote.x!(reste), y: cote.y!(reste), nx: Math.cos(angle), ny: Math.sin(angle) };
 }
 
-/** Le haut et le bas bougent ensemble, à l'abscisse du pointeur : la hauteur de celui-ci ne compte pas. */
-export function contour({ l, h, x, gonfle = 0, serre = 0, onde = ONDE }: Goutte): Point[] {
+export function contour({ l, h, x, y, force = 0, serre = 0, vague = 0, phase = 0, onde = ONDE }: Goutte): Point[] {
   const r = Math.min(l, h) / 2;
   const tour = 2 * (l - 2 * r) + 2 * (h - 2 * r) + 2 * Math.PI * r;
-  // Un grand bouton n'est pas pincé plus large qu'un bouton courant.
+  // Pointe : point du bord le plus proche du pointeur (`q`) et distance, négative dedans.
+  const cx = borne(x, r, l - r);
+  const cy = borne(y, r, h - r);
+  const loin = Math.hypot(x - cx, y - cy);
+  const qx = loin > .001 ? (x - cx) / loin : 0;
+  const qy = loin > .001 ? (y - cy) / loin : y < h / 2 ? -1 : 1;
+  const d = loin - r;
+  const dehors = borne(d / 16, 0, 1);
+  // Dedans : large et basse. Dehors : étroite, pincée (exposant sous 2) et aussi longue que l'écart.
+  const hauteur = d < 0 ? 8 - 4 * Math.min(-d / r, 1) : Math.min(8 + d * .75, PORTEE - vague);
+  const largeur = r * (1.25 - .5 * dehors);
+  const exposant = 2 - .8 * dehors;
+  // Pincement : le haut et le bas ensemble, à l'abscisse du pointeur, pas plus large sur un grand bouton.
   const base = Math.min(l, h, 64);
-  const cx = borne(x, r * .75, l - r * .75);
+  const taille = borne(x, r * .75, l - r * .75);
   const creux = Math.min(base * .13, CREUX) * borne(serre, -.3, 1.15);
-  const bosse = base * .05 * borne(gonfle, -.3, 1.3);
   // L'onde part du pointeur vers les bouts, à huit hauteurs par seconde.
   const front = onde * 8;
   const reste = Math.max(0, 1 - onde / ONDE) ** 2;
@@ -55,14 +67,16 @@ export function contour({ l, h, x, gonfle = 0, serre = 0, onde = ONDE }: Goutte)
   const n = borne(Math.round(tour / 5), 48, 160);
   return Array.from({ length: n }, (_, i) => {
     const p = bord(l, h, r, (i / n) * tour);
-    const u = Math.abs(p.x - cx) / base;
-    const bosselle = bosse * Math.exp(-((u / .9) ** 2)) * Math.abs(p.ny);
-    const pince = creux * Math.exp(-((u / .34) ** 2)) * Math.abs(p.ny);
+    const u = Math.hypot(p.x - cx - qx * r, p.y - cy - qy * r) / largeur;
+    // Seul le côté tourné vers le pointeur est tiré : rien ne traverse la pilule.
+    const face = Math.sqrt(Math.max(0, p.nx * qx + p.ny * qy));
+    const tire = hauteur * borne(force, -.35, 1) * Math.exp(-(u ** exposant)) * face;
+    const v = Math.abs(p.x - taille) / base;
+    const pince = creux * Math.exp(-((v / .34) ** 2)) * Math.abs(p.ny);
+    const ride = reste && base * .045 * reste * Math.exp(-(((v - front) / .4) ** 2)) * Math.cos((v - front) * 7) * Math.abs(p.ny);
     // Ce que le pincement chasse gonfle à peine le reste.
-    const chasse = creux * .15;
-    const vague = reste && base * .045 * reste * Math.exp(-(((u - front) / .4) ** 2)) * Math.cos((u - front) * 7) * Math.abs(p.ny);
-    const d = bosselle - pince + chasse - vague;
-    return [p.x + p.nx * d, p.y + p.ny * d];
+    const e = vague * Math.sin((i / n) * Math.PI * 6 + phase) - pince + creux * .15 - ride;
+    return [p.x + qx * tire + p.nx * e, p.y + qy * tire + p.ny * e];
   });
 }
 

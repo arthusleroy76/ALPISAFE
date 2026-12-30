@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { chemin, contour, CREUX, ONDE, rentrer, type Goutte, type Point } from "@/ui/composants/contour-liquide";
+import { chemin, contour, CREUX, ONDE, PORTEE, rentrer, type Goutte, type Point } from "@/ui/composants/contour-liquide";
 
 const L = 160;
 const H = 48;
 /** Distance au bord de la pilule, négative dedans. */
 const ecart = ([x, y]: Point, l = L, h = H) => Math.hypot(x - Math.min(Math.max(x, h / 2), l - h / 2), y - h / 2) - h / 2;
-const forme = (x: number, etat: Partial<Goutte> = {}) => contour({ l: L, h: H, x, ...etat });
+const forme = (x: number, etat: Partial<Goutte> = {}) => contour({ l: L, h: H, x, y: H / 2, ...etat });
+const ys = (points: Point[]) => points.map((p) => p[1]);
 /** Hauteur de la pilule à l'abscisse `x`. */
 const hauteur = (points: Point[], x: number) => {
   const pres = points.filter((p) => Math.abs(p[0] - x) < 5).map((p) => p[1]);
@@ -29,13 +30,23 @@ describe("contour liquide", () => {
     for (const p of points) expect(Math.abs(ecart(p))).toBeLessThan(.01);
   });
 
-  it("au survol, gonfle un peu sous le pointeur, en haut comme en bas", () => {
-    for (const x of [50, 80, 110]) {
-      const points = forme(x, { gonfle: 1 });
-      expect(hauteur(points, x)).toBeGreaterThan(H + 3);
-      expect(hauteur(points, x)).toBeLessThan(H + 6);
-      expect(hauteur(points, x)).toBeGreaterThan(hauteur(points, x < 80 ? 130 : 30));
+  it("au survol, se renfle du côté du pointeur, et de celui-là seulement", () => {
+    const bas = forme(80, { y: H + 10, force: 1 });
+    expect(Math.max(...ys(bas))).toBeGreaterThan(H + 6);
+    expect(Math.min(...ys(bas))).toBeGreaterThan(-.01);
+    expect(Math.min(...ys(forme(80, { y: -10, force: 1 })))).toBeLessThan(-6);
+    expect(Math.max(...forme(L + 10, { force: 1 }).map((p) => p[0]))).toBeGreaterThan(L + 6);
+    // Dedans, près du bord : un renflement plus large et plus bas.
+    expect(Math.max(...ys(forme(80, { y: H - 4, force: 1 })))).toBeGreaterThan(H + 3);
+  });
+
+  it("la pointe suit le pointeur sans dépasser la portée, et s'affine en sortant", () => {
+    for (let dehors = 0; dehors <= PORTEE; dehors += 2) {
+      for (const p of forme(60, { y: H + dehors, force: 1 })) expect(ecart(p)).toBeLessThanOrEqual(PORTEE + .01);
     }
+    // Largeur à mi-saillie : la pointe est plus fine que le renflement.
+    const large = (points: Point[]) => points.filter((p) => p[1] > (H + Math.max(...ys(points))) / 2).length;
+    expect(large(forme(80, { y: H + 22, force: 1 }))).toBeLessThan(large(forme(80, { y: H + 4, force: 1 })));
   });
 
   it("à l'appui, se resserre autour du pointeur par le haut et par le bas, et là seulement", () => {
@@ -51,14 +62,14 @@ describe("contour liquide", () => {
 
   it("le pincement ne touche jamais le texte, même sur un grand bouton ou pendant le rebond", () => {
     for (const [l, h] of [[160, 48], [44, 44], [320, 56], [200, 96]]) {
-      for (const p of contour({ l, h, x: l / 2, serre: 2 })) expect(ecart(p, l, h)).toBeGreaterThan(-CREUX * 1.15 - .01);
+      for (const p of contour({ l, h, x: l / 2, y: h / 2, serre: 2 })) expect(ecart(p, l, h)).toBeGreaterThan(-CREUX * 1.15 - .01);
     }
   });
 
   it("au relâchement, une onde part du pointeur vers les bouts puis s'éteint", () => {
     // L'endroit le plus déformé s'éloigne du pointeur.
     const loin = (onde: number) => {
-      const points = contour({ l: 320, h: H, x: 160, onde }).filter((p) => p[0] > 160 && p[0] < 290);
+      const points = contour({ l: 320, h: H, x: 160, y: H / 2, onde }).filter((p) => p[0] > 160 && p[0] < 290);
       return points.reduce((max, p) => (Math.abs(ecart(p, 320)) > Math.abs(ecart(max, 320)) ? p : max))[0];
     };
     expect(loin(.1)).toBeGreaterThan(loin(.01) + 10);
@@ -76,9 +87,9 @@ describe("contour liquide", () => {
   it("ne se croise jamais et reste finie, quel que soit le pointeur, rebond compris", () => {
     for (const [l, h] of [[160, 48], [44, 44], [320, 56], [40, 44], [200, 96]]) {
       for (let x = -30; x <= l + 30; x += l / 8) {
-        for (const etat of [{ gonfle: 1 }, { gonfle: 1.4 }, { serre: 1 }, { serre: 1.3 }, { serre: -.3, onde: .05 }, { gonfle: .5, serre: .5, onde: 0 }, { gonfle: 1, onde: .15 }]) {
-          const points = contour({ l, h, x, ...etat });
-          const cas = `${l}x${h} ${x} ${JSON.stringify(etat)}`;
+        for (const y of [-26, -8, 0, h / 4, h / 2, h - 1, h + 8, h + 26]) for (const etat of [{ force: 1 }, { force: 1.3 }, { force: -.3 }, { serre: 1 }, { serre: 1.3 }, { serre: -.3, onde: .05 }, { force: .5, serre: .5, onde: 0 }, { force: 1, onde: .15 }]) {
+          const points = contour({ l, h, x, y, vague: 1.2, phase: 2, ...etat });
+          const cas = `${l}x${h} ${x} ${y} ${JSON.stringify(etat)}`;
           expect(points.flat().every(Number.isFinite), cas).toBe(true);
           expect(seCroise(points), cas).toBe(false);
           expect(seCroise(rentrer(points, 1.3)), `dedans ${cas}`).toBe(false);

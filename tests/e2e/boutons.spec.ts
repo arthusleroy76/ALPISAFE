@@ -88,9 +88,9 @@ test("sous la souris, un contour calculé remplace la pilule, puis elle revient"
     const bouton = demo(page).locator(variante).first();
     const box = await survoler(page, bouton);
     await repos(bouton).toMatchObject({ etat, fond: "rgba(0, 0, 0, 0)", contour: expect.stringMatching(/^path\(/) });
-    // Le renflement suit le pointeur dans le bouton.
+    // La pointe suit encore le pointeur un peu hors du bouton.
     const avant = (await forme(bouton)).contour;
-    await page.mouse.move(box.x + box.width * .3, box.y + box.height * .5, { steps: 3 });
+    await page.mouse.move(box.x + box.width * .5, box.y + box.height + 14, { steps: 3 });
     await repos(bouton).not.toHaveProperty("contour", avant);
     expect((await forme(bouton)).etat, variante).toBe(etat);
     await page.mouse.move(1, 1, { steps: 3 });
@@ -136,7 +136,7 @@ test("à l'appui, le bouton se resserre sur le pointeur et là seulement, tant q
   for (const variante of [".button-primary", ".button-quiet", ".button:not(.button-primary, .button-quiet)"]) {
     const bouton = demo(page).locator(`${variante}:enabled`).first();
     await survoler(page, bouton, .35, .5);
-    await expect.poll(() => taille(bouton, .35), variante).toBeGreaterThan(1.05);
+    await expect.poll(() => taille(bouton, .35), variante).toBeGreaterThan(1.03);
     await page.mouse.down();
     await expect.poll(() => taille(bouton, .35), variante).toBeLessThan(.86);
     await page.waitForTimeout(400);
@@ -147,7 +147,7 @@ test("à l'appui, le bouton se resserre sur le pointeur et là seulement, tant q
     await page.mouse.move(box.x + box.width * .65, box.y + box.height * .5);
     await expect.poll(() => taille(bouton, .65), "le pincement suit le pointeur").toBeLessThan(.86);
     await page.mouse.up();
-    await expect.poll(() => taille(bouton, .65), variante).toBeGreaterThan(1.05);
+    await expect.poll(() => taille(bouton, .65), variante).toBeGreaterThan(1.03);
     await page.mouse.move(1, 1);
     await repos(bouton).toMatchObject({ etat: null, contour: "" });
   }
@@ -161,7 +161,20 @@ test("un menu contextuel qui avale le relâchement ne laisse pas le bouton pinc�
   await page.mouse.down();
   await expect.poll(() => taille(bouton, .35)).toBeLessThan(.86);
   await bouton.dispatchEvent("contextmenu");
-  await expect.poll(() => taille(bouton, .35)).toBeGreaterThan(1.05);
+  await expect.poll(() => taille(bouton, .35)).toBeGreaterThan(1.03);
+  await page.mouse.up();
+});
+
+test("la pointe rejoint le pointeur juste sous le bouton ; appuyer là, hors du bouton, ne le resserre pas", async ({ page }) => {
+  await ouvrir(page);
+  const bouton = demo(page).locator(".button-primary:enabled").first();
+  const box = await survoler(page, bouton, .5, .5);
+  await repos(bouton).toMatchObject({ etat: "plein" });
+  await page.mouse.move(box.x + box.width * .5, box.y + box.height + 6, { steps: 3 });
+  await expect.poll(() => taille(bouton, .5)).toBeGreaterThan(1.12);
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  expect(await taille(bouton, .5)).toBeGreaterThan(1.12);
   await page.mouse.up();
 });
 

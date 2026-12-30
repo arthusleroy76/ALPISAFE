@@ -101,7 +101,7 @@ Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la tra
 ## Boutons (29/12/2026, couleurs et mouvement revus le 30/12/2026 à la demande de la personne)
 Conceptions : `superpowers/specs/2026-12-29-boutons-liquides-design.md`, puis `superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`. Demande de la personne : pour les boutons seulement, les règles « ni ressort ni rebond » et « jamais de vert pour un état » sont levées. Elles restent partout ailleurs.
 - **Formes** : pilule au repos, jamais soulignée. Principal plein, secondaire à contour, discret sur un voile sans contour. Tailles 56, 48 et 44 px, ronde de 44 px pour une icône seule.
-- **Mouvement** : à la souris ou au stylet, le bouton gonfle un peu à l'abscisse du pointeur, en haut comme en bas. À l'appui, il se resserre autour du pointeur tant qu'on appuie. Au relâchement, une onde part vers les bouts. Rien ne se déforme au doigt, au clavier, avec « réduire les animations », en contraste forcé, désactivé ou sur l'accueil ; au doigt et au clavier, l'appui écrase la pilule (0,96).
+- **Mouvement** : à la souris ou au stylet, le contour suit le pointeur en une seule silhouette, s'effile quand il s'éloigne (26 px au plus) et revient en rebondissant ; les variantes à contour et discrètes ondulent légèrement. À l'appui, la pointe se retire et le bouton se resserre autour du pointeur, en haut comme en bas, tant qu'on appuie. Au relâchement, une onde part vers les bouts. Rien ne se déforme au doigt, au clavier, avec « réduire les animations », en contraste forcé, désactivé ou sur l'accueil ; au doigt et au clavier, l'appui écrase la pilule (0,96).
 - **Couleur selon le sens** (`data-tone`), à poser sur tout nouveau bouton d'action :
   - vert `valide` : valider, enregistrer, ajouter, choisir, garder, envoyer, partager, continuer, reprendre, préparer ;
   - rouge `danger` : annuler, laisser, retirer, supprimer, refuser, arrêter, ne plus suivre ;
@@ -112,7 +112,7 @@ Conceptions : `superpowers/specs/2026-12-29-boutons-liquides-design.md`, puis `s
 - **Aucune surbrillance** (demande de la personne, 30/12/2026) : ni lueur sous le curseur, ni halo autour, ni voile plus dense au survol. Le mouvement suffit ; un bouton à contour sans ton garde son trait plus net. Au clavier, l'anneau de focus et le voile dense restent.
 - Le vert ne veut jamais dire « sûr ». Aucun ton ne reprend une teinte de l'échelle d'avalanche. Contrastes dans `toneCouples` (`src/ui/styles/contrast.ts`).
 - **Groupes à bascule** : le choix glisse d'une option à l'autre ; plusieurs choix voisins se soudent.
-- **« i » d'information** : le bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes de texte. Il s'écrase à l'appui (0,92, soit deux pixels, comme un bouton de 44 px) et se remplit quand sa bulle est ouverte. Pas de contour liquide : il serait calculé sur la cible invisible, pas sur le disque.
+- **« i » d'information** : le bouton rond réduit à un disque de 24 px dans une cible de 44 px, pour ne pas écarter les lignes de texte. Il s'écrase à l'appui (0,92, soit deux pixels, comme un bouton de 44 px) et se remplit quand sa bulle est ouverte. Pas de contour liquide : à cette taille, la pointe toucherait le mot voisin.
 - **« Aller à »** : mêmes variables et même mouvement que les autres, avec le trait plus léger du bouton de thème, son voisin. Sur l'accueil, il garde son aspect et ne bouge pas.
 - La braise n'est plus une couleur de bouton : trop proche du rouge en thème sombre, elle a laissé la place à un orange franc.
 
