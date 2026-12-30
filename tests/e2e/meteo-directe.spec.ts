@@ -212,6 +212,19 @@ test("à 375 px de large, les trois pages ne débordent pas", async ({ page }) =
   }
 });
 
+test("l’entrée Avalanche annonce le BERA, sauf pour un lieu suivi par un autre service", async ({ page }) => {
+  const entry = (name: string) => categories(page).getByRole("link", { name, exact: true });
+  await page.goto("/fr/meteo");
+  await expect(entry("Avalanche (Météo-France) — BERA")).toHaveAttribute("href", "/fr/meteo/avalanche");
+  await expect(entry("Météo")).toHaveAttribute("aria-current", "page");
+  await chooseMassif(page, "Vanoise");
+  await expect(entry("Avalanche (Météo-France) — BERA")).toBeVisible();
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await chooseMassif(page, "Oberland bernois");
+  await expect(entry("Avalanche")).toBeVisible();
+  await expect(categories(page)).not.toContainText("BERA");
+});
+
 test("Avalanche et Retours mènent à l’étape Conditions de la sortie gardée", async ({ page }) => {
   const id = await savedOuting(page);
   for (const [address, name] of [["avalanche", "Lire et garder le bulletin dans « Vanoise »"], ["retours", "Noter un retour dans « Vanoise »"]]) {

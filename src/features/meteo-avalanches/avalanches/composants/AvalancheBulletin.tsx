@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { More } from "@/ui/composants/More";
 import { AINEVA_REGION_IDS, AINEVA_REGIONS, isAinevaRegion, OFFICIAL_AINEVA, OFFICIAL_ARAN, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
+import { OFFICIAL_BRA } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { EAWS_MEMBERS, hasNoFrenchBulletin, MOUNTAIN_SAFETY_BULLETIN, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/coverage";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { frAvalanche } from "@/shared/i18n/fr-avalanche";
@@ -96,7 +97,12 @@ export function AvalancheBulletin({ point, slf, euregio, french, italyAran: held
       {uncovered && (
         <div className="stack" data-testid="bulletin-uncovered">
           {uncoveredNote && <p role="status" className="notice notice-warn"><strong>{uncoveredNote}</strong></p>}
-          {hasNoFrenchBulletin(coverage?.area) ? (
+          {coverage?.source === "france" ? (
+            <>
+              <p role="status" className="notice notice-warn"><strong>{texts.beraOff}</strong> {texts.uncoveredHelp}</p>
+              <p><a href={OFFICIAL_BRA} rel="noopener">Lire le BERA sur meteofrance.com</a></p>
+            </>
+          ) : hasNoFrenchBulletin(coverage?.area) ? (
             <>
               <p role="status" className="notice notice-warn"><strong>{texts.uncovered(coverage!.area)}</strong> {texts.noFrenchBulletin}</p>
               <p className="notice">{texts.snowSlides}</p>

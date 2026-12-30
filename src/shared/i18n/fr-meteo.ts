@@ -8,6 +8,8 @@ export const meteoTexts = {
     webcams: { path: "/fr/meteo/webcams", nav: "Webcams", title: "Webcams de montagne", lede: "Les webcams recensées par Windy autour d’un lieu ou d’un massif." },
     cartes: { path: "/fr/meteo/cartes", nav: "Cartes", title: "Cartes météo", lede: "Radar, satellite et prévisions sur la carte, une couche à la fois." },
   },
+  /** Ajouté à l’entrée « Avalanche » tant qu’elle ouvre le bulletin français. */
+  bera: "(Météo-France) — BERA",
   loading: "Chargement…",
   place: (name: string) => `Lieu : ${name}`,
   otherSites: "Autres sites météo pour ce lieu",
