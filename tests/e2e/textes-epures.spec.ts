@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support";
 
 /** La bulle qui porte le détail d'envoi, sur « Cartes météo ». */
-const tip = (page: Page) => page.getByRole("button", { name: "Ce qui part : plus d’infos" }).filter({ visible: true });
+const tip = (page: Page) => page.locator("p.hint").filter({ hasText: "Image météo demandée" }).getByRole("button", { name: "Ce qui part : plus d’infos" });
 const bubble = (page: Page) => page.locator(".info-bubble").filter({ hasText: "la zone et l’heure demandées" });
 
 async function ouvrir(page: Page) {

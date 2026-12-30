@@ -12,9 +12,9 @@ export function OutingLinks({ id, title, label, empty }: { id: string; title: st
       <h2 id={id}>{title}</h2>
       {outings.length ? (
         <ul className="meteo-note-links">
-          {outings.map((outing) => <li key={outing.id}><Link href={prepHref("conditions", outing.id)} prefetch={false}>{label(outing.title)}</Link></li>)}
+          {outings.map((outing) => <li key={outing.id}><Link className="link-action link-row" href={prepHref("conditions", outing.id)} prefetch={false}>{label(outing.title)}</Link></li>)}
         </ul>
-      ) : <p><Link href="/fr/preparer" prefetch={false}>{empty}</Link></p>}
+      ) : <p><Link className="link-action" href="/fr/preparer" prefetch={false}>{empty}</Link></p>}
     </section>
   );
 }
