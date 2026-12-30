@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { checkStep, markLater } from "@/features/preparation-sorties/logique/parcours/draft";
 import { PREP_STEPS, prepHref, type PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
 import { canValidate, nextToDo, prepStates, type PrepStates } from "@/features/preparation-sorties/logique/parcours/states";
@@ -47,9 +47,21 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
   const wide = useMedia(WIDE_BAR);
   const [asked, setAsked] = useState<PrepStepId | null>(null);
   const { phase, record } = useRecord();
+  const mine = useRef<HTMLAnchorElement>(null);
+  const pressed = useRef(false);
   const index = PREP_STEPS.findIndex((item) => item.id === step);
   const previous = PREP_STEPS[index - 1];
   const next = PREP_STEPS[index + 1];
+  const done = step === "relire" && outing?.status === "faite";
+  const toRecord = outing && step === "relire" && !done ? recording(outing) : null;
+  // Pendant l'écriture, ou quand la dernière a échoué, rien ne dit « enregistrée ».
+  const recorded = toRecord === "a-jour" && phase !== "writing" && !failed;
+  // Le bouton activé disparaît : le clavier passe au lien qui le remplace, sauf s'il est déjà ailleurs.
+  useEffect(() => {
+    if (!recorded || !pressed.current) return;
+    pressed.current = false;
+    if (document.activeElement === document.body) mine.current?.focus();
+  }, [recorded]);
   if (status === "loading" || status === "missing" || status === "error") return null;
 
   const go = async (to: PrepStepId) => {
@@ -70,11 +82,7 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
     update((now) => markLater(now, step));
     void go(next.id);
   };
-  const done = step === "relire" && outing?.status === "faite";
   const resume = outing && step === "relire" && !done ? nextToDo(states) : null;
-  const toRecord = outing && step === "relire" && !done ? recording(outing) : null;
-  // Pendant l'écriture, ou quand la dernière a échoué, rien ne dit « enregistrée ».
-  const recorded = toRecord === "a-jour" && phase !== "writing" && !failed;
   // Une seule action principale par page : sur Lieu et Météo, elle attend que la page ait fait son travail.
   const quiet = (step === "lieu" && !outing) || (step === "meteo" && !outing?.prep?.weather.read && weather.step !== "asking");
 
@@ -85,12 +93,12 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
         {next && <button type="button" className={quiet ? "button" : "button button-primary"} data-tone="valide" onClick={proceed}>{validating ? t.nav.validate : t.nav.next}</button>}
         {next && <button type="button" className="button button-quiet" data-tone="moyen" onClick={later}>{t.nav.later}</button>}
         {toRecord && !recorded && (
-          <button type="button" className="button button-primary" data-tone="valide" aria-disabled={phase === "writing"} onClick={() => phase !== "writing" && void record()}>
+          <button type="button" className="button button-primary" data-tone="valide" aria-disabled={phase === "writing"} onClick={() => { if (phase === "writing") return; pressed.current = true; void record(); }}>
             {toRecord === "modifiee" || (toRecord === "a-jour" && failed) ? t.record.update : t.record.save}
           </button>
         )}
         {resume && <Link className="button button-quiet" data-tone="valide" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}
-        {(done || recorded) && <Link className="button button-primary" href="/fr/sorties" prefetch={false}>{t.review.mine}</Link>}
+        {(done || recorded) && <Link ref={mine} className="button button-primary" href="/fr/sorties" prefetch={false}>{t.review.mine}</Link>}
       </div>
       {toRecord && <p role="status" className={recorded ? "prep-saved" : "sr-only"}>{recorded ? t.record.done : ""}</p>}
       {toRecord && phase === "failed" && <p role="alert" className="field-error">{t.record.failed}</p>}

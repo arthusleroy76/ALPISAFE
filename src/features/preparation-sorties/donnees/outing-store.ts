@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mergeOutings, sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
+import { alreadyKept, mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
 import { keepPrivate, withoutPrivate } from "@/features/preparation-sorties/logique/sortie/on-device";
 import { stampEdit } from "@/features/preparation-sorties/logique/sortie/record";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
@@ -150,7 +150,7 @@ export async function restoreOutings(outings: SavedOuting[]): Promise<Restored> 
         }
         // Une version gardée illisible ne s'écrase pas sans le dire.
         const stored = readSavedOuting(raw);
-        if (stored && sameContent(withoutPrivate(stored), withoutPrivate(outing))) result.same += 1;
+        if (stored && alreadyKept(withoutPrivate(stored), withoutPrivate(outing))) result.same += 1;
         else result.conflicts.push({ file: outing, kept: stored });
       }
     };

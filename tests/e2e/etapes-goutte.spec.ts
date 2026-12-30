@@ -176,6 +176,14 @@ for (const width of [1200, 1280]) {
   });
 }
 
+test("enregistrée au clavier, le focus passe au lien « Voir mes préparations »", async ({ page }) => {
+  await chooseMassif(page);
+  await step(page, "Relire").click();
+  await button(page, "Enregistrer ma préparation").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Voir mes préparations" })).toBeFocused();
+});
+
 test("une écriture qui échoue n'annonce rien comme enregistré", async ({ page }) => {
   await chooseMassif(page);
   await step(page, "Relire").click();

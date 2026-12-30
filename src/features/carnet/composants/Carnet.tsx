@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useShownFollow } from "@/features/alertes/composants/follow-focus";
 import { useFollows } from "@/features/alertes/donnees/follow-store";
 import { arrange, byModified } from "@/features/carnet/logique/classement";
@@ -15,19 +15,24 @@ import { OutingRow } from "./OutingRow";
 import { useCarnet, type CarnetActions } from "./useCarnet";
 
 /**
- * Une seule liste, la dernière modification en tête. L'ordre est celui de l'arrivée sur la page : écrire une note ne
- * déplace pas la ligne sous les doigts. Une préparation nouvelle s'ajoute en tête.
+ * Une seule liste, la dernière modification en tête. L'ordre se fige dès qu'on touche à la liste : écrire une note ne
+ * déplace pas la ligne sous les doigts. Une préparation nouvelle s'ajoute en tête. Quitter la page libère l'ordre.
  */
 function Outings({ outings, actions }: { outings: SavedOuting[]; actions: CarnetActions }) {
   // La liste n'est lue que dans le navigateur : « aujourd'hui » est celui de l'appareil.
   const today = localDay(new Date());
   const { next, past, upcoming } = arrange(outings, today);
-  const [order, setOrder] = useState<string[]>([]);
-  const added = byModified(outings).map(({ id }) => id).filter((id) => !order.includes(id));
-  if (added.length) setOrder([...added, ...order]);
+  const [held, setHeld] = useState<string[] | null>(null);
+  const sorted = byModified(outings).map(({ id }) => id);
+  const added = held ? sorted.filter((id) => !held.includes(id)) : [];
+  if (held && added.length) setHeld([...added, ...held]);
+  const order = held ?? sorted;
+  const hold = () => setHeld((now) => now ?? order);
+  // La page quittée reste en mémoire : au retour, la liste se reclasse.
+  useLayoutEffect(() => () => setHeld(null), []);
   if (!outings.length) return null;
   return (
-    <ul className="carnet-list" aria-label={t.title}>
+    <ul className="carnet-list" aria-label={t.title} onPointerDownCapture={hold} onFocusCapture={hold} onClickCapture={hold}>
       {order.flatMap((id) => outings.find((outing) => outing.id === id) ?? []).map((outing) => (
         <OutingRow key={`${outing.id}:${outing.status}`} outing={outing} today={today} actions={actions} next={outing.id === next?.id} past={past.includes(outing)} upcoming={upcoming.includes(outing)} />
       ))}
