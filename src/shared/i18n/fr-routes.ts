@@ -214,6 +214,7 @@ export const frRoutesPlace: typeof frRoutes = {
 
 /** Ce que Préparer dit avant la recherche, quand elle part du lieu. */
 export const frRoutesPrep = {
-  noTrack: "Sans trace, la recherche part du lieu de ta sortie, pas de ton départ. Ton accès peut passer par une autre vallée ou un autre pays, pas toujours lu ici.",
+  noTrack: "Sans trace, la recherche part du lieu de ta sortie, pas de ton départ.",
+  otherSide: "Ton accès peut passer par une autre vallée ou un autre pays, pas toujours lu ici.",
   massif: "Tu as choisi un massif entier : la recherche part de son centre approximatif. Des routes d’accès, sur ses bords ou un autre versant, peuvent manquer.",
 };

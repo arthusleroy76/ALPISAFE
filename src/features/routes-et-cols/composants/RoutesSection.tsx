@@ -235,7 +235,8 @@ export default function RoutesSection({ roads, point, origin = "start" }: { road
       {covered ? (
         <>
           <p className="hint">{published ? texts.intro : texts.osm.only} <More>{[sectors.france && texts.sent.france, sectors.bolzano && t.sent.bolzano, sectors.navarre && t.sent.navarre, sectors.osm && t.sent.osm].filter(Boolean).join(" ")}</More></p>
-          <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>{published ? t.search : t.osm.search}</button>
+          {/* `aria-disabled` et non `disabled` : le bouton garde le focus pendant la demande. */}
+          <button type="button" className="button" aria-disabled={shown.step === "asking"} onClick={() => { if (shown.step !== "asking") void find({ lat: point.lat, lng: point.lng }); }}>{published ? t.search : t.osm.search}</button>
         </>
       ) : <p>{t.outside}</p>}
       {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà présente. */}

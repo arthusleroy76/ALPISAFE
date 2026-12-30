@@ -16,7 +16,9 @@ export default function RoadsNearbyBody({ from, placeHref }: {
   const roads = useRoads();
   return (
     <>
-      {from.kind === "place" && (from.unreadable ? <p className="notice notice-warn">{frParkings.prep.unreadable}</p> : <p>{t.noTrack}</p>)}
+      {from.kind === "place" && (from.unreadable
+        ? <><p className="notice notice-warn">{frParkings.prep.unreadable}</p><p>{t.otherSide}</p></>
+        : <p>{t.noTrack} {t.otherSide}</p>)}
       {from.kind === "place" && from.massif && (
         <>
           <p>{t.massif}</p>

@@ -269,6 +269,8 @@ test("trois replis fermés sous les parkings : rien ne part à l'ouverture, la r
 test("sans trace : routes depuis le lieu, zones non cherchées et dites, pas de bloc suisse en France", async ({ page }) => {
   const urls = await services(page);
   await seed(page, nearRoads);
+  // Le contour de la Suisse arrive après l'étape : le bloc pourrait apparaître après coup.
+  await page.waitForLoadState("networkidle");
   await expect(fold(page, "fermetures")).toHaveCount(0);
   await open(page, "routes");
   await expect(fold(page, "routes")).toContainText("Sans trace, la recherche part du lieu de ta sortie, pas de ton départ.");
@@ -320,6 +322,7 @@ test("trace illisible : routes depuis le lieu, zones et chemins non cherchés et
   await seed(page, swissPlace, "pas une trace");
   await open(page, "routes");
   await expect(fold(page, "routes")).toContainText("La trace jointe n’a pas pu être lue");
+  await expect(fold(page, "routes")).toContainText("Ton accès peut passer par une autre vallée ou un autre pays, pas toujours lu ici.");
   await expect(fold(page, "routes")).toContainText("du lieu");
   await open(page, "zones");
   await expect(fold(page, "zones")).toContainText("La trace est illisible : aucune zone n’est cherchée. Ça ne veut pas dire qu’il n’y en a pas.");
@@ -365,6 +368,27 @@ test("changer de lieu efface la réponse des routes, et une réponse tardive ne 
   await expect(fold(page, "routes").getByRole("status")).toHaveText("");
 });
 
+test("retirer la trace efface la réponse des zones et le repère, même quand le lieu est à son départ", async ({ page }) => {
+  await services(page);
+  await seed(page, { ...fictivePlace, lat: 45.0458, lng: 6.405 }, gpx);
+  await open(page, "zones");
+  await searchZones(page).click();
+  await fold(page, "zones").getByRole("button", { name: "Voir Réserve Fictive sur la carte" }).click();
+  const mark = page.getByRole("img", { name: "Repère : Réserve Fictive" });
+  await expect(mark).toBeVisible();
+
+  const steps = page.getByRole("navigation", { name: "Étapes de la préparation" });
+  await steps.getByRole("link", { name: /^Lieu et date/ }).click();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Retirer la trace" }).click();
+  await expect(page.getByRole("button", { name: "Retirer la trace" })).toHaveCount(0);
+  await steps.getByRole("link", { name: /^Organisation/ }).click();
+  await expect(page.getByRole("textbox", { name: "Route, navette, stationnement" })).toBeVisible();
+  await expect(fold(page, "zones")).toContainText("Sans trace, rien n’est cherché");
+  await expect(fold(page, "zones")).not.toContainText("Réserve Fictive");
+  await expect(mark).toHaveCount(0);
+});
+
 test("une source en panne se dit", async ({ page, network }) => {
   await services(page);
   network.down.add("bison");
@@ -403,8 +427,11 @@ test("412 px : replis au clavier, sans défaut d'accessibilité ni défilement h
   await searchRoads(page).focus();
   await page.keyboard.press("Enter");
   await expect(fold(page, "routes").getByRole("status")).not.toHaveText(/Lecture|^$/);
-  await searchZones(page).click();
+  await expect(searchRoads(page)).toBeFocused();
+  await searchZones(page).focus();
+  await page.keyboard.press("Enter");
   await expect(fold(page, "zones").getByText("Demandé le", { exact: false })).toBeVisible();
+  await expect(searchZones(page)).toBeFocused();
   await searchClosures(page).click();
   await expect(fold(page, "fermetures").getByRole("status")).toContainText(/signalement/i);
   const { violations } = await new AxeBuilder({ page }).include(".prep-nearby").analyze();

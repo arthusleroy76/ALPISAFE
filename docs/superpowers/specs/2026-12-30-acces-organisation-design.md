@@ -18,6 +18,8 @@ Les blocs sont ceux de l'ancienne carte (`RoutesSection`, `ZonesSection`, `Swiss
 
 Elle tient à la trace (zones, chemins) ou au point (routes) : un autre lieu ou une autre trace remonte le bloc, et une réponse tardive n'a plus où s'afficher. Une relecture de la même trace ne l'efface pas. Rien n'est enregistré avec la sortie.
 
+Le bouton de recherche garde le focus pendant la demande (`aria-disabled`), dans l'ancienne carte aussi.
+
 Le contour de la Suisse (`logique/parcours/swiss-access.ts`) est chargé après l'étape. S'il ne charge pas, le bloc est montré plutôt que caché.
 
 « Voir sur la carte », dans les zones, pose le repère de la petite carte comme pour les parkings.
