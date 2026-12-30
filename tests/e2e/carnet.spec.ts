@@ -70,6 +70,23 @@ test("une seule liste, la dernière modification en tête, avec l'état de chacu
   expect((await axe(page)).violations).toEqual([]);
 });
 
+test("au retour sur la page, la liste se reclasse ; pendant qu'on s'en sert, les lignes restent en place", async ({ page }) => {
+  const edited = (id: string, editedAt: string) => ({ ...outing({ id }), editedAt });
+  await seed(page, [edited("haut", "2026-12-07T10:00:00.000Z"), edited("bas", "2026-12-01T10:00:00.000Z")]);
+  const names = page.locator(".carnet-name");
+  await expect(names).toHaveText(["haut", "bas"]);
+  // Le lien client garde le carnet en mémoire : un rechargement le reclasserait de toute façon.
+  await line(page, "bas").getByRole("link", { name: "Rouvrir : bas" }).click();
+  await expect(page).toHaveURL(/\/fr\/preparer\?sortie=bas/);
+  await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Repli/ }).click();
+  await page.getByRole("textbox", { name: "Ce qui ferait changer le plan" }).fill("Orage annoncé");
+  await expect.poll(async () => (await stored(page) as unknown as { editedAt: string }[]).every(({ editedAt }) => editedAt >= "2026-12-07")).toBe(true);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fr\/sorties$/);
+  await expect(names).toHaveText(["bas", "haut"]);
+});
+
 test("aujourd'hui, demain et une sortie de plusieurs jours en cours", async ({ page }) => {
   for (const [date, days, words] of [[day(0), "", "Aujourd’hui"], [day(1), "", "Demain"], [day(-1), "3", "En cours"]] as const) {
     await seed(page, [outing({ id: "a", date, days })]);

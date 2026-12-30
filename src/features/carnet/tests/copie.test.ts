@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COPY_MAX_BYTES, readCopy, writeCopy } from "@/features/carnet/logique/copie";
-import { sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
+import { alreadyKept, sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
 import { frCarnet } from "@/shared/i18n/fr-carnet";
 import { sortie } from "./sorties";
 
@@ -42,6 +42,18 @@ describe("copie des sorties", () => {
   it("tient pour identiques deux sorties qui ne diffèrent que par l'heure d'enregistrement", () => {
     expect(sameContent(outings[0], { ...outings[0], savedAt: "2030-01-01T00:00:00.000Z" })).toBe(true);
     expect(sameContent(outings[0], { ...outings[0], title: "autre" })).toBe(false);
+  });
+  it("ne tient pas pour différentes deux sorties enregistrées à des moments différents", () => {
+    const at = (recordedAt: string) => ({ ...outings[1], recordedAt });
+    expect(sameContent(at("2027-01-01T00:00:00.000Z"), at("2027-01-02T00:00:00.000Z"))).toBe(true);
+    expect(sameContent(at("2027-01-01T00:00:00.000Z"), outings[1])).toBe(false);
+  });
+  it("tient pour déjà là un fichier sans marque dont le reste est identique à la version enregistrée", () => {
+    const recorded = { ...outings[1], recordedAt: "2027-01-01T00:00:00.000Z" };
+    expect(alreadyKept(recorded, outings[1])).toBe(true);
+    expect(alreadyKept(recorded, { ...outings[1], title: "autre" })).toBe(false);
+    // L'inverse reste une question : prendre le fichier marquerait la sortie comme enregistrée.
+    expect(alreadyKept(outings[1], recorded)).toBe(false);
   });
 });
 
