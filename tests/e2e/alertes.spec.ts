@@ -1,4 +1,6 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { day, outing, seed } from "./carnet-support";
 import { expect, explorer, goToStep, info, openMap, test } from "./support";
 
 /** Trace fictive dans la zone des faux bulletins (46 N, 9,6 E). */
@@ -92,6 +94,8 @@ test("sans sortie suivie, rien n'est demandé aux services et rien ne s'affiche"
 });
 
 test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", async ({ page, network }) => {
+  // Six chargements, dont deux de la carte.
+  test.slow();
   await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
   await keepOuting(page);
   // Une seule action principale par sortie : « Ouvrir ». Suivre est une action discrète.
@@ -141,11 +145,18 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   await expect(banner(page)).toHaveCount(0);
   await page.goto("/fr/hors-ligne");
   await expect(banner(page)).toBeVisible();
-  // « Voir » mène à la sortie concernée, dans la liste des sorties gardées.
+  // « Voir » mène à la sortie concernée, sur « Mes sorties ».
   await banner(page).getByRole("link", { name: "Voir" }).click();
+  await expect(page).toHaveURL(/\/fr\/sorties\?suivi=/);
+  await expect(alerts(page)).toBeInViewport();
+  await expect(page.locator('[id^="suivi-"]')).toBeFocused();
+  // L'ancienne adresse marche toujours, sur la carte.
+  const id = new URL(page.url()).searchParams.get("suivi")!;
+  await page.goto(`/fr/carte/outils?onglet=sortie&suivi=${id}`);
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   const region = alerts(page);
   await expect(region).toBeVisible();
+  await expect(page.locator(`#suivi-${id}`)).toBeFocused();
   await expect(region).toContainText(/Bulletin SLF le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2} : degré différent\. Lis-le en entier\./);
   await expect(region).toContainText(/rafales maximales, de 40 km\/h à 120 km\/h \(source Open-Meteo, modèle DWD ICON, lue le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\)\. Relis-la\./);
   await expect(region).not.toContainText(/sûr|feu vert/i);
@@ -162,6 +173,7 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   // Au plus une alerte par jour : lue, puis un nouveau changement le même jour, pas de nouvelle alerte.
   await region.getByRole("button", { name: "Compris" }).click();
   await expect(alerts(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ne plus suivre : Sortie suivie fictive" })).toBeFocused();
   await changeSources(page, { bulletinHoursAgo: 0.1, gusts: 200, level: 4 });
   await makeDue(page);
   await page.reload();
@@ -179,6 +191,7 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   await expect(alerts(page)).toBeVisible();
   await alerts(page).getByRole("button", { name: "Ne plus suivre cette sortie" }).click();
   await expect(alerts(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Suivre les changements : Sortie suivie fictive" })).toBeFocused();
   expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
 });
 
@@ -205,9 +218,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
     expect((await banner(page).boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
     await banner(page).getByRole("link", { name: "Voir" }).click({ timeout: 5_000 });
+    await expect(page).toHaveURL(/\/fr\/sorties\?suivi=/);
     const first = alerts(page).getByRole("listitem").first();
     await expect(first).toBeInViewport();
-    // Les lignes du détail n'héritent pas des traits de la liste des sorties gardées.
+    // Sur la carte, les lignes du détail n'héritent pas des traits de la liste des sorties gardées.
+    const id = new URL(page.url()).searchParams.get("suivi")!;
+    await page.goto(`/fr/carte/outils?onglet=sortie&suivi=${id}`);
+    await expect(first).toBeInViewport({ timeout: 30_000 });
     expect(await first.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
     expect(await first.evaluate((el) => getComputedStyle(el).listStyleType)).toBe("disc");
     expect(await banner(page).getByRole("button", { name: "Fermer le bandeau" }).evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("none");
@@ -237,4 +254,155 @@ test("départ en Lombardie : le bulletin AINEVA est suivi, et l'alerte dit sa so
   await page.reload();
   await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(alerts(page)).toContainText(/Bulletin AINEVA \(ARPA Lombardia, CC BY 4\.0\) le .* : degré différent/);
+});
+
+const HERE = { kind: "lieu", name: "Col fictif", lat: 46, lng: 9.6 };
+const followButton = (page: Page, title: string) => page.getByRole("button", { name: `Suivre les changements : ${title}` });
+const stopButton = (page: Page, title: string) => page.getByRole("button", { name: `Ne plus suivre : ${title}` });
+type Kept = Record<string, { checkedAt: number; alert: unknown; basis?: { point: string }; observation: { forecast: object | null } }>;
+const kept = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}") as Kept, KEY);
+/** Suit la sortie et attend son instantané de départ. */
+async function followAndWait(page: Page, id: string, title: string) {
+  await followButton(page, title).click();
+  await expect.poll(async () => (await kept(page))[id]?.observation.forecast ?? null).not.toBeNull();
+}
+const row = (page: Page, id: string) => page.locator(`#sortie-${id}`);
+
+test.describe("depuis « Mes sorties »", () => {
+  test("le bouton est là sans ouvrir « Plus », et l'écran dit quel point est comparé", async ({ page, network }) => {
+    await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+    await seed(page, [
+      outing({ id: "trace", title: "Avec trace", date: day(2), gpx: GPX, place: HERE }),
+      outing({ id: "lieu", title: "Sans trace", date: day(3), place: HERE }),
+      outing({ id: "massif", title: "Massif entier", place: { ...HERE, kind: "massif" } }),
+      outing({ id: "faite", title: "Faite", status: "faite", date: day(-9), place: HERE }),
+      outing({ id: "passee", title: "Passée", date: day(-3), place: HERE }),
+    ]);
+    for (const title of ["Avec trace", "Sans trace", "Massif entier"]) await expect(followButton(page, title)).toBeVisible();
+    for (const title of ["Faite", "Passée"]) await expect(followButton(page, title)).toHaveCount(0);
+    expect(bulletinsAsked(network)).toEqual([]);
+    await followAndWait(page, "trace", "Avec trace");
+    await expect(row(page, "trace").getByTestId("follow-point")).toContainText("comparés au départ de ta trace seulement");
+    await followAndWait(page, "lieu", "Sans trace");
+    await expect(row(page, "lieu").getByTestId("follow-point")).toContainText("suivis en un seul point : Col fictif.");
+    await followButton(page, "Massif entier").click();
+    await expect(row(page, "massif").getByTestId("follow-point")).toContainText("Tu as choisi un massif entier");
+    // Sans date, aucune prévision n'est demandée : l'écran ne dit pas que la météo est comparée.
+    await expect(row(page, "massif").getByTestId("follow-point")).toContainText("Sans date, la météo n’est pas comparée.");
+    await expect(row(page, "lieu").getByTestId("follow-point")).not.toContainText("Sans date");
+    // Les réglages restent repliés : une phrase par sortie suivie.
+    await expect(row(page, "lieu").getByLabel("Massif pour le bulletin de Météo-France")).toBeHidden();
+    await row(page, "lieu").getByText("Massif Météo-France et réglages du suivi").click();
+    await expect(row(page, "lieu").getByLabel("Massif pour le bulletin de Météo-France")).toBeVisible();
+    await expect(row(page, "lieu").getByTestId("follow-hint")).toContainText("aucune notification");
+    await expect(page.getByLabel("Massif pour le bulletin de Météo-France")).toHaveCount(3);
+    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations).toEqual([]);
+    await stopButton(page, "Sans trace").focus();
+    await page.keyboard.press("Enter");
+    await expect(followButton(page, "Sans trace")).toBeFocused();
+  });
+
+  test("changements sous chaque sortie suivie, « Voir » sur place, puis clavier gardé", async ({ page }) => {
+    await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+    await seed(page, [outing({ id: "avant", title: "La prochaine", date: day(1) }), outing({ id: "apres", title: "Plus tard", date: day(2), place: HERE })]);
+    await followAndWait(page, "apres", "Plus tard");
+    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120, level: 4 });
+    await makeDue(page);
+    await page.reload();
+    const detail = row(page, "apres").getByTestId("follow-alert");
+    await expect(detail).toContainText("degré différent");
+    // L'alerte porte déjà « Ne plus suivre cette sortie ».
+    await expect(stopButton(page, "Plus tard")).toHaveCount(0);
+    await banner(page).getByRole("link", { name: "Voir" }).click();
+    await expect(page.locator("#suivi-apres")).toBeFocused();
+    await expect(detail).toBeInViewport();
+    // Une seconde fois, l'adresse étant déjà la bonne.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole("heading", { level: 1 }).click();
+    await banner(page).getByRole("link", { name: "Voir" }).click();
+    await expect(page.locator("#suivi-apres")).toBeFocused();
+    await detail.getByRole("button", { name: "Compris" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(detail).toHaveCount(0);
+    await expect(stopButton(page, "Plus tard")).toBeFocused();
+    await page.goto("/fr/sorties?suivi=inconnue");
+    await expect(row(page, "apres")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  });
+
+  test("lieu changé : pas de fausse alerte, l'ancienne est retirée et l'écran le dit", async ({ page }) => {
+    await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+    const before = outing({ id: "a", title: "Sortie mobile", date: day(2), place: HERE });
+    await seed(page, [before]);
+    await followAndWait(page, "a", "Sortie mobile");
+    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120, level: 4 });
+    await makeDue(page);
+    await page.reload();
+    await expect(page.getByTestId("follow-alert")).toBeVisible();
+    await changeSources(page, { bulletinHoursAgo: 0.2, gusts: 200, level: 3 });
+    await seed(page, [outing({ id: "a", title: "Sortie mobile", date: day(2), place: { ...HERE, lat: 46.1 } })]);
+    await expect(page.getByTestId("follow-restarted")).toContainText(/la comparaison repart de zéro depuis le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\./);
+    await expect(page.getByTestId("follow-alert")).toHaveCount(0);
+    await expect(banner(page)).toHaveCount(0);
+    expect((await kept(page)).a.basis?.point).toBe("46.100,9.600");
+  });
+
+  test("arrêter pendant le premier relevé, ou sans point à comparer, garde le clavier", async ({ page }) => {
+    await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route("**/api/avalanche/ch", async (route) => { await held; await route.fallback(); });
+    await page.addInitScript(() => localStorage.getItem("alpisafe.suivi.v1") ?? localStorage.setItem("alpisafe.suivi.v1", JSON.stringify({
+      b: { title: "b", followedAt: 1, checkedAt: Date.now(), observation: { bulletins: {}, forecast: null }, lastAlertDay: null, alert: null },
+    })));
+    await seed(page, [outing({ id: "a", title: "En attente", date: day(1), place: HERE }), outing({ id: "b", title: "Trace abîmée", date: day(2), gpx: "abîmée" })]);
+    await followButton(page, "En attente").focus();
+    await page.keyboard.press("Enter");
+    await expect(stopButton(page, "En attente")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(followButton(page, "En attente")).toBeFocused();
+    answer();
+    await expect(row(page, "b").getByTestId("follow-point")).toContainText("La trace est illisible");
+    await stopButton(page, "Trace abîmée").focus();
+    await page.keyboard.press("Enter");
+    await expect(row(page, "b").getByRole("link", { name: "Trace abîmée" })).toBeFocused();
+    expect(await kept(page)).toEqual({});
+  });
+
+  test("un suivi d'avant reçoit son repère dès l'ouverture : changer de trace ensuite ne crée pas d'alerte", async ({ page }) => {
+    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 200, level: 4 });
+    await page.addInitScript((date) => localStorage.getItem("alpisafe.suivi.v1") ?? localStorage.setItem("alpisafe.suivi.v1", JSON.stringify({
+      a: { title: "a", followedAt: 1, checkedAt: Date.now(), observation: { bulletins: {}, forecast: { day: date, freezingMax: 1000, gustsMax: 10, precipitation: 0, askedAt: 1 } }, lastAlertDay: null, alert: null },
+    })), day(2));
+    await seed(page, [outing({ id: "a", title: "Ancien suivi", date: day(2), gpx: GPX })]);
+    await expect.poll(async () => (await kept(page)).a?.basis?.point).toBe("46.000,9.600");
+    await seed(page, [outing({ id: "a", title: "Ancien suivi", date: day(2), gpx: GPX.replace('lat="46.0000"', 'lat="46.2000"') })]);
+    await expect(page.getByTestId("follow-restarted")).toBeVisible();
+    await expect(page.getByTestId("follow-alert")).toHaveCount(0);
+  });
+
+  test("date passée encore suivie : seulement « Ne plus suivre »", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("alpisafe.suivi.v1", JSON.stringify({
+      a: { title: "a", followedAt: 1, checkedAt: Date.now(), observation: { bulletins: {}, forecast: null }, lastAlertDay: null, alert: null },
+    })));
+    await seed(page, [outing({ id: "a", title: "Hier", date: day(-3), place: HERE })]);
+    await expect(row(page, "a").getByTestId("follow-hint")).toHaveCount(0);
+    await stopButton(page, "Hier").click();
+    await expect(stopButton(page, "Hier")).toHaveCount(0);
+    await expect(followButton(page, "Hier")).toHaveCount(0);
+    await expect(row(page, "a").getByRole("link", { name: "Hier" })).toBeFocused();
+  });
+
+  test("à 412 px, un titre long ne fait pas défiler en largeur", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 900 });
+    await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+    const title = "Grandetraverséefictiveaunominterminable".repeat(3).slice(0, 110);
+    await seed(page, [outing({ id: "a", title: "Courte", date: day(1) }), outing({ id: "b", title, date: day(2), place: { ...HERE, name: title } })]);
+    await followAndWait(page, "b", title);
+    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120, level: 4 });
+    await makeDue(page);
+    await page.reload();
+    await expect(page.getByTestId("follow-alert")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
 });

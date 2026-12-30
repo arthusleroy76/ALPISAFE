@@ -27,6 +27,7 @@ Routage Next.js 16, App Router, un seul segment de langue `[lang]` qui n'accepte
 /fr/marketplace             Vitrine « pas encore ouverte », hors index des moteurs (robots: noindex)
 /fr/securite                Limites, confidentialité, ce qu'AlpiSafe ne remplace pas
 /fr/comment-c-est-fait      Qui fait le site, calculs et limites, corrections datées, signaler une erreur
+/fr/essai                   Cinq missions pour les volontaires, retour par leur messagerie ; hors menus, noindex, hors sitemap
 /fr/sources                 Registre des sources, licences, fraîcheur (public, sert de preuve de fiabilité)
 /fr/sorties                 Mes sorties : prochaine, à venir, faites, copie en fichier ; propre à l'appareil, hors index
 /fr/hors-ligne              Page de repli du service worker : sorties gardées sur l'appareil, hors index

@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { remainingLine } from "@/features/carnet/logique/reste";
+import { CarnetAlert } from "./CarnetAlert";
+import { LazyCarnetFollow } from "./LazyCarnetFollow";
 import { DoneNote } from "./DoneNote";
 import { DoneReport } from "./DoneReport";
 import { OutingActions } from "./OutingActions";
@@ -23,6 +25,8 @@ export function OutingRow({ outing, today, actions, past, upcoming }: { outing: 
       {where && <p className="carnet-meta">{where}</p>}
       {left && <p className="carnet-meta">{left}</p>}
       <OutingActions outing={outing} today={today} actions={actions} past={past} />
+      <CarnetAlert outing={outing} />
+      <LazyCarnetFollow outing={outing} past={past} />
       {done && <DoneNote title={outing.title} note={outing.done?.note ?? ""} save={(note) => actions.note(outing.id, note)} />}
       {done && <DoneReport outing={outing} save={(patch) => actions.report(outing.id, patch)} />}
     </li>
