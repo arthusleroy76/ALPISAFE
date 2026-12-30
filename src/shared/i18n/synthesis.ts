@@ -4,7 +4,7 @@
  */
 export const synthesisTexts = {
   title: "Synthèse de la sortie",
-  intro: "Ce qu’AlpiSafe sait déjà de ta sortie, au même endroit, chaque ligne avec sa source et sa date. Rien ici ne dit si la sortie est raisonnable : à toi de croiser et de décider.",
+  intro: "Chaque ligne avec sa source et sa date. Rien ici ne dit si la sortie est raisonnable : à toi de décider.",
   summary: (notLoaded: number, askedAt: number | null) => {
     const parts: string[] = [];
     if (notLoaded > 0) parts.push(`${notLoaded} rubrique${notLoaded > 1 ? "s" : ""} non chargée${notLoaded > 1 ? "s" : ""}`);

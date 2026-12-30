@@ -20,7 +20,7 @@ export function StoriesView() {
           <ElsewhereStatus found={found} />
           {links && <ElsewhereLinks links={links} />}
         </section>
-      ) : <p className="prep-none">{t.noPlace} {t.storiesNone}</p>}
+      ) : <p className="prep-none">{t.noPlace}</p>}
       <OutingLinks id="meteo-note-title" title={t.noteTitle} label={t.noteIn} empty={t.noteNew} />
     </>
   );

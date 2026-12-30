@@ -1,7 +1,7 @@
 /** Textes du bloc « Nuages, orage et vent en altitude », hors de `fr.ts` : ils ne pèsent que sur la carte. */
 export const aloftTexts = {
   title: "Nuages, orage et vent en altitude",
-  intro: "Heure par heure pour le jour choisi, un modèle à la fois : les valeurs de deux modèles ne sont jamais mêlées. Rien ne part avant ton clic.",
+  intro: "Heure par heure, un modèle à la fois, jamais deux mêlés. Rien ne part avant ton clic.",
   send: (coordinates: string) => `Quand tu demandes, les coordonnées du point choisi (${coordinates}) repartent chez Open-Meteo (Suisse), avec l’adresse de connexion comme toute requête web.`,
   button: "Voir les nuages, l’orage et le vent en altitude",
   modelLegend: "Modèle météo",

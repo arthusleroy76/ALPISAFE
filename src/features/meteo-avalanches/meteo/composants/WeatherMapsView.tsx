@@ -1,5 +1,6 @@
 "use client";
 
+import { More } from "@/ui/composants/More";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
@@ -109,7 +110,7 @@ export function WeatherMapsView() {
         <p role="alert" className="notice notice-warn">{t.noWebgl}</p>
       ) : (
         <>
-          <p className="hint">{t.sent(SOURCES.map((source) => t.providers[source]).join(", "))}</p>
+          <p className="hint">{t.sent} <More label="Ce qui part">{t.sentMore(SOURCES.map((source) => t.providers[source]).join(", "))}</More></p>
           {dataError && <p role="status" className="notice notice-warn">{frExplorateur.mapDataSlow}</p>}
           <MapFrame
             className="meteo-cadre"

@@ -63,9 +63,11 @@ export const fr = {
       zone: "Rechercher dans cette zone",
       zoneTitle: "Itinéraires de la zone",
       zoneAsking: "Recherche en cours…",
-      /** Avant le geste : à qui part le rectangle. */
+      /** Avant le geste : à qui part le rectangle. La version longue est dans la bulle. */
+      sentShort: ({ c2c, osm, ch, paca, hg }: { c2c: boolean; osm: boolean; ch: boolean; paca?: boolean; hg?: boolean }) =>
+        `Autour d’un point : un rectangle part à ${[c2c && "camptocamp", osm && "OpenStreetMap"].filter(Boolean).join(" et ")}${paca || hg || ch ? " et, selon la zone, à d’autres services d’itinéraires" : ""}. Par nom : le texte tapé part à l’IGN ou à Photon${c2c ? " et à camptocamp" : ""}.`,
       sent: ({ c2c, osm, ch, paca, hg }: { c2c: boolean; osm: boolean; ch: boolean; paca?: boolean; hg?: boolean }) =>
-        `Autour d’un point : un rectangle part à ${[c2c && "camptocamp", osm && "OpenStreetMap"].filter(Boolean).join(" et ")}, par notre serveur${paca || hg ? `, et, quand il touche leur zone, à ${[paca && "DataSud (Chemins des Parcs)", hg && "au Département de la Haute-Garonne"].filter(Boolean).join(" et ")}` : ""}${ch ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}. Par nom : le texte tapé part à l’IGN ou à Photon${c2c ? " et à camptocamp" : ""}.`,
+        `Le rectangle autour d’un point part à ${[c2c && "camptocamp", osm && "OpenStreetMap"].filter(Boolean).join(" et ")}, par notre serveur${paca || hg ? `, et, quand il touche leur zone, à ${[paca && "DataSud (Chemins des Parcs)", hg && "au Département de la Haute-Garonne"].filter(Boolean).join(" et ")}` : ""}${ch ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}. Par nom : le texte tapé part à l’IGN ou à Photon${c2c ? " et à camptocamp" : ""}.`,
       swissCut: (total: number, received: number) => `La Suisse à pied : ${total} itinéraires dans la zone, ${received} reçus.`,
       zoneNone: "Aucun itinéraire renvoyé ici. Ça ne prouve pas qu’il n’y en a pas.",
       zoneAsked: (sources: string, moment: string) => `Demandé ${moment} · ${sources}.`,
@@ -357,6 +359,7 @@ export const fr = {
     title: "Météo d’un point",
     choose: "Touche la carte pour poser le point, ou prends le centre.",
     sent: "Quand tu demandes la prévision, ces coordonnées partent chez Open-Meteo (Suisse), avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes.",
+    sentShort: "Au clic, ces coordonnées partent chez Open-Meteo (Suisse), avec ton adresse de connexion. Ni trace ni position jointes.",
     asking: "Demande en cours…",
     centerButton: "Prendre le centre de la carte",
     highPointButton: "Prendre le point haut de la trace",
@@ -415,7 +418,8 @@ export const fr = {
     },
     timeline: {
       legend: (day: string) => `Heure par heure, ${day}`,
-      hint: "Choisis une heure pour lire ses valeurs et son écart avec l’heure précédente.",
+      hint: "Choisis une heure.",
+      hintDetail: "Tu lis ses valeurs et son écart avec l’heure précédente.",
       hintKeys: "Les flèches du clavier passent d’une heure à l’autre.",
       gustsScale: (max: string) => `Barres des rafales à l’échelle du jour : la plus haute vaut ${max}.`,
       outing: "Sortie",
