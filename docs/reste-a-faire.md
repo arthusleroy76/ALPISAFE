@@ -291,3 +291,9 @@ Fait : pilules liquides, trois tons, fusion des groupes à bascule, « i » d'in
 30/12/2026, à la demande de la personne : couleur selon le sens (vert, rouge, orange) sur tous les boutons d'action, et resserrement sur le pointeur à l'appui (conception `docs/superpowers/specs/2026-12-30-boutons-sens-pincement-design.md`).
 
 Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.
+
+## Cadre des cartes et « Options de carte » (30/12/2026)
+
+Fait, branche `carte/options-et-cadre` : toutes les cartes sont affichées d’office, s’agrandissent, se masquent et se réaffichent sans perdre cadrage ni tracé ; menu « Options de carte » (2D/3D, caméra, remise à zéro) sur chacune ; la petite carte du parcours s’ouvre à toutes les étapes ; la carte des glaciers suisses ne demande plus de clic (ses contours, environ 2,6 Mo avant compression, partent avec la page).
+
+Reste : essai sur un vrai téléphone (gestes à deux doigts, carte agrandie, 3D) et sur Safari et Firefox ; poids de la carte des glaciers à regarder avec la personne ; traductions des commandes de carte du catalogue à relire par une personne qui parle la langue avant d’ouvrir ces langues.

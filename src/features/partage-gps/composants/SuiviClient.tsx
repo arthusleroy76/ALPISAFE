@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
-import type { MapApi } from "@/features/carte/composants/MapCanvas";
+import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
+import { MapFrame } from "@/features/carte/composants/MapFrame";
+import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { useNow } from "@/shared/hooks/useNow";
 import { ALPS_VIEW } from "@/features/massifs/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
@@ -38,6 +40,10 @@ export function SuiviClient() {
   const now = useNow(15_000);
   const theme = useEffectiveTheme();
   const api = useRef<MapApi | null>(null);
+  const relief = useMapMode(api);
+  const threeD = relief.mode === "3d";
+  const [mapStatus, setMapStatus] = useState<MapStatus | "loading">("loading");
+  const [mapView, setMapView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
   const fitted = useRef(false);
 
   // Un changement de jeton (hashchange) ne laisse jamais voir la vue du lien précédent.
@@ -72,19 +78,24 @@ export function SuiviClient() {
 
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap: "topo-alpes" as const, terrain: false, layers: DEFAULT_LAYERS,
+      palette: getDirection(ACTIVE_DIRECTION)[theme], providers: relief.terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers, basemap: "topo-alpes" as const, terrain: threeD, layers: DEFAULT_LAYERS,
       segments: [], waypoints: [], variant: [], preview: [], live: { segments, position: last ? { lat: last.lat, lon: last.lon } : null },
     }),
-    [theme, segments, last],
+    [theme, segments, last, threeD, relief.terrainDown],
   );
 
-  // Cadre la première vue sur tout ce qui est partagé, puis ne bouge plus : la personne garde la main sur la carte.
-  const frame = () => {
-    if (fitted.current || !api.current || !view || view.points.length === 0) return;
-    fitted.current = true;
+  const shared = (): [[number, number], [number, number]] | null => {
+    if (!view || view.points.length === 0) return null;
     const lons = view.points.map((p) => p.lon);
     const lats = view.points.map((p) => p.lat);
-    api.current.fit([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]]);
+    return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+  };
+  // Cadre la première vue sur tout ce qui est partagé, puis ne bouge plus : la personne garde la main sur la carte.
+  const frame = () => {
+    const bounds = shared();
+    if (fitted.current || !api.current || !bounds) return;
+    fitted.current = true;
+    api.current.fit(bounds);
   };
   useEffect(frame);
 
@@ -139,13 +150,24 @@ export function SuiviClient() {
       {reminder}
 
       {showMap && (
+        <MapFrame
+          className="suivi-cadre"
+          options={{
+            api, ready: mapStatus === "ready", view: mapView, mode: relief.mode, onMode: relief.choose, refused: relief.refused,
+            home: () => {
+              const bounds = shared();
+              return bounds ? { bounds } : ALPS_VIEW;
+            },
+          }}
+        >
         <div className="suivi-map" role="region" aria-label={t.mapLabel}>
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={false} cursor={null} place={null} weatherPoint={null} huts={[]} onHut={noop}
-            onApi={(next) => { api.current = next; if (next) frame(); }} onStatus={noop} onView={noop} onTile={noop} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
-            onTrackPoint={noop} drawing={false} onPick={noop}
+            styleInput={styleInput} initialView={ALPS_VIEW} rotation={threeD} cursor={null} place={null} weatherPoint={null} huts={[]} onHut={noop}
+            onApi={(next) => { api.current = next; if (next) frame(); }} onStatus={setMapStatus} onView={setMapView} onTile={relief.onTile} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
+            onTrackPoint={noop} drawing={false} onPick={noop} cooperativeGestures
           />
         </div>
+        </MapFrame>
       )}
 
       {(view.livetrack || view.mapshare) && (

@@ -253,7 +253,7 @@ test("Équipe et Fiche : carte masquée, deux colonnes ; carte rouverte à côt�
   }
   // Ce qui reste à vérifier se lit avant ce qui a changé.
   await expect(page.getByTestId("briefing").getByRole("heading", { level: 3 }).first()).toHaveText("À vérifier");
-  await page.getByRole("button", { name: "Rouvrir la carte" }).click();
+  await page.getByRole("button", { name: "Afficher la carte" }).click();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map", "side");
   await expect.poll(columns).toBe(1);
   expect(await page.evaluate(() => document.querySelector(".panel")!.scrollWidth - document.querySelector(".panel")!.clientWidth)).toBe(0);

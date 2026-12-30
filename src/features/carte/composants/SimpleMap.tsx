@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { MassifUrl } from "@/features/carte/composants/MassifUrl";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
+import { MapBar, mapData, useMapFrame } from "@/features/carte/composants/MapFrame";
+import { useMapMode } from "@/features/carte/composants/useMapMode";
+import type { MapHome } from "@/features/carte/logique/camera";
 import { PLACE_SEARCH_ENABLED, PlaceSearch } from "@/shared/recherche-lieux/PlaceSearch";
 import { SIDE_PANEL, useMedia, WIDE_BAR } from "@/shared/hooks/useMedia";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
@@ -43,14 +46,17 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const [view, setView] = useState<MapView>({ lng: CARTE_VIEW.center[0], lat: CARTE_VIEW.center[1], zoom: CARTE_VIEW.zoom });
   const [ign, onIgn] = useReducer(tileHealthReducer, providers.ign.enabled, initialTileHealth);
-  const [terrain, onTerrain] = useReducer(tileHealthReducer, providers.terrain.enabled, initialTileHealth);
   const [dataError, setDataError] = useState(false);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [saving, setSaving] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
 
   const api = useRef<MapApi | null>(null);
+  const relief = useMapMode(api);
+  /** Massif demandé par l'adresse : c'est alors lui, la vue de départ. */
+  const massifHome = useRef<MapHome | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const { size, setSize } = useMapFrame(root);
   const bar = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -64,6 +70,12 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
       },
       get zoom() {
         return lastView.current.zoom;
+      },
+      get bearing() {
+        return lastView.current.bearing;
+      },
+      get pitch() {
+        return lastView.current.pitch;
       },
     }),
     [],
@@ -107,14 +119,15 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
   }, [chosen, status, side]);
 
   const basemap = resolveBasemap({ preference: prefs.basemap === "photo" ? "topo-alpes" : prefs.basemap, center: view, ignStatus: ign.status });
-  const terrainDown = terrain.status === "unavailable";
+  const terrainDown = relief.terrainDown;
+  const threeD = relief.mode === "3d";
   const styleInput = useMemo(
     () => ({
       palette: getDirection(ACTIVE_DIRECTION)[theme],
       providers: terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers,
-      basemap: basemap.active, terrain: false, layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE,
+      basemap: basemap.active, terrain: threeD, layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE,
     }),
-    [theme, basemap.active, terrainDown],
+    [theme, basemap.active, terrainDown, threeD],
   );
   const marked = useMemo(() => (chosen ? { lng: chosen.place.lng, lat: chosen.place.lat, name: chosen.place.name } : null), [chosen]);
 
@@ -156,14 +169,17 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
   ].filter(Boolean);
 
   return (
-    <div ref={root} className="map-area carte-simple" data-status={status} data-zoom={view.zoom.toFixed(2)} data-center={`${view.lat.toFixed(4)}, ${view.lng.toFixed(4)}`}>
+    <div
+      ref={root}
+      className="map-area carte-simple" data-status={status} data-map-size={size} {...mapData({ view, mode: relief.mode })}
+    >
       {intro}
       {status === "no-webgl" ? (
         <p className="map-fallback">{t.noWebgl}</p>
       ) : (
         <MapCanvas
-          styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} weatherPoint={null} huts={NONE} onHut={noop}
-          onApi={onApi} onStatus={setStatus} onView={onView} onTile={(service, ok) => (service === "ign" ? onIgn : onTerrain)(ok ? "tile-ok" : "tile-error")}
+          styleInput={styleInput} initialView={initialView} rotation={threeD} cursor={null} place={marked} weatherPoint={null} huts={NONE} onHut={noop}
+          onApi={onApi} onStatus={setStatus} onView={onView} onTile={(service, ok) => (service === "ign" ? onIgn(ok ? "tile-ok" : "tile-error") : relief.onTile(service, ok))}
           onDataError={() => setDataError(true)} onOverlayError={noop} onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide}
         />
       )}
@@ -172,7 +188,18 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
           {PLACE_SEARCH_ENABLED && <PlaceSearch onPick={pick} />}
           {notices.map((notice) => <p key={notice} role="status" className="notice notice-warn">{notice}</p>)}
         </div>
-        {status === "ready" && (
+        {status !== "no-webgl" && (
+          <div className="carte-barre">
+            <MapBar
+              size={size} onSize={setSize}
+              options={{
+                api, ready: status === "ready", view, mode: relief.mode, onMode: relief.choose, refused: relief.refused,
+                home: () => (chosen ? { center: [chosen.place.lng, chosen.place.lat], zoom: chosen.place.zoom } : massifHome.current ?? CARTE_VIEW),
+              }}
+            />
+          </div>
+        )}
+        {status === "ready" && size !== "hidden" && (
           <div className="carte-zoom">
             <button type="button" className="button button-rond map-control" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
             <button type="button" className="button button-rond map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
@@ -193,7 +220,10 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
       </div>
       <p role="status" className="sr-only">{chosen ? t.chosen(chosen.place.name) : ""}</p>
       <Suspense>
-        <MassifUrl ready={status === "ready"} onMassif={(massif) => api.current?.flyTo(massif.center, massif.zoom)} />
+        <MassifUrl ready={status === "ready"} onMassif={(massif) => {
+          massifHome.current = { center: massif.center, zoom: massif.zoom };
+          api.current?.flyTo(massif.center, massif.zoom);
+        }} />
       </Suspense>
     </div>
   );

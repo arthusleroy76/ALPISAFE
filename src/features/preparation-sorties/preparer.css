@@ -350,7 +350,6 @@
 .prep-reasons .notice p + p { margin-top: .25rem; }
 .prep-nothing { max-width: 52ch; color: var(--as-ink-muted); }
 .prep-mini-map { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
-.prep-mini-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; }
 .prep-mini-map .prep-map { position: relative; min-height: 0; overflow: hidden; border-radius: var(--prep-r-in); }
 .prep-handle { display: grid; place-items: center; height: 44px; margin-bottom: -16px; cursor: ns-resize; touch-action: none; }
 .prep-handle::before { content: ""; width: 3rem; height: 4px; border: 1px solid transparent; border-radius: 2px; background: var(--as-icon); }
@@ -417,7 +416,7 @@
 
 /* La carte reste à côté de la liste, pour voir le repère demandé sans perdre sa place. */
 @media (min-width: 900px) and (min-height: 700px) {
-  .prep-route > .prep-mini-map { position: sticky; top: calc(var(--header-h) + .5rem); }
+  .prep-route > .prep-mini-slot { position: sticky; top: calc(var(--header-h) + .5rem); }
 }
 
 /* Issue de la sortie : Repli et la décision de « Relire ». */

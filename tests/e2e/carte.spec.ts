@@ -49,7 +49,7 @@ test("panneau de travail à gauche, carte à droite, un trait fin les sépare ; 
   expect(await page.locator(".map-area").boundingBox()).toMatchObject({ x: panel.width, width: 1280 - panel.width });
   await page.getByRole("button", { name: "Agrandir la carte" }).click();
   expect(await page.locator(".map-area").boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
-  await page.getByRole("button", { name: "Revenir à la sortie" }).click();
+  await page.getByRole("button", { name: "Réduire la carte" }).click();
   const edges = await page.evaluate(() => {
     const css = (selector: string) => getComputedStyle(document.querySelector(selector)!);
     return {
@@ -80,7 +80,7 @@ test("la trace importée est cadrée au milieu de la partie visible, panneau ouv
   await expect(page.getByRole("tab", { name: "Sortie" })).toBeHidden();
   expect((await page.locator(".overlay-panel-toggle").boundingBox())!.x).toBeLessThan(20);
   await page.getByRole("button", { name: "Recentrer la carte sur la trace" }).click();
-  await page.getByRole("button", { name: "Revenir à la sortie" }).click();
+  await page.getByRole("button", { name: "Réduire la carte" }).click();
   await expect(page.getByRole("tab", { name: "Sortie" })).toBeVisible();
 });
 
@@ -211,7 +211,7 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await page.getByRole("button", { name: "Détails du fond Topo Alpes" }).press("Enter");
   await page.getByRole("checkbox", { name: "Sommets et cols" }).press("Space");
   await expect(page.getByRole("checkbox", { name: "Sommets et cols" })).not.toBeChecked();
-  await page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" }).focus();
+  await page.getByRole("button", { name: "Options de carte" }).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
@@ -219,7 +219,7 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Agrandir la carte" }).press("Enter");
   await expect(page.locator(".panel")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Revenir aux lieux et couches" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Réduire la carte" })).toBeVisible();
 });
 
 test("couches : eau, abris, crêtes et transports s'activent, avec leur zoom et leurs limites", async ({ page }) => {
@@ -290,7 +290,7 @@ test("la carte à côté : fond et 2D/3D dans le menu « Fond de carte », sourc
   await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenFreeMap");
   await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Mapterhorn");
 
-  const menu = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
+  const menu = page.getByRole("button", { name: "Options de carte" });
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");

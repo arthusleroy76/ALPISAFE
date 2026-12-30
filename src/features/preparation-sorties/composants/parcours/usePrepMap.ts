@@ -5,7 +5,9 @@ import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
 import { CARTE_VIEW } from "@/features/massifs/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { resolveBasemap } from "@/features/carte/logique/basemap";
+import type { MapHome } from "@/features/carte/logique/camera";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
 import { trackBounds } from "@/shared/trace/stats";
@@ -39,6 +41,8 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const key = place ? `${placeKey(place)}|${main?.fileName ?? ""}` : "";
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const api = useRef<MapApi | null>(null);
+  const relief = useMapMode(api);
+  const threeD = relief.mode === "3d";
   const framed = useRef("");
   const lat = place?.lat;
   const lng = place?.lng;
@@ -55,6 +59,12 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
       },
       get zoom() {
         return kept()?.zoom ?? zoom ?? CARTE_VIEW.zoom;
+      },
+      get bearing() {
+        return kept()?.bearing;
+      },
+      get pitch() {
+        return kept()?.pitch;
       },
     };
   }, [cameraRef, key, lat, lng, zoom]);
@@ -93,10 +103,21 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const segments = track?.segments ?? NONE;
   const waypoints = track?.waypoints ?? NONE;
   const styleInput = useMemo(
-    () => ({ palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap, terrain: false, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE }),
-    [theme, basemap, segments, waypoints],
+    () => ({
+      palette: getDirection(ACTIVE_DIRECTION)[theme],
+      providers: relief.terrainDown ? { ...providers, terrain: { ...providers.terrain, enabled: false } } : providers,
+      basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE,
+    }),
+    [theme, basemap, segments, waypoints, threeD, relief.terrainDown],
   );
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
 
-  return { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked };
+  /** La trace jointe, sinon le lieu de la sortie. */
+  const home = (): MapHome => {
+    const bounds = track && trackBounds(track.segments);
+    if (bounds) return { bounds };
+    return lat === undefined || lng === undefined ? CARTE_VIEW : { center: [lng, lat], zoom: zoom! };
+  };
+
+  return { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief };
 }

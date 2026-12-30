@@ -101,7 +101,8 @@ for (const width of [360, 375]) {
       const box = (await question().boundingBox())!;
       expect(box.y + box.height, `${path} : la question`).toBeLessThanOrEqual(barTop);
       expect(await overflow(page), path).toBeLessThanOrEqual(0);
-      await expect(page.locator(".prep-mini-map .prep-map")).toHaveCount(0);
+      // La petite carte est là d'office, sans repousser la question hors de l'écran.
+      await expect(page.locator(".prep-mini-map:visible .prep-map")).toHaveCount(1);
     }
     await page.goto(`/fr/preparer/organisation?sortie=${id}`);
     await page.getByRole("radio", { name: "Oui", exact: true }).check();
