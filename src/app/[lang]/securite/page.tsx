@@ -22,7 +22,7 @@ export default function SafetyPage() {
       <TextPage
         title="Sécurité et limites"
         notice={<p className="notice notice-warn">Texte provisoire du prototype, à faire relire avant toute ouverture au public.</p>}
-        summary={[{ id: "aide", label: "Ce qu’il aide à préparer" }, { id: "limites", label: "Ce que la carte ne dit pas" }, { id: "trace", label: "Ta trace GPX" }]}
+        summary={[{ id: "aide", label: "Ce qu’il aide à préparer" }, { id: "limites", label: "Ce que la carte ne dit pas" }, { id: "trace", label: "Ta trace GPX" }, ...(providers.guardians.enabled ? [{ id: "refuge", label: "Rattacher un refuge" }] : [])]}
       >
         <section aria-labelledby="aide">
           <h2 id="aide">AlpiSafe aide à préparer</h2>
@@ -55,6 +55,12 @@ export default function SafetyPage() {
           {" "}<More label="Ce que ton appareil garde">Sur ton appareil sont mémorisés tes choix d’affichage (fond, 2D ou 3D, couches, thème), les préparations de « Préparer une sortie », gardées toutes seules dès qu’un lieu est choisi (trace comprise), l’observation en cours de saisie (photos comprises), et ce que tu choisis de garder : sorties enregistrées depuis la carte (trace comprise), modèles de checklist, objets de ton matériel, ton carnet d’observations (photos comprises), jamais envoyé. Tu peux tout supprimer. {providers.accounts.enabled ? "Le compte est facultatif : il garde chez Supabase ton adresse e-mail et les sorties que tu y copies. Ta position n’y part que si tu crées un lien de « Partage en direct ». Il n’y a pas de mesure d’audience." : "Il n’y a ni compte, ni mesure d’audience."}</More>
         </p>
         </section>
+        {providers.guardians.enabled && (
+          <section aria-labelledby="refuge">
+            <h2 id="refuge">Rattacher un refuge</h2>
+            <p>Si tu demandes à rattacher un refuge à ton compte, Supabase garde aussi le refuge, le rôle et la réponse. Ton message est effacé après la réponse, ou si tu annules la demande. La demande et la réponse restent dans un journal qui ne s’efface pas ; si tu supprimes ton compte, le lien avec lui y est retiré.</p>
+          </section>
+        )}
       </TextPage>
       <SiteFooter />
     </>
