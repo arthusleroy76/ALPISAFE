@@ -70,6 +70,21 @@ test("une seule liste, la dernière modification en tête, avec l'état de chacu
   expect((await axe(page)).violations).toEqual([]);
 });
 
+test("« Suivre les changements » arrive après la liste sans déplacer les lignes", async ({ page }) => {
+  await page.addInitScript(() => {
+    const height = () => document.querySelector<HTMLElement>("#sortie-a")?.offsetHeight;
+    new MutationObserver((_, observer) => {
+      if (!height()) return;
+      observer.disconnect();
+      (window as unknown as { first: number }).first = height()!;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await seed(page, [outing({ id: "a", date: day(5) }), outing({ id: "b", date: day(9) })]);
+  await expect(page.getByRole("button", { name: "Suivre les changements : a" })).toBeVisible();
+  const [first, now] = await line(page, "a").evaluate((row) => [(window as unknown as { first: number }).first, (row as HTMLElement).offsetHeight]);
+  expect(now).toBe(first);
+});
+
 test("pendant qu'on écrit une note, les lignes restent en place", async ({ page }) => {
   const done = (id: string, editedAt: string) => ({ ...outing({ id, status: "faite", date: day(-5), done: { on: day(-5), note: "" } }), editedAt });
   await seed(page, [done("haut", "2026-12-07T10:00:00.000Z"), done("bas", "2026-12-01T10:00:00.000Z")]);

@@ -26,6 +26,8 @@ summary.carnet-kicker { display: list-item; min-height: 44px; margin: 0; padding
 .carnet-answers .button { padding-inline: 1rem; }
 .carnet-warning { flex-basis: 100%; margin: .5rem 0 0; font-size: .92rem; }
 
+.carnet-follow-slot[data-expected] { min-height: 44px; }
+.carnet-follow-slot:empty:not([data-expected]) { display: none; }
 .carnet-follow { display: grid; justify-items: start; gap: .35rem; min-width: 0; }
 .carnet-follow .hint { margin: 0; max-width: 40rem; overflow-wrap: anywhere; }
 .carnet-follow .field { justify-self: stretch; max-width: 24rem; margin-block: .25rem; }

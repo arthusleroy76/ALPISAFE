@@ -45,6 +45,8 @@ export function OutingRow({ outing, today, actions, past, upcoming, next }: Prop
   const href = prepHref(done ? "relire" : (outing.prep?.step ?? "lieu"), outing.id);
   const facts = [whereLine(outing), whenLine(outing)].filter(Boolean).join(" · ");
   const left = next ? countdown(outing, today) : null;
+  // « Suivre » arrive après la liste : sa place est tenue, sinon les lignes descendent sous le doigt.
+  const followable = !past && !done && outing.status !== "annulee" && !!(outing.main || outing.prep?.place);
   const toSee = upcoming ? remainingLine(outing) : "";
   return (
     <li id={`sortie-${outing.id}`} className="carnet-row">
@@ -59,7 +61,7 @@ export function OutingRow({ outing, today, actions, past, upcoming, next }: Prop
         <Link className="button button-primary button-petit" data-tone="valide" href={href} prefetch={false} aria-label={t.answer(t.reopen, outing.title)}>{t.reopen}</Link>
       </OutingActions>
       {next && <NextDetails outing={outing} />}
-      <LazyCarnetFollow outing={outing} past={past} />
+      <div className="carnet-follow-slot" data-expected={followable || undefined}><LazyCarnetFollow outing={outing} past={past} /></div>
       {done && <DoneNote title={outing.title} note={outing.done?.note ?? ""} save={(note) => actions.note(outing.id, note)} />}
       {done && <DoneReport outing={outing} save={(patch) => actions.report(outing.id, patch)} />}
     </li>
