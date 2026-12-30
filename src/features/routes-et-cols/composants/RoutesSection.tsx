@@ -13,13 +13,14 @@ import { departmentsNear } from "@/features/routes-et-cols/logique/departments";
 import type { Roads } from "@/features/routes-et-cols/donnees/roads";
 import { isOldBase, readDeclaration, type ColEntry } from "@/features/routes-et-cols/logique/osm-cols";
 import { formatDistance } from "@/shared/trace/format";
-import { frRoutes as t } from "@/shared/i18n/fr-routes";
+import { frRoutes as t, frRoutesPlace } from "@/shared/i18n/fr-routes";
 import type { RoadsNearby } from "./useRoads";
 
 /** Les plus proches d'abord ; le reste reste à un clic. */
 const SHOWN = 10;
 const TIME_ZONE = "Europe/Paris";
 const DAY_MS = 86_400_000;
+type Texts = typeof t;
 const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE });
 const moment = (at: number) => formatMoment(at / 1000, TIME_ZONE);
 
@@ -34,7 +35,7 @@ function Terms({ values }: { values: string[] }) {
   ));
 }
 
-function Event({ event }: { event: NearbyEvent }) {
+function Event({ event, t }: { event: NearbyEvent; t: Texts }) {
   const validity = [
     event.start !== null && (event.planned ? t.from : t.since)(day.format(event.start)),
     event.endAt !== null ? t.until(day.format(event.endAt)) : t.noEnd,
@@ -55,7 +56,7 @@ function Event({ event }: { event: NearbyEvent }) {
   );
 }
 
-function ClosureItem({ closure }: { closure: Closure }) {
+function ClosureItem({ closure, t }: { closure: Closure; t: Texts }) {
   const modified = sourceDay(closure.modified);
   return (
     <li>
@@ -66,7 +67,7 @@ function ClosureItem({ closure }: { closure: Closure }) {
   );
 }
 
-function Declared({ entry }: { entry: ColEntry }) {
+function Declared({ entry, t }: { entry: ColEntry; t: Texts }) {
   const unnamed = !entry.pass && entry.roads.length === 0;
   const several = unnamed && entry.count > 1;
   const title = entry.pass ? [entry.pass, entry.ele && `${entry.ele} m`].filter(Boolean).join(", ") : several ? t.osm.unnamed(entry.count) : entry.roads.join(", ") || t.ign.unnamed;
@@ -106,8 +107,8 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   return <section className="stack" aria-label={title}><h3>{title}</h3>{children}</section>;
 }
 
-const events = (label: string, list: NearbyEvent[], none: string) =>
-  list.length === 0 ? <p>{none}</p> : <Capped label={label} items={list.map((event) => <Event key={event.id} event={event} />)} />;
+const events = (label: string, list: NearbyEvent[], none: string, texts: Texts) =>
+  list.length === 0 ? <p>{none}</p> : <Capped label={label} items={list.map((event) => <Event key={event.id} event={event} t={texts} />)} />;
 
 /** Ce qui vaut maintenant autour du départ, source par source. */
 function read({ bison, ign, bolzano, navarre, osm }: Roads, from: LatLng, now: number) {
@@ -138,7 +139,7 @@ function summary({ bison, ign, bolzano, navarre, osm, age, french, italian, span
   ].filter(Boolean).map((line) => `${line}.`).join(" ");
 }
 
-function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, spanish, oldCols, oldNavarre, sectors }: ReturnType<typeof read>) {
+function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, spanish, oldCols, oldNavarre, sectors, t }: ReturnType<typeof read> & { t: Texts }) {
   return (
     <>
       {bison && (
@@ -147,7 +148,7 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
             <>
               <p className="hint">{t.bison.from(moment(bison.publishedAt))}</p>
               {age === "old" && <p className="notice">{t.bison.old}</p>}
-              {age === "hidden" ? <p className="notice">{t.bison.hidden}</p> : events(t.bison.title, french, t.none)}
+              {age === "hidden" ? <p className="notice">{t.bison.hidden}</p> : events(t.bison.title, french, t.none, t)}
               <p className="hint">{t.bison.credit}</p>
             </>
           )}
@@ -158,7 +159,7 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
           {bolzano.status === "failed" ? <p className="notice">{t.bolzano.failed}</p> : (
             <>
               <p className="hint">{t.bolzano.note}</p>
-              {events(t.bolzano.title, italian, t.bolzano.none)}
+              {events(t.bolzano.title, italian, t.bolzano.none, t)}
               <p className="hint">{t.bolzano.credit}</p>
             </>
           )}
@@ -171,7 +172,7 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
               <p className="hint">{t.navarre.stamp(navarre.updated, moment(navarre.readAt))}</p>
               {oldNavarre && <p className="notice">{t.navarre.old}</p>}
               {navarre.unlocated > 0 && <p className="notice">{t.navarre.unlocated(navarre.unlocated)}</p>}
-              {events(t.navarre.title, spanish, t.navarre.none)}
+              {events(t.navarre.title, spanish, t.navarre.none, t)}
               <p className="hint">{spanish.length === 0 ? t.navarre.limit : t.navarre.absent}</p>
               <p className="hint">{t.navarre.credit} <a href={t.navarre.licence} target="_blank" rel="noopener">CC BY 4.0</a>.</p>
             </>
@@ -186,7 +187,7 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
               {oldCols && <p className="notice">{t.osm.old}</p>}
               {sectors.osmPartial && <p className="notice">{t.osm.partial}</p>}
               {(sectors.france || sectors.bolzano || sectors.navarre) && <p className="hint">{t.osm.notYourRoute}</p>}
-              {osm.list.length === 0 ? <p>{t.osm.none}</p> : <Capped label={t.osm.title} items={osm.list.map((entry) => <Declared key={entry.id} entry={entry} />)} />}
+              {osm.list.length === 0 ? <p>{t.osm.none}</p> : <Capped label={t.osm.title} items={osm.list.map((entry) => <Declared key={entry.id} entry={entry} t={t} />)} />}
               {sectors.france && <p className="hint">{t.osm.frenchSide}</p>}
               <p className="hint">{t.osm.credit} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a></p>
             </>
@@ -200,7 +201,7 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
             <>
               <p className="hint">{t.ign.intro}</p>
               {ign.truncated && <p className="notice">{t.ign.truncated}</p>}
-              {ign.list.length === 0 ? <p>{t.ign.none}</p> : <Capped label={t.ign.title} items={ign.list.map((closure) => <ClosureItem key={`${closure.road}-${JSON.stringify(closure.periods)}`} closure={closure} />)} />}
+              {ign.list.length === 0 ? <p>{t.ign.none}</p> : <Capped label={t.ign.title} items={ign.list.map((closure) => <ClosureItem key={`${closure.road}-${JSON.stringify(closure.periods)}`} closure={closure} t={t} />)} />}
               <p className="hint">{t.ign.credit}</p>
             </>
           )}
@@ -210,7 +211,9 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
   );
 }
 
-export default function RoutesSection({ roads, point }: { roads: RoadsNearby; point: LatLng }) {
+/** `origin` : d'où vient `point`. « place » quand la recherche part du lieu d'une sortie, faute de trace. */
+export default function RoutesSection({ roads, point, origin = "start" }: { roads: RoadsNearby; point: LatLng; origin?: "start" | "place" }) {
+  const texts = origin === "place" ? frRoutesPlace : t;
   const { search, find } = roads;
   const now = useNow();
   // Une réponse sur le départ d'une autre trace ne vaut plus.
@@ -231,14 +234,14 @@ export default function RoutesSection({ roads, point }: { roads: RoadsNearby; po
     <>
       {covered ? (
         <>
-          <p className="hint">{published ? t.intro : t.osm.only} <More>{[sectors.france && t.sent.france, sectors.bolzano && t.sent.bolzano, sectors.navarre && t.sent.navarre, sectors.osm && t.sent.osm].filter(Boolean).join(" ")}</More></p>
+          <p className="hint">{published ? texts.intro : texts.osm.only} <More>{[sectors.france && texts.sent.france, sectors.bolzano && t.sent.bolzano, sectors.navarre && t.sent.navarre, sectors.osm && t.sent.osm].filter(Boolean).join(" ")}</More></p>
           <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>{published ? t.search : t.osm.search}</button>
         </>
       ) : <p>{t.outside}</p>}
       {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà présente. */}
       <p role="status" className="hint">{shown.step === "asking" ? t.asking : found ? summary(found) : ""}</p>
       {shown.step === "failed" && <p role="alert" className="notice">{t.failed}</p>}
-      {found && <Results {...found} />}
+      {found && <Results {...found} t={texts} />}
       <p className="hint">{t.always}</p>
       {sectors.france && <p className="hint">{t.elsewhere}</p>}
       {links.length > 0 && (
