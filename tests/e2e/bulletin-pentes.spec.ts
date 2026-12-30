@@ -141,3 +141,23 @@ test("Météo-France en échec et les autres aussi : les trois sont nommés, rie
   await expect(crossing(page)).toContainText("Lu : aucune source.");
   await expect(crossing(page)).not.toContainText("ne couvre cette trace");
 });
+
+/** Trace fictive en Lombardie. */
+const LOMBARDY = `<?xml version="1.0"?><gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="46.3000" lon="10.3000"><ele>2000</ele></trkpt><trkpt lat="46.3090" lon="10.3000"><ele>2300</ele></trkpt></trkseg></trk></gpx>`;
+
+test("trace en Lombardie : AINEVA est croisé ; sans réponse, il est nommé à part", async ({ page, network }) => {
+  network.down.add("italie-aran");
+  // Les faux bulletins suisse et de l'Euregio couvrent aussi la trace : vidés pour ne lire que le cas d'AINEVA.
+  await page.route(/\/api\/avalanche\/(ch|euregio)$/, (route) => route.fulfill({ json: { status: "ok", receivedAt: Date.now(), bulletins: [] } }));
+  await openMap(page);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "lombardie.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(LOMBARDY) });
+  await page.getByRole("button", { name: "Orientations et altitudes citées par le bulletin" }).click();
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Sans réponse : AINEVA (ARPA Lombardia, CC BY 4.0).");
+  network.down.delete("italie-aran");
+  await crossing(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
+  await expect(crossing(page)).not.toContainText("Sans réponse");
+  expect(network.requests.filter((r) => r.url.endsWith("/api/avalanche/it?region=IT-25"))).toHaveLength(2);
+  expect(network.requests.some((r) => r.url.includes("/api/avalanche/aran"))).toBe(false);
+});

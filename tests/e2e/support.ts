@@ -286,7 +286,7 @@ function announcementsBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "navarre" | "cols-file" | "sources">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"italie-aran" | "swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "navarre" | "cols-file" | "sources">; unexpected: string[] };
 
 /** État des sources, à la forme de la route d'AlpiSafe : « snow » coupe les mesures du SLF, webcams jamais testées. */
 function healthBody(down: Set<string>) {
@@ -590,6 +590,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           if (url.pathname === "/api/avalanche/observations") {
             return network.down.has("incidents") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: incidentsBody(url.searchParams.get("region")!) });
+          }
+          if (url.pathname === "/api/avalanche/it" || url.pathname === "/api/avalanche/aran") {
+            return network.down.has("italie-aran") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: { status: "ok", receivedAt: Date.now(), bulletins: [] } });
           }
           if (url.pathname === "/api/avalanche/euregio") {
             return network.down.has("euregio") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: euregioBody(network.down.has("euregio-expired")) });
