@@ -29,16 +29,16 @@ export const frEssai = {
     {
       key: "donnees",
       title: "Je veux les données brutes",
-      goal: "Pour un sommet que tu connais, compare ce que plusieurs modèles annoncent à la même heure. Cherche ensuite une hauteur de neige mesurée par une station, et une autre calculée par un modèle.",
-      note: "une valeur dont tu n’as pas trouvé la source, la date ou l’altitude.",
-      from: { href: "/fr/carte/outils?onglet=meteo", label: "Ouvrir la météo sur la carte" },
+      goal: "Pour un sommet que tu connais, compare ce que plusieurs modèles annoncent à la même heure. Pour chaque valeur qui compte pour toi, retrouve la source, la date et l’altitude.",
+      note: "une valeur dont tu n’as pas trouvé la source, la date ou l’altitude, et une donnée que tu attendais ici.",
+      from: { href: "/fr/meteo", label: "Ouvrir la météo" },
     },
     {
       key: "itineraire",
       title: "Je cherche un itinéraire à mon niveau",
-      goal: "Trouve un itinéraire dans une cotation que tu pratiques déjà, puis prépare le sac pour ce jour-là.",
+      goal: "Pars d’un lieu que tu connais. Trouve un itinéraire à ton niveau, lis sa cotation, puis prépare le sac.",
       note: "un mot, un chiffre ou une cotation que tu as dû deviner.",
-      from: { href: "/fr/carte/outils", label: "Ouvrir les outils de la carte" },
+      from: prepare,
     },
     {
       key: "sans-neige",

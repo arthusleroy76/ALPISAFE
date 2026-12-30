@@ -14,6 +14,10 @@ test("cinq missions aux clés distinctes, chacune avec un départ qui a sa page"
   for (const { from } of frEssai.missions) expect(existsSync(pageFile(from.href)), from.href).toBe(true);
 });
 
+test("aucun départ ne mène à l’ancienne carte", () => {
+  for (const { from } of frEssai.missions) expect(from.href).not.toContain("/fr/carte/outils");
+});
+
 test("la page reste hors du plan du site", () => {
   expect(PUBLIC_PATHS).not.toContain("/fr/essai");
 });

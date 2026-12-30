@@ -33,11 +33,11 @@ Chaque mission : un titre, le but, « À noter », un lien de départ, un lien �
 1. **J'encadre des sorties** (départ : `/fr/preparer`, « Préparer une sortie »)
    - But : Prépare pour un groupe une sortie que tu connais bien. Retrouve la météo du point haut, le bulletin d'avalanche et un refuge, puis obtiens la fiche ou le message que tu donnerais aux participants, sans l'envoyer.
    - À noter : ce que tu serais quand même allé vérifier sur un autre site.
-2. **Je veux les données brutes** (départ : `/fr/carte/outils?onglet=meteo`, « Ouvrir la météo sur la carte »)
-   - But : Pour un sommet que tu connais, compare ce que plusieurs modèles annoncent à la même heure. Cherche ensuite une hauteur de neige mesurée par une station, et une autre calculée par un modèle.
-   - À noter : une valeur dont tu n'as pas trouvé la source, la date ou l'altitude.
-3. **Je cherche un itinéraire à mon niveau** (départ : `/fr/carte/outils`, « Ouvrir les outils de la carte »)
-   - But : Trouve un itinéraire dans une cotation que tu pratiques déjà, puis prépare le sac pour ce jour-là.
+2. **Je veux les données brutes** (départ : `/fr/meteo`, « Ouvrir la météo »)
+   - But : Pour un sommet que tu connais, compare ce que plusieurs modèles annoncent à la même heure. Pour chaque valeur qui compte pour toi, retrouve la source, la date et l'altitude.
+   - À noter : une valeur dont tu n'as pas trouvé la source, la date ou l'altitude, et une donnée que tu attendais ici.
+3. **Je cherche un itinéraire à mon niveau** (départ : `/fr/preparer`, « Préparer une sortie »)
+   - But : Pars d'un lieu que tu connais. Trouve un itinéraire à ton niveau, lis sa cotation, puis prépare le sac.
    - À noter : un mot, un chiffre ou une cotation que tu as dû deviner.
 4. **Je sors sans neige** (départ : `/fr/preparer`, « Préparer une sortie »)
    - But : Prépare une randonnée, une grande voie ou un trail. Cherche l'horaire estimé, ce que la météo annonce sur les orages, et ce que le site dit ou ne sait pas sur les accès. Si une rivière est proche, regarde les stations de débit.
@@ -61,8 +61,9 @@ Chaque mission : un titre, le but, « À noter », un lien de départ, un lien �
 **Message prérempli** : objet « AlpiSafe, essai : [titre de la mission] » ; corps : appareil et navigateur, temps passé, les quatre questions, puis la ligne « À noter » de la mission, chacune suivie d'un blanc.
 
 ## Buts contrôlés dans le code, le 30/12/2026
-- **Mission 2** : `/fr/meteo` compare les modèles mais ne donne aucune hauteur de neige. La station mesurée et le modèle sont sous « à plusieurs altitudes », dans l'onglet météo de `/fr/carte/outils` : le départ a changé.
-- **Mission 3** : le filtre par cotation n'existe que sur `/fr/carte/outils` ; `/fr/carte` ne fait que chercher un lieu et n'y mène pas. Le départ a changé.
+- **Aucun départ sur `/fr/carte/outils`** : c'est l'ancienne carte, sortie du menu le 29/12 (`2026-12-29-sortir-de-l-ancienne-carte-design.md`). Un volontaire croirait essayer une vieille version ; l'essai porte sur le site actuel.
+- **Mission 2** : `/fr/meteo` compare les modèles et dit source, date et altitude. Il ne donne aucune hauteur de neige, mesurée ou modélisée : le but ne la demande plus, « À noter » recueille la donnée attendue.
+- **Mission 3** : depuis `/fr/preparer`, la recherche autour du lieu liste les itinéraires, la cotation camptocamp s'affiche après le choix, le sac est sous « Matériel » à l'étape Organisation. La liste ne montre ni cotation ni filtre, et un chemin OpenStreetMap choisi n'affiche pas de cotation : le but ne l'explique pas au testeur, l'essai doit le montrer.
 - **Mission 4** : ni canyon ni trail ne sont des activités proposées. L'expert montagne a retiré canyon (ni activité ni cotation) ; le trail se prépare sans activité, et « À noter » recueille ce qui manque. L'horaire estimé demande une trace (itinéraire ou GPX). Les règles d'accès sont des liens sortants de l'étape Conditions.
 - **Missions 1 et 5** : atteignables depuis leur départ.
 
