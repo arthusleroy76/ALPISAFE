@@ -109,7 +109,7 @@ export default async function GlaciersSuissesPage() {
             <li>{t.sourcesFronts}</li>
           </ul>
           <p>
-            <Link href="/fr/sources">{t.sourcesLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/sources">{t.sourcesLink}</Link>
           </p>
         </section>
       </TextPage>

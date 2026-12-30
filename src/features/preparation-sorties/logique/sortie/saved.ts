@@ -24,6 +24,10 @@ export type SavedOuting = {
   version: typeof SAVED_VERSION;
   id: string;
   savedAt: string;
+  /** Dernier changement de contenu. Absent des sorties d'avant : `savedAt` en tient lieu. */
+  editedAt?: string;
+  /** Le jour où la personne l'a enregistrée par « Enregistrer ma préparation ». Absent : brouillon. */
+  recordedAt?: string;
   title: string;
   /** Absent des sorties enregistrées avant son ajout : elles sont en préparation. */
   status: OutingStatus;
@@ -57,6 +61,7 @@ type Node = Record<string, unknown>;
 const node = (value: unknown): Node => (value && typeof value === "object" ? (value as Node) : {});
 const isText = (value: unknown): value is string => typeof value === "string";
 const text = (value: unknown, max: number) => (isText(value) ? value.slice(0, max) : "");
+const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
 
 function readTiming(value: unknown): Timing {
   const timing = node(value);
@@ -124,6 +129,8 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     version: SAVED_VERSION,
     id: data.id,
     savedAt: data.savedAt,
+    ...(isMoment(data.editedAt) && { editedAt: data.editedAt }),
+    ...(isMoment(data.recordedAt) && { recordedAt: data.recordedAt }),
     title: text(data.title, TITLE_MAX) || "Sortie sans nom",
     // Faite sans jour lisible : la question est reposée à la personne.
     status: status === "faite" && !done ? "preparation" : status,

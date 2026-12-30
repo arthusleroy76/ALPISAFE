@@ -10,11 +10,10 @@
 
 .radm-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 @media (min-width: 768px) { .radm-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.radm-tabs button { min-height: 44px; padding: 0 .9rem; border: 1px solid var(--as-ink-muted); border-radius: 75px; background: transparent; color: var(--as-ink); font-size: .875rem; cursor: pointer; }
+.radm-tabs button { min-height: 44px; padding: 0 .9rem; border: 1px solid transparent; border-radius: 75px; background: color-mix(in srgb, var(--as-ink) 14%, transparent); color: var(--as-ink); font-size: .875rem; cursor: pointer; }
 .radm-tabs button[aria-disabled="true"] { cursor: progress; }
 .radm-tabs button[aria-selected="true"] { color: var(--as-accent-ink); }
 .radm-tabs:not([data-fusion]) button[aria-selected="true"] { background: var(--as-accent); border-color: var(--as-accent); }
-@media (hover: hover) { .radm-tabs button:not([aria-selected="true"]):hover { border-color: var(--as-accent); background: var(--as-surface-alt); } }
 
 .radm-panel { display: grid; gap: 1.5rem; min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); background: var(--as-surface); border-radius: .75rem; }
 /* La zone d'annonce vide ne doit pas compter un second intervalle, mais reste dans l'arbre d'accessibilité. */

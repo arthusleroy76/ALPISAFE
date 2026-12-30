@@ -90,7 +90,8 @@
 .prep-days input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .prep-days span { font-size: .9rem; }
 .prep-days small { min-height: .875rem; font-size: .6875rem; line-height: 1rem; }
-.prep-days label[data-outing] span { font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+.prep-days label[data-outing] { background: var(--as-surface); }
+.prep-days label[data-outing] span { font-weight: 700; }
 .prep-days label:has(input:checked) { background: var(--as-ink); color: var(--as-surface); }
 .prep-days label:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .prep-meteo-state { display: grid; gap: .5rem; }
@@ -203,13 +204,18 @@
 .prep-bar { position: fixed; z-index: 10; inset: auto 0 0; height: var(--prep-bar-h); padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box; border: 1px solid transparent; border-width: 1px 0 0; border-radius: 0; background: var(--as-surface); }
 .prep-trail { display: none; }
 .prep-line { position: absolute; inset: 0 0 auto; width: 100%; height: 40px; color: var(--as-ink-muted); }
-.prep-glide { position: absolute; width: 28px; height: 28px; border: 2px solid var(--prep-on-line); border-radius: 50%; background: var(--prep-on); transform: translate(-50%, -50%); transition: left .6s var(--ease), top .6s var(--ease); }
+/* La goutte : le trajet est animé par `Drop.tsx`, en `transform` seulement. */
+.prep-glide { position: absolute; width: 28px; height: 28px; border: 2px solid var(--prep-on-line); border-radius: 50%; background: var(--prep-on); transform: translate(-50%, -50%); }
 .prep-point { position: absolute; display: flex; transform: translate(-50%, -50%); color: var(--as-ink); }
 .prep-point[data-current], .prep-trail a[aria-current] .prep-point { --sign-back: var(--prep-on); color: var(--prep-on-ink); }
+/* Vert : « tu l'as validée », toujours avec la coche et le mot. Le liseré le détache de la goutte. */
+.prep-sign[data-state="verifiee"] circle { fill: var(--as-ton-valide-fond); stroke: var(--sign-back, var(--as-bg)); stroke-width: 1; }
+.prep-sign[data-state="verifiee"] path { stroke: var(--as-ton-valide-encre); }
 .prep-compact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; padding: 0 var(--gutter); }
 .prep-compact p { font-size: .95rem; font-weight: 500; }
 .prep-mini { position: relative; grid-column: 1 / -1; height: 36px; }
-.prep-mini .prep-line { height: 36px; }
+/* Même hauteur que la grande barre : la courbe passe par les points et la goutte la suit. */
+.prep-mini .prep-line { height: 40px; }
 .prep-mini .prep-glide { width: 24px; height: 24px; }
 
 .prep-sheet { width: 100%; max-width: 100%; max-height: 85dvh; margin: auto 0 0; padding: .5rem var(--gutter) calc(.75rem + env(safe-area-inset-bottom)); border: 1px solid transparent; border-radius: var(--prep-r) var(--prep-r) 0 0; background: var(--as-surface); color: var(--as-ink); }
@@ -220,8 +226,9 @@
 .prep-sheet a { display: flex; gap: .75rem; min-height: 56px; margin-inline: -.6rem; padding: .65rem .6rem; border-radius: var(--prep-r-s); color: var(--as-ink); text-decoration: none; }
 .prep-sheet a[aria-current] { background: var(--as-surface-alt); }
 .prep-sheet .prep-sign { flex: none; margin-top: .15rem; }
-.prep-sheet a[aria-current] strong { text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 2px; }
+.prep-sheet a[aria-current] strong { font-weight: 700; }
 .prep-sheet .prep-word { margin-left: .5rem; font-size: .78rem; color: var(--as-ink-muted); }
+.prep-sheet a[data-state="verifiee"] .prep-word { color: var(--as-ton-valide-texte); font-weight: 600; }
 .prep-detail { display: block; font-size: .85rem; color: var(--as-ink-muted); }
 
 .prep-actions { display: grid; gap: .25rem; max-width: calc(46rem + 2 * var(--gutter)); margin: 0 auto; padding: 1rem var(--gutter) .75rem; border-radius: var(--prep-r) var(--prep-r) 0 0; background: var(--as-surface); }
@@ -299,9 +306,13 @@
   .prep-trail a[aria-current] .prep-label { font-weight: 700; }
   .prep-trail .prep-word { font-size: .65rem; line-height: 1.35; color: var(--as-ink-muted); }
   .prep-trail a[data-state="a-revoir"] .prep-word { color: var(--as-warn); font-weight: 600; }
-  .prep-trail a:hover .prep-label { text-decoration: underline; text-underline-offset: .25em; }
+  .prep-trail .prep-label { padding: 0 .4rem; border-radius: .5rem; }
+  .prep-trail a:hover .prep-label { background: var(--as-surface-alt); font-weight: 700; }
+  .prep-trail a[data-state="verifiee"] .prep-word { color: var(--as-ton-valide-texte); font-weight: 600; }
   .prep-actions { position: fixed; z-index: 10; right: 0; bottom: 0; align-content: center; box-sizing: border-box; width: var(--prep-actions-w); height: var(--prep-bar-h); max-width: none; margin: 0; padding: 0 .5rem; border: 1px solid transparent; border-width: 1px 0 0; border-radius: 0 var(--prep-r) 0 0; background: var(--as-surface); }
-  .prep-actions > .field-error { font-size: .6875rem; line-height: 1.2; text-align: center; }
+  .prep-actions > :is(.field-error, .prep-saved) { min-height: 0; font-size: .6875rem; line-height: 1.2; text-align: center; }
+  /* À « Relire », l'enregistrement prend la place de « Retour » : le tracé, à côté, mène à toutes les étapes. */
+  .prep-buttons .button[data-yields] { display: none; }
   .prep-buttons { flex-wrap: nowrap; align-items: center; gap: .25rem; }
   .prep-buttons .button { min-height: 44px; font-size: .84rem; white-space: nowrap; }
   .prep-buttons .button-primary, .prep-buttons .button:not(.button-quiet):not(.button-primary) { flex-basis: auto; order: 0; padding-inline: 1rem; }
@@ -310,6 +321,8 @@
 @media (forced-colors: active) {
   .prep-glide { forced-color-adjust: none; border-color: Highlight; background: Highlight; }
   .prep-point { --sign-back: Canvas; }
+  .prep-sign[data-state="verifiee"] circle { fill: CanvasText; }
+  .prep-sign[data-state="verifiee"] path { stroke: Canvas; }
   .prep-point[data-current], .prep-trail a[aria-current] .prep-point { --sign-back: Highlight; color: HighlightText; forced-color-adjust: none; }
   .prep-days label:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .prep-track-line { forced-color-adjust: none; }
@@ -350,7 +363,6 @@
 .prep-reasons .notice p + p { margin-top: .25rem; }
 .prep-nothing { max-width: 52ch; color: var(--as-ink-muted); }
 .prep-mini-map { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
-.prep-mini-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; }
 .prep-mini-map .prep-map { position: relative; min-height: 0; overflow: hidden; border-radius: var(--prep-r-in); }
 .prep-handle { display: grid; place-items: center; height: 44px; margin-bottom: -16px; cursor: ns-resize; touch-action: none; }
 .prep-handle::before { content: ""; width: 3rem; height: 4px; border: 1px solid transparent; border-radius: 2px; background: var(--as-icon); }
@@ -417,7 +429,7 @@
 
 /* La carte reste à côté de la liste, pour voir le repère demandé sans perdre sa place. */
 @media (min-width: 900px) and (min-height: 700px) {
-  .prep-route > .prep-mini-map { position: sticky; top: calc(var(--header-h) + .5rem); }
+  .prep-route > .prep-mini-slot { position: sticky; top: calc(var(--header-h) + .5rem); }
 }
 
 /* Issue de la sortie : Repli et la décision de « Relire ». */

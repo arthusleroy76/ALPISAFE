@@ -4,7 +4,7 @@ import { More } from "@/ui/composants/More";
 import { Segmented } from "@/ui/composants/Segmented";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import type { Place, SearchSource } from "@/shared/recherche-lieux/places";
-import { fr } from "@/shared/i18n/fr";
+import { searchTexts } from "@/shared/i18n/fr-lieux";
 import type { RouteNameSearch } from "@/features/itineraires/donnees/routes";
 import { providers } from "@/shared/providers";
 import { SEARCH_SOURCES, type PlaceSearch } from "@/shared/recherche-lieux/usePlaceSearch";
@@ -26,7 +26,7 @@ function PlacesList({ places, source, onPick }: { places: Place[]; source: Searc
           </li>
         ))}
       </ul>
-      <p className="hint">{fr.search.credit[source]}</p>
+      <p className="hint">{searchTexts.credit[source]}</p>
     </>
   );
 }
@@ -34,11 +34,11 @@ function PlacesList({ places, source, onPick }: { places: Place[]; source: Searc
 /** Groupe « itinéraires camptocamp » : absent dès que camptocamp est coupé (`routes` vaut alors `null`). */
 function RoutesList({ routes, onPick }: { routes: RouteNameSearch | null; onPick: (route: RouteSummary) => void }) {
   if (routes === null) return null;
-  if (routes.status !== "ok") return <p role="alert" className="notice">{fr.search.routes[routes.status]}</p>;
+  if (routes.status !== "ok") return <p role="alert" className="notice">{searchTexts.routes[routes.status]}</p>;
   if (routes.routes.length === 0) return null;
   return (
     <>
-      <ul className="places" aria-label={fr.search.routes.list}>
+      <ul className="places" aria-label={searchTexts.routes.list}>
         {routes.routes.map((route) => (
           <li key={route.id}>
             <button type="button" onClick={() => onPick(route)}>
@@ -47,28 +47,28 @@ function RoutesList({ routes, onPick }: { routes: RouteNameSearch | null; onPick
           </li>
         ))}
       </ul>
-      <p className="hint">{fr.search.routes.credit}</p>
+      <p className="hint">{searchTexts.routes.credit}</p>
     </>
   );
 }
 
 function Outcome({ search, onPick, onPickRoute }: { search: PlaceSearch; onPick: (place: Place) => void; onPickRoute: (route: RouteSummary) => void }) {
   const { state, source } = search;
-  if (state.step === "refused") return <p role="alert" className="field-error">{fr.search.refused[state.problem]}</p>;
+  if (state.step === "refused") return <p role="alert" className="field-error">{searchTexts.refused[state.problem]}</p>;
   const found = state.step === "found" ? state : null;
   const places = found?.places.status === "ok" ? found.places.places : null;
   const routes = found?.routes?.status === "ok" ? found.routes.routes : null;
   return (
     <>
       <p role="status" className="hint">
-        {state.step === "searching" && fr.search.searching}
-        {found && places && (places.length ? fr.search.found(places.length) : fr.search.nothing[source](found.query))}
+        {state.step === "searching" && searchTexts.searching}
+        {found && places && (places.length ? searchTexts.found(places.length) : searchTexts.nothing[source](found.query))}
       </p>
-      {found && found.places.status !== "ok" && <p role="alert" className="notice">{fr.search[found.places.status]}</p>}
-      {found && found.places.status === "ok" && found.places.missing && <p role="alert" className="notice">{fr.search.partial[found.places.missing]}</p>}
+      {found && found.places.status !== "ok" && <p role="alert" className="notice">{searchTexts[found.places.status]}</p>}
+      {found && found.places.status === "ok" && found.places.missing && <p role="alert" className="notice">{searchTexts.partial[found.places.missing]}</p>}
       {places && <PlacesList places={places} source={source} onPick={onPick} />}
       <p role="status" className="hint">
-        {found && routes && (routes.length ? fr.search.routes.found(routes.length) : fr.search.routes.nothing(found.query))}
+        {found && routes && (routes.length ? searchTexts.routes.found(routes.length) : searchTexts.routes.nothing(found.query))}
       </p>
       {found && <RoutesList routes={found.routes} onPick={onPickRoute} />}
     </>
@@ -88,7 +88,7 @@ export function PlacesPanel({ search, onPick, onPickRoute }: {
       {SEARCH_SOURCES.length > 1 && (
         <Segmented<SearchSource>
           legend="Où chercher ?" value={search.source} onChange={search.chooseSource}
-          options={SEARCH_SOURCES.map((value) => ({ value, label: fr.search.sources[value] }))}
+          options={SEARCH_SOURCES.map((value) => ({ value, label: searchTexts.sources[value] }))}
         />
       )}
       <div className="search-line">
@@ -100,11 +100,11 @@ export function PlacesPanel({ search, onPick, onPickRoute }: {
         </div>
         <button type="submit" className="button" disabled={search.state.step === "searching"}>Chercher</button>
       </div>
-      <p className="hint">{fr.search.lead[search.source]} <More>{fr.search.sent[search.source](C2C_ENABLED)}</More></p>
+      <p className="hint">{searchTexts.lead[search.source]} <More>{searchTexts.sent[search.source](C2C_ENABLED)}</More></p>
       <Outcome search={search} onPick={onPick} onPickRoute={onPickRoute} />
       {search.marked && (
         <div className="notice">
-          <p>{fr.search.marked(search.marked.name)}</p>
+          <p>{searchTexts.marked(search.marked.name)}</p>
           <button type="button" className="button button-quiet" data-tone="danger" onClick={() => search.mark(null)}>Retirer le repère</button>
         </div>
       )}

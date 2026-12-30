@@ -6,7 +6,8 @@ import { buildStyle, type StyleInput } from "@/features/carte/style/style";
 import { createProviders } from "@/shared/providers";
 import { browserOrigins } from "@/shared/securite/csp";
 import { parsePreferences } from "@/shared/stockage/preferences";
-import { getDirection, ACTIVE_DIRECTION } from "@/ui/styles/tokens";
+import { getDirection } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "@/ui/styles/tokens";
 
 const providers = createProviders({});
 const ecrins = { lng: 6.33, lat: 44.92 };

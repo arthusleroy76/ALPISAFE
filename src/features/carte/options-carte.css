@@ -1,0 +1,59 @@
+/* Barre commune des cartes, menu « Options de carte », carte agrandie ou masquée. */
+.map-bar-row { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .4rem; min-width: 0; pointer-events: auto; }
+.map-bar-row .button { min-height: 44px; }
+.map-options { position: absolute; z-index: 30; top: calc(100% + .3rem); right: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; width: min(18rem, 100%); max-height: min(24rem, 70dvh); overflow-y: auto; overscroll-behavior: contain; padding: .75rem; border-radius: 1rem; background: var(--as-surface); color: var(--as-ink); text-align: left; box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .3); }
+.map-options-row { display: flex; align-items: center; gap: .4rem; font-size: .84rem; }
+.map-options-row > span { flex: 1; min-width: 0; font-weight: 600; }
+.map-options-row output { display: block; font-weight: 400; color: var(--as-ink-muted); }
+.map-options-row .button { width: 44px; height: 44px; }
+.map-options p.map-options-note { margin: 0; font-size: .76rem; color: var(--as-ink-muted); }
+.map-options .segmented { justify-self: start; }
+.map-options .segmented span { min-width: 56px; }
+
+.map-cadre { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .4rem; min-width: 0; }
+.map-cadre-corps { min-width: 0; }
+/* Masquée : la carte reste montée à sa taille, dans un cadre sans hauteur. */
+.map-cadre[data-map-size="hidden"] > .map-cadre-corps { height: 0; overflow: hidden; visibility: hidden; }
+
+.map-cadre[data-map-size="large"] { position: fixed !important; inset: 0; z-index: 200; display: flex; flex-direction: column; width: auto; height: 100dvh !important; max-height: none !important; margin: 0 !important; padding: .5rem; border-radius: 0; background: var(--as-bg); }
+.map-cadre[data-map-size="large"] > .map-cadre-corps { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.map-cadre[data-map-size="large"] > .map-cadre-corps > * { flex: 1; height: auto !important; min-height: 0 !important; max-height: none !important; }
+.map-cadre[data-map-size="large"] > .map-cadre-corps > [role="separator"] { display: none; }
+
+/* La carte qui est la page (carte des Alpes, Lieu) : la recherche et la fiche restent quand elle est masquée. */
+[data-map-size="hidden"] .map-canvas { visibility: hidden; }
+[data-map-size="large"]:not(.map-cadre) { position: fixed !important; inset: 0 !important; z-index: 200; height: 100dvh !important; max-height: none !important; }
+
+/* La barre posée sur une carte ne prend que les appuis de ses boutons. */
+.map-bar-row, .carte-dessus > .carte-barre { pointer-events: none; }
+.map-bar-row > * { pointer-events: auto; }
+.carte-dessus > .carte-barre { flex: none; }
+.prep-barre { position: absolute; z-index: 5; top: .6rem; left: .6rem; right: .6rem; pointer-events: none; }
+.prep-map[data-map-size="hidden"] > .prep-touched { display: none; }
+.prep-map .prep-zoom, .prep-map .prep-zone { top: 3.8rem; }
+/* `button` et `.prep-route` : plus précis que preparer.css, dont la feuille arrive parfois après. */
+.prep-map button.prep-slopes { top: 9.8rem; }
+.prep-map .prep-slopes-box { top: 7rem; max-height: calc(100% - 10rem); }
+/* Grand écran : la barre tient dans le coin, le zoom dessous. */
+@media (min-width: 768px) {
+  .carte-dessus > .carte-barre { position: absolute; top: 0; right: 0; }
+  .carte-dessus .carte-barre ~ .carte-zoom { top: 3.4rem; }
+}
+.prep-mini-slot { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
+.prep-mini-slot > .map-cadre { gap: .25rem; }
+
+/* Explorateur : les réglages vivent dans son menu, un seul par carte. */
+.overlay-top-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: .4rem; min-width: 0; }
+.map-menu.map-options { display: grid; width: min(20rem, calc(100vw - 1.2rem)); right: auto; max-height: min(34rem, calc(100dvh - var(--header-h) - 5rem)); border: 0; border-radius: 1rem; }
+.overlay-top .overlay-top-end .map-menu { left: auto; right: 0; }
+.overlay-top .overlay-top-end .map-menu-wrap { position: relative; }
+@media (max-width: 767px) {
+  .explorer .map-menu.map-options { max-height: max(10rem, calc(100dvh - var(--header-h) - var(--sheet-h) - var(--tabs-h) - 5rem)); }
+}
+.prep-route > .prep-mini-slot:has([data-map-size="large"]) { position: static; }
+/* Un rappel qui ne se touche pas n'est pas cerné. */
+.map-options .chip, .overlay-status > .chip { border-color: transparent; }
+@media (max-width: 399px) {
+  .overlay-top .map-menu-button > span { display: none; }
+  .overlay-top .map-menu-button { width: 44px; padding-inline: 0; }
+}

@@ -41,6 +41,8 @@ export function snapshotOf(outing: SavedOuting): Snapshot {
     ...outing,
     id: undefined,
     savedAt: undefined,
+    editedAt: undefined,
+    recordedAt: undefined,
     main: main && { fileName: main.fileName, demo: main.demo },
     variant: variant && { ...variant, text: undefined },
   };

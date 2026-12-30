@@ -1,4 +1,5 @@
 /** Les textes de Refuges & Abris, faits des mots d'une langue. Dates, nombres, pluriels, listes et pays par `Intl`. */
+import { visitAge, type SeenState } from "@/features/refuges/logique/avis";
 import type { Claim, ClaimField, State, StateField } from "@/features/refuges/logique/catalogue/claims";
 import type { OfficialId, OfficialRecord } from "@/features/refuges/logique/catalogue/officiel";
 import type { Category, Change, SourceId } from "@/features/refuges/logique/catalogue/structure";
@@ -131,5 +132,36 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     },
   };
 
-  return { refugeLabels, catalogueTexts, officialTexts, frame: words.frame };
+  const { favorites, visits } = words;
+  const score = (value: number) => value.toLocaleString(tag, { maximumFractionDigits: 1 });
+  const summary = (forms: { one: string; other: string }, average: number, count: number) => fill(plural(forms, count), { average: score(average) });
+
+  /** Favoris gardés sur l'appareil. */
+  const favoriteTexts = {
+    ...favorites,
+    removeNamed: (name: string) => fill(favorites.removeNamed, { name }),
+    removed: (name: string) => fill(favorites.removed, { name }),
+  };
+
+  /** Retours de visite : ce qui a été vu s'écrit toujours au passé et daté. */
+  const visitTexts = {
+    ...visits,
+    day,
+    age: (visitedOn: string, today: string) => visitAge(visitedOn, today, tag),
+    summary: (average: number, count: number) => summary(visits.summary, average, count),
+    visit: (visitedOn: string, today: string) => fill(visits.visit, { date: day(visitedOn), age: visitAge(visitedOn, today, tag) }),
+    rating: (rating: number) => fill(visits.rating, { rating: number(rating) }),
+    seen: (state: SeenState, visitedOn: string) => fill(visits.seen[state], { date: day(visitedOn) }),
+    accessSeen: (text: string) => fill(visits.accessSeen, { text }),
+    editNamed: (visitedOn: string) => fill(visits.editNamed, { date: day(visitedOn) }),
+    removeNamed: (visitedOn: string) => fill(visits.removeNamed, { date: day(visitedOn) }),
+    confirmRemove: (visitedOn: string) => fill(visits.confirmRemove, { date: day(visitedOn) }),
+    shared: {
+      ...visits.shared,
+      summary: (average: number, count: number) => summary(visits.shared.summary, average, count),
+      publish: (visitedOn: string) => fill(visits.shared.publish, { date: day(visitedOn) }),
+    },
+  };
+
+  return { refugeLabels, catalogueTexts, officialTexts, favoriteTexts, visitTexts, frame: words.frame };
 }

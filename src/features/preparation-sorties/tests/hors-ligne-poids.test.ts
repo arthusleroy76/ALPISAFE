@@ -4,7 +4,8 @@ import { describeGlacierChanges } from "@/features/climat-glaciers/glacier-chang
 import { unreadChanges } from "@/features/climat-glaciers/glacier-zones";
 import { SHEET_GRADE_COLORS } from "@/features/preparation-sorties/logique/sortie/sheet";
 import { parseGpx } from "@/shared/gpx/parse";
-import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { getDirection } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "@/ui/styles/tokens";
 
 /** La page de repli met en cache tout ce qu'elle importe : la comparaison des contours n'y a rien à faire. */
 const SHEET_CHAIN = ["logique/sortie/briefing.ts", "logique/sortie/sheet.ts", "logique/sortie/sheet-from-saved.ts", "composants/relecture/SynthesisSection.tsx"];

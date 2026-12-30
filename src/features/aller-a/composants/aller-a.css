@@ -15,7 +15,8 @@
 .aller-a-results [role="group"]:first-child .aller-a-group { margin-top: 0; }
 .aller-a-results [role="option"] { display: flex; align-items: center; min-height: 44px; margin-inline: -.6rem; padding: .35rem .6rem; border-radius: .5rem; color: var(--as-ink); text-decoration: none; overflow-wrap: anywhere; }
 /* Le choix courant se lit au ton et au trait, pas à la seule couleur. */
-.aller-a-results [role="option"][aria-selected="true"] { background: var(--as-surface-alt); text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 2px; }
+.aller-a-results [role="option"][aria-selected="true"] { background: var(--as-surface-alt); font-weight: 650; }
+@media (forced-colors: active) { .aller-a-results [role="option"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 .aller-a-empty { display: grid; justify-items: start; gap: .75rem; }
 .aller-a-slash { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-size: .82rem; color: var(--as-ink-muted); }
 /* La marge haute sort de la hauteur disponible : le bas reste à l’écran, et au-dessus du clavier virtuel. */

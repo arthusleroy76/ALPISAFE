@@ -1,6 +1,6 @@
 import { featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { directions, getDirection } from "@/ui/styles/tokens";
+import { directions, getDirection } from "@/ui/styles/directions";
 import type { TrackSegment } from "@/shared/gpx/types";
 import { SLOPES_MIN_ZOOM } from "@/features/carte/logique/slopes";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";

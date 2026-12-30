@@ -35,15 +35,11 @@ export default function OutilConditionsPage() {
           <ul>
             {t.sources.map((item) => <li key={item}>{item}</li>)}
           </ul>
-          <p>
-            <Link href="/fr/sources">{t.sourcesLink}</Link>
-            {" · "}
-            <Link href="/fr/securite">{t.securiteLink}</Link>
+          <p className="liens">
+            <Link className="button button-quiet button-petit" href="/fr/sources">{t.sourcesLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/securite">{t.securiteLink}</Link>
             {providers.weather.enabled && (
-              <>
-                {" · "}
-                <Link href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
-              </>
+              <Link className="button button-quiet button-petit" href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
             )}
           </p>
         </section>

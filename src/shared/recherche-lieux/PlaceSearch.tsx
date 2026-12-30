@@ -4,7 +4,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { More } from "@/ui/composants/More";
 import { Segmented } from "@/ui/composants/Segmented";
 import { checkQuery, type Place, type QueryProblem, type SearchSource } from "@/shared/recherche-lieux/places";
-import { fr } from "@/shared/i18n/fr";
+import { searchTexts } from "@/shared/i18n/fr-lieux";
 import { placeSearch as t, traceSearch } from "@/shared/i18n/fr-recherche";
 import { searchPlaces, type SearchAnswer } from "@/shared/recherche-lieux/place-search";
 import { providers } from "@/shared/providers";
@@ -60,21 +60,21 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place, source: SearchS
       {SOURCES.length > 1 && (
         <div className="meteo-source">
           <Segmented<SearchSource>
-            legend={traceSearch.placesFrom} value={source} options={SOURCES.map((value) => ({ value, label: fr.search.sources[value] }))}
+            legend={traceSearch.placesFrom} value={source} options={SOURCES.map((value) => ({ value, label: searchTexts.sources[value] }))}
             onChange={(next) => {
               setSource(next);
               if (search.step === "found") void run(next);
             }}
           />
-          <More>{fr.search.sent[source](false)}</More>
+          <More>{searchTexts.sent[source](false)}</More>
         </div>
       )}
-      {search.step === "refused" && <p role="alert" className="field-error">{fr.search.refused[search.problem]}</p>}
+      {search.step === "refused" && <p role="alert" className="field-error">{searchTexts.refused[search.problem]}</p>}
       <p role="status" className="hint">
-        {search.step === "searching" ? fr.search.searching : search.step === "found" && search.answer.status === "ok" ? (places.length ? fr.search.found(places.length) : fr.search.nothing[search.source](search.query)) : ""}
+        {search.step === "searching" ? searchTexts.searching : search.step === "found" && search.answer.status === "ok" ? (places.length ? searchTexts.found(places.length) : searchTexts.nothing[search.source](search.query)) : ""}
       </p>
-      {search.step === "found" && search.answer.status !== "ok" && <p role="alert" className="notice notice-warn">{search.answer.status === "busy" ? fr.search.busy : t.failed}</p>}
-      {search.step === "found" && search.answer.status === "ok" && search.answer.missing && <p role="alert" className="notice notice-warn">{fr.search.partial[search.answer.missing]}</p>}
+      {search.step === "found" && search.answer.status !== "ok" && <p role="alert" className="notice notice-warn">{search.answer.status === "busy" ? searchTexts.busy : t.failed}</p>}
+      {search.step === "found" && search.answer.status === "ok" && search.answer.missing && <p role="alert" className="notice notice-warn">{searchTexts.partial[search.answer.missing]}</p>}
       {search.step === "found" && places.length > 0 && (
         <>
           <ul className="prep-list" aria-label={t.results}>
@@ -87,7 +87,7 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place, source: SearchS
               </li>
             ))}
           </ul>
-          <p className="hint">{fr.search.credit[search.source]}</p>
+          <p className="hint">{searchTexts.credit[search.source]}</p>
         </>
       )}
     </form>

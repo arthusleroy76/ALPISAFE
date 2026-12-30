@@ -9,6 +9,7 @@ import { ITEM_MAX, ITEMS_MAX } from "@/features/preparation-sorties/logique/sort
 import { TITLE_MAX, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { readStatus, type OutingStatus } from "@/features/preparation-sorties/logique/sortie/status";
 import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { frProgramme as t } from "@/shared/i18n/fr-programme";
 import { historyUrlOf, isRouteSource, LICENCE_URLS, pageUrlOf, routeIdOf } from "@/shared/validation/links";
 import { setOf } from "@/features/itineraires/logique/official-sets";
@@ -224,7 +225,7 @@ const plainDay = (value: string) => longDay.format(new Date(`${value}T00:00:00Z`
 export const numbersReadOn = plainDay(NUMBERS_READ_ON);
 
 export function bookingText({ booking, day: booked }: NonNullable<Programme["night"]>): string {
-  const state = fr.prepare.organisation.bookings[booking];
+  const state = organisationTexts.bookings[booking];
   return `${t.booking} : ${booked ? t.bookedFor(state, plainDay(booked)) : state}`;
 }
 

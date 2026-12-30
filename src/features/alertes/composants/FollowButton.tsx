@@ -23,7 +23,7 @@ function comparedLine(outing: SavedOuting): string {
 
 /**
  * « Suivre les changements » : la sortie gardée est comparée à chaque ouverture du site. Rien n'est demandé avant le clic.
- * `small` : dans « Mes sorties », où les réglages sont repliés et où l'alerte affichée porte déjà l'arrêt du suivi.
+ * `small` : dans « Mes préparations », où les réglages sont repliés et où l'alerte affichée porte déjà l'arrêt du suivi.
  */
 export function FollowButton({ outing, small }: { outing: SavedOuting; small?: boolean }) {
   const entry = useFollows()[outing.id];

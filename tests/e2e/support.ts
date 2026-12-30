@@ -8,7 +8,8 @@ import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logi
 import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
 import { buildCols } from "../../src/features/routes-et-cols/logique/cols-build";
 import { parseNavarre } from "../../src/features/routes-et-cols/logique/navarre";
-import { ACTIVE_DIRECTION, getDirection } from "../../src/ui/styles/tokens";
+import { getDirection } from "../../src/ui/styles/directions";
+import { ACTIVE_DIRECTION } from "../../src/ui/styles/tokens";
 
 const { light, dark } = getDirection(ACTIVE_DIRECTION);
 /** Palette du site, hors accueil : les parcours la lisent ici pour suivre un changement de couleurs. */
@@ -747,13 +748,13 @@ export async function choose(page: Page, group: string, label: string) {
  * Regarde l'écran tel qu'il est : après un geste qui change la taille de la carte (trace importée sur téléphone), attendre d'abord son effet.
  */
 export async function openViewMenu(page: Page) {
-  const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
+  const button = page.getByRole("button", { name: "Options de carte" });
   if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "false") await button.click();
 }
 
 /** Le bouton (i) d'une info secondaire : `label` est le sujet de l'info, comme dans son nom accessible. */
 /** Le bulletin d'avalanche choisit sa source d'après le point ; ce choix manuel sert à en prendre une autre que celle proposée. */
-export const SOURCES = { slf: "Suisse et Liechtenstein (SLF)", euregio: "Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)", france: "France (Météo-France)" };
+export const SOURCES = { slf: "Suisse et Liechtenstein (SLF)", euregio: "Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)", france: "France (Météo-France) — BERA" };
 export const chooseSource = (page: Page, source: keyof typeof SOURCES) => page.getByLabel("Source du bulletin").selectOption({ label: SOURCES[source] });
 
 export const info = (scope: Page | Locator, label = "Ce qui part") => scope.getByRole("button", { name: `${label} : plus d’infos` });
@@ -914,7 +915,7 @@ export async function seeWholeArc(page: Page) {
 
 /** Ferme le menu « Vue » s'il est ouvert (Échap), pour que ses lignes ne recouvrent pas les messages de la carte. */
 export async function closeViewMenu(page: Page) {
-  const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
+  const button = page.getByRole("button", { name: "Options de carte" });
   if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "true") await button.press("Escape");
 }
 

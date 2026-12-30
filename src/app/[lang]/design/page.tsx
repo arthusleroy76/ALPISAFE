@@ -7,7 +7,8 @@ import "@fontsource-variable/bricolage-grotesque/wght.css";
 import type { Metadata } from "next";
 import { ContourArt } from "@/ui/composants/ContourArt";
 import { Icon } from "@/ui/composants/Icon";
-import { ACTIVE_DIRECTION, directions, getDirection, styleVars, themeCss, type Direction } from "@/ui/styles/tokens";
+import { directions, getDirection, styleVars, themeCss } from "@/ui/styles/directions";
+import { ACTIVE_DIRECTION, type Direction } from "@/ui/styles/tokens";
 import { DemoBoutons } from "./DemoBoutons";
 import "./design.css";
 

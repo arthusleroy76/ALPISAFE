@@ -99,11 +99,9 @@ test("formes : boutons et bouton de thème en pilule, sans ombre portée", async
   }
 });
 
-/** Lot 2 : l'accueil. La scène 3D et sa météo ne changent pas ; tout ce qui est posé dessus, si. */
+/** Lot 2 : l'accueil. La scène 3D ne change pas ; dessus, le titre et les fonctions. */
 test.describe("accueil Glacier", () => {
-  const LINES = ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"];
-
-  test("titre géant en poids léger ; ses lettres prennent du poids sous la souris, sans rougeoyer", async ({ page }) => {
+  test("titre géant ; ses lettres prennent du poids sous la souris, sans rougeoyer", async ({ page }) => {
     await openHome(page);
     const title = page.locator("h1");
     const style = await title.evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight, shadow: getComputedStyle(el).textShadow }));
@@ -111,70 +109,43 @@ test.describe("accueil Glacier", () => {
     expect(style.weight).toBe("400");
     expect(style.shadow, "ombre légère teintée glacier").toContain("rgba(72, 96, 178");
     const letter = page.locator("h1 .lettre").nth(2);
+    await page.waitForTimeout(1500);
     const box = (await letter.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
     await expect.poll(() => letter.evaluate((el) => Number(/"wght" ([\d.]+)/.exec(getComputedStyle(el).fontVariationSettings)?.[1] ?? 400))).toBeGreaterThan(450);
     expect(await letter.evaluate((el) => getComputedStyle(el).color)).toBe(await title.evaluate((el) => getComputedStyle(el).color));
   });
 
-  test("le premier écran : l'accroche, l'accès à la carte et le badge « défile », qui s'arrête avec « réduire les animations »", async ({ page }) => {
+  test("les fonctions en grands boutons pleins, la première mise en avant, de largeurs différentes", async ({ page }) => {
     await openHome(page);
-    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-    await expect(page.getByRole("link", { name: "Ouvrir la carte" })).toBeInViewport();
-    const badge = page.locator(".badge-defile");
-    await expect(badge).toHaveAttribute("aria-hidden", "true");
-    await expect(badge).toBeInViewport();
-    expect(await badge.evaluate((el) => getComputedStyle(el).animationName)).not.toBe("none");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    expect(await badge.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-  });
-
-  test("les étapes du fil sont posées sur la scène, sans cartes de verre", async ({ page }) => {
-    await page.goto("/fr");
-    for (const card of await page.locator(".etape .carte").all()) {
-      const look = await card.evaluate((el) => {
-        const css = getComputedStyle(el);
-        return { background: css.backgroundColor, blur: css.backdropFilter, radius: css.borderTopLeftRadius, shadow: css.boxShadow };
-      });
-      expect(look).toEqual({ background: "rgba(0, 0, 0, 0)", blur: "none", radius: "0px", shadow: "none" });
+    const actions = await page.locator(".actions .button").evaluateAll((nodes) => nodes.map((n) => {
+      const css = getComputedStyle(n);
+      return { size: parseFloat(css.fontSize), bg: css.backgroundColor, border: css.borderTopColor, line: css.textDecorationLine, width: Math.round(n.getBoundingClientRect().width) };
+    }));
+    expect(actions.length).toBeGreaterThanOrEqual(4);
+    for (const one of actions) {
+      expect(one.line).toBe("none");
+      expect(one.bg).not.toBe("rgba(0, 0, 0, 0)");
+      expect(one.size).toBeGreaterThanOrEqual(18);
     }
-  });
-
-  test("la dernière vue porte le manifeste, en poids léger", async ({ page }) => {
-    await page.goto("/fr");
-    const manifesto = page.getByRole("heading", { name: /Tout ce qu’on regarde avant de partir/ });
-    expect(await manifesto.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("300");
-    expect(await manifesto.evaluate((el) => el.closest("[data-etage]") === [...document.querySelectorAll("[data-etage]")].at(-1))).toBe(true);
-  });
-
-  test("quatre lignes sur fond blanc, qui se remplissent de la nappe au survol", async ({ page }) => {
-    await page.goto("/fr");
-    const doors = page.getByRole("region", { name: "Par où commencer" });
-    expect(await doors.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
-    const rows = doors.getByRole("listitem");
-    await expect(rows).toHaveCount(4);
-    for (const [i, name] of LINES.entries()) {
-      await expect(rows.nth(i)).not.toContainText(`0${i + 1}`);
-      await expect(rows.nth(i).getByRole("heading", { name })).toBeVisible();
+    for (const other of actions.slice(1)) {
+      expect(actions[0].size).toBeGreaterThan(other.size);
+      expect(other.border, "aucun contour").toBe("rgba(0, 0, 0, 0)");
     }
-    await expect(rows.nth(0).getByRole("link")).toHaveAttribute("href", "/fr/carte");
-    await expect(rows.nth(1).getByRole("link")).toHaveAttribute("href", "/fr/preparer");
-    await expect(rows.nth(2).getByRole("link")).toHaveAttribute("href", "/fr/meteo");
-    await expect(rows.nth(3)).toContainText("Pas encore ouvert");
-    await expect(rows.nth(3).getByRole("link")).toHaveCount(0);
-    const fill = (i: number) => rows.nth(i).locator(".porte").evaluate((el) => getComputedStyle(el, "::before").clipPath);
-    expect(await fill(0)).not.toBe("inset(0px)");
-    await rows.nth(0).hover();
-    await expect.poll(() => fill(0)).toBe("inset(0px)");
+    expect(new Set(actions.map((one) => one.width)).size, "ni grille ni pastilles égales").toBeGreaterThan(3);
   });
+});
 
-  test("une bande noire dit la limite en grand et mène à la page Sécurité", async ({ page }) => {
-    await page.goto("/fr");
-    const band = page.locator(".bande");
-    expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(0, 0, 0)");
-    await expect(band.getByRole("heading", { name: "Une carte ne dit pas si tu peux y aller." })).toBeVisible();
-    await expect(band.getByRole("link", { name: "Lire la page Sécurité" })).toHaveAttribute("href", "/fr/securite");
-  });
+/** 30/12/2026 : souligné dans une phrase ou pour une source ; un lien isolé se dit par un fond. */
+test("les liens : soulignés dans une phrase et les sources, en boutons discrets quand ils sont seuls", async ({ page }) => {
+  await page.goto("/fr/securite");
+  const lone = page.getByRole("article").getByRole("link", { name: "Comment c’est fait" });
+  const look = (el: Element) => { const css = getComputedStyle(el); return [css.textDecorationLine, css.backgroundColor === "rgba(0, 0, 0, 0)"]; };
+  expect(await lone.evaluate(look)).toEqual(["none", false]);
+  await page.goto("/fr/outils/meteo-montagne");
+  expect(await page.getByRole("article").locator("p.liens a").first().evaluate(look)).toEqual(["none", false]);
+  await page.goto("/fr/sources");
+  expect((await page.getByRole("article").locator("tbody th a").first().evaluate(look))[0]).toBe("underline");
 });
 
 /** Lot 3 : la carte et la préparation. Panneau blanc à angles vifs, étapes en gros chiffres, chiffres légers et statuts écrits en texte atténué. */
@@ -267,7 +238,7 @@ test.describe("carte Glacier", () => {
     for (const block of blocks) expect(block).toEqual({ top: "1px", left: "0px", radius: "0px", bg: "rgba(0, 0, 0, 0)", label: "none" });
   });
 
-  test("commandes posées sur la carte : rondes ou en pilule, trait fin, sans ombre portée", async ({ page }) => {
+  test("commandes posées sur la carte : rondes ou en pilule, pleines, sans contour ni ombre portée", async ({ page }) => {
     await openMap(page);
     await openViewMenu(page);
     for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".map-menu-button", ".map-menu .segmented", ".map-menu .segmented label > span", '[data-testid="active-basemap"]']) {
@@ -275,8 +246,9 @@ test.describe("carte Glacier", () => {
       expect(css.radius, selector).toBe("75px");
       expect(css.shadow, selector).toBe("none");
     }
+    // Sans contour : un fond plein et opaque les détache du relief.
     const zoom = await style(page, ".overlay-camera button");
-    expect([zoom.right, zoom.borderColor]).toEqual(["1px", rgb(PALETTE.light.accent)]);
+    expect([zoom.borderColor, zoom.bg]).toEqual(["rgba(0, 0, 0, 0)", rgb(PALETTE.light.surface)]);
   });
 });
 

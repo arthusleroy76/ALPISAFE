@@ -9,12 +9,13 @@ import { officialCredits } from "@/features/itineraires/logique/official-sets";
 import { MAX_PER_SOURCE, modifiedLabel, shortList, sourceDay } from "@/features/itineraires/logique/routes";
 import { GRADE_ORDER, SCALES } from "@/features/itineraires/logique/scale-order";
 import { fr } from "@/shared/i18n/fr";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { frFiltres } from "@/shared/i18n/fr-filtres";
 import { pageUrlOf } from "@/shared/validation/links";
 import { ZoneFilters } from "./ZoneFilters";
 import "./zone.css";
 
-const t = fr.prepare.place;
+const t = placeTexts;
 const ZONE_SHOWN = 12;
 
 /** « Ski : globale » s'écrit « Ski, globale » devant sa valeur : un seul deux-points par cotation. */

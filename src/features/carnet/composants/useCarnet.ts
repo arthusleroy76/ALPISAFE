@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { stopFollow } from "@/features/alertes/donnees/follow-store";
 import { cancel, markDone, postpone, resume, withDoneNote, withReport } from "@/features/carnet/logique/gestes";
 import { startAgain } from "@/features/carnet/logique/repartir";
@@ -31,6 +31,9 @@ export function useCarnet() {
     row?.focus();
     if (!row || document.activeElement !== row) message.current?.focus();
   }, [said]);
+
+  // Next garde la page quittée et relance ses effets au retour : le dernier geste ne doit pas reprendre le clavier.
+  useLayoutEffect(() => () => setSaid(null), []);
 
   const run = async (work: () => Promise<Omit<Said, "failed">>) => {
     if (busy.current) return;

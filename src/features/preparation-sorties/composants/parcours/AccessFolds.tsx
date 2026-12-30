@@ -5,14 +5,14 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SearchFrom } from "@/features/parkings/logique/search-point";
 import type { ParsedGpx } from "@/shared/gpx/types";
-import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
 import type { SkiOnMap } from "./SkiNearbyBody";
 import type { MapMark } from "./usePrepMap";
 import "./nearby.css";
 
-const t = fr.prepare.organisation;
+const t = organisationTexts;
 
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
 const missing = (text: string) => function Missing() {

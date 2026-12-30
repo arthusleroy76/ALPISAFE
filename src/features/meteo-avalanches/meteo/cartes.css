@@ -10,3 +10,6 @@
 .meteo-cartes .weather-time-bar { position: static; max-width: none; max-height: none; padding: 1rem; border: 0; border-radius: var(--prep-r-in); background: var(--as-surface-alt); font-size: .875rem; }
 .meteo-cartes .weather-time-bar-controls { position: static; margin: 0; padding: 0; background: none; flex-wrap: wrap; }
 .meteo-cartes .weather-time-bar-controls input[type="range"] { width: auto; min-width: 8rem; }
+.meteo-cadre > .map-cadre-corps > .weather-time-bar { margin-top: 1rem; }
+/* Agrandie : la barre garde sa hauteur sous la carte, qui prend le reste. */
+.map-cadre[data-map-size="large"] > .map-cadre-corps > .weather-time-bar { flex: none; max-height: 45dvh !important; margin-top: .4rem; }

@@ -1,10 +1,12 @@
-import { openHome, turn } from "./home-support";
+import { ACTIONS, openHome, turn } from "./home-support";
 import { expect, test } from "./support";
 
-test("sur téléphone : quatre lignes, aucune barre horizontale, commandes assez grandes", async ({ page }) => {
+test("sur téléphone : toutes les fonctions, aucune barre horizontale, commandes assez grandes", async ({ page }) => {
   await openHome(page);
-  for (const name of ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"]) {
-    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  for (const [name] of ACTIONS) {
+    const link = page.locator(".actions").getByRole("link", { name, exact: true });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
   }
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   await expect(page.locator(".hero-credit")).toBeInViewport();
@@ -36,7 +38,7 @@ test("au doigt : le balayage vertical fait défiler, le balayage horizontal tour
     await send("touchEnd");
   };
 
-  await swipe({ x: 330, y: 180 }, { x: -220 });
+  await swipe({ x: 330, y: 220 }, { x: -220 });
   await expect.poll(() => turn(page)).not.toBe(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 

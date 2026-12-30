@@ -106,11 +106,6 @@ export const frExplorateur = {
     changeLayer: "Changer de couche",
   },
   /** Fond de carte et vue 2D/3D, repliés dans un menu quand la carte est petite (fenêtre ou téléphone). */
-  mapMenu: {
-    short: "Fond de carte",
-    label: "Fond de carte et vue 2D ou 3D",
-    popup: "Fond et vue de la carte",
-  },
   mapSize: {
     windowTitle: "Carte",
     moveWindow: "Déplacer la carte",
@@ -120,7 +115,7 @@ export const frExplorateur = {
     hideShort: "Masquer",
     enlarge: "Agrandir la carte",
     hide: "Masquer la carte",
-    reopen: "Rouvrir la carte",
+    reopen: "Afficher la carte",
     seeMap: "Voir la carte",
     backTo: { sortie: "Revenir à la préparation", meteo: "Revenir aux conditions", trace: "Revenir à la sortie", explorer: "Revenir aux lieux et couches" },
     controls: "Taille de la carte",

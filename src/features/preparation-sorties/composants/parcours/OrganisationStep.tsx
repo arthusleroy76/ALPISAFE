@@ -18,6 +18,8 @@ import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
+import { organisationTexts } from "@/shared/i18n/fr-organisation";
+import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
 import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
 import { AccessFolds, type Access } from "./AccessFolds";
@@ -32,16 +34,20 @@ import { useTrackRead } from "./useTrack";
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
 const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
-const MissingBlock = () => <p role="alert" className="notice notice-warn">{fr.prepare.organisation.parkingsMissing}</p>;
+const MissingBlock = () => <p role="alert" className="notice notice-warn">{organisationTexts.parkingsMissing}</p>;
+/** À la demande : la fiche et la recherche du catalogue ne pèsent que si une nuit est prévue. */
+const NightHut = dynamic(() => import("@/features/refuges/composants/catalogue/NightHut").catch(() => ({ default: MissingBlock })), {
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
+});
 const loadKit = () => import("./KitBody");
 const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock })), {
-  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
 });
 const loadHuts = () => import("./HutsBody");
 const HutsBody = dynamic(() => loadHuts().catch(() => ({ default: MissingBlock })), {
-  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
 });
-const t = fr.prepare.organisation;
+const t = organisationTexts;
 const NO_PISTES: LngLat[][] = [];
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
 
@@ -56,17 +62,31 @@ function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
     update(settleHut);
   };
   const dropped = renamed && night.booking === "a-faire";
+  /** Dit le dépli ou le repli demandé ici, jamais à l'ouverture de la page. */
+  const [said, setSaid] = useState("");
+  const plan = (planned: boolean) => {
+    set({ planned });
+    setSaid(planned ? nightTexts.opened : nightTexts.closed);
+  };
+  // Un nom réécrit à la main ne désigne plus la fiche choisie.
+  const write = (hut: string) => update((now) => {
+    const next: Night = { ...now.prep!.night, hut };
+    delete next.hutId;
+    return withContent(now, "organisation", { prep: { night: next } });
+  });
   return (
     <li>
       <h2>{t.eve}</h2>
       <p className="prep-question" aria-hidden="true">{t.question}</p>
       <Segmented<"oui" | "non" | "">
         legend={t.question} value={night.planned === null ? "" : night.planned ? "oui" : "non"}
-        options={[{ value: "oui", label: t.yes }, { value: "non", label: t.no }]} onChange={(value) => set({ planned: value === "oui" })}
+        options={[{ value: "oui", label: t.yes }, { value: "non", label: t.no }]} onChange={(value) => plan(value === "oui")}
       />
+      <p role="status" className="sr-only">{said}</p>
       {night.planned && (
         <div className="prep-night">
-          <div className="field"><label>{t.hut}<input type="text" maxLength={HUT_MAX} value={night.hut} onChange={(event) => set({ hut: event.target.value })} onBlur={settle} /></label></div>
+          <div className="field"><label>{t.hut}<input type="text" maxLength={HUT_MAX} value={night.hut} onChange={(event) => write(event.target.value)} onBlur={settle} /></label></div>
+          {providers.catalogue.enabled && <NightHut hut={night.hut} hutId={night.hutId} onPick={(name, id) => update((now) => chooseHut(now, name.slice(0, HUT_MAX), id))} />}
           <HutSearch key={outing.main?.text.length ?? 0} area={area} onPick={(name) => update((now) => chooseHut(now, name))} />
           <p className="prep-question" aria-hidden="true">{t.booking}</p>
           <Segmented<Night["booking"]> legend={t.booking} value={night.booking} options={BOOKINGS.map((value) => ({ value, label: t.bookings[value] }))} onChange={(booking) => set({ booking })} />
@@ -213,7 +233,7 @@ function Body() {
         <CorridorHuts
           key={`${outing.id}-${placeKey(place)}`} place={place} attached={attached} unreadable={failed} segments={segments}
           attachHref={`${prepHref("lieu", outing.id)}#changer`} today={localDay(new Date())} hut={outing.prep!.night.hut}
-          onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
+          onPick={outing.prep!.night.planned ? (name, id) => update((now) => chooseHut(now, name.slice(0, HUT_MAX), id)) : null}
         />
       )}
       <HutNotes key={`huts-${outing.id}`} outing={outing} area={searchArea(place, attached, segments)} />

@@ -1,7 +1,7 @@
 /** Textes de la vue par étages d'altitude et de la hauteur de neige, hors de `fr.ts` : ils ne pèsent que sur la carte, pas sur les pages de texte. */
 export const altitudeTexts = {
   title: "Par étages d’altitude",
-  intro: "Trois altitudes côte à côte, avec le même modèle que la prévision ci-dessus. Rien ne part avant ton clic.",
+  intro: "Trois altitudes, même modèle que ci-dessus. Rien ne part avant ton clic.",
   pastDays: "Les 14 derniers jours, d’après le modèle",
   pastDaysNotLoaded: "Ce bloc n’a pas pu se charger. Retrouve du réseau, puis recharge la page.",
   sendTrace: (coordinates: string) => `Quand tu demandes, des points de ta trace partent chez Open-Meteo (Suisse), avec l’adresse de connexion comme toute requête web : ${coordinates}. Le point choisi, lui, ne part pas dans cette demande.`,

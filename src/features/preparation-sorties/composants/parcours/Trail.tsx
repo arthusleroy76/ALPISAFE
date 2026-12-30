@@ -14,8 +14,9 @@ export function Sign({ state }: { state: PrepState }) {
       {state === "renseignee" && <circle cx="9" cy="9" r="6.5" fill="currentColor" />}
       {state === "verifiee" && (
         <>
-          <circle cx="9" cy="9" r="8" fill="currentColor" />
-          <path d="M5 9.4l2.7 2.6L13 6.4" fill="none" stroke="var(--sign-back, var(--as-bg))" strokeWidth="2" />
+          {/* Couleurs en CSS : le vert d'une étape validée. */}
+          <circle cx="9" cy="9" r="8" />
+          <path d="M5 9.4l2.7 2.6L13 6.4" fill="none" strokeWidth="2" />
         </>
       )}
       {state === "a-revoir" && <path d="M9 1.5L16.5 9 9 16.5 1.5 9z" fill="var(--sign-back, var(--as-bg))" stroke="var(--as-warn)" strokeWidth="2.25" />}

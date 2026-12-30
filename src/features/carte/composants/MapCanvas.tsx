@@ -5,9 +5,10 @@ import { structureImage } from "@/features/carte/style/structure-icons";
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent, type RasterTileSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useContext, useEffect, useEffectEvent, useRef } from "react";
+import { EnlargedMap } from "@/features/carte/composants/useMapSize";
 import { fitPadding, type Padding } from "@/features/carte/logique/frame";
-import { DEFAULT_3D_PITCH, type Orientation } from "@/features/carte/logique/view-mode";
+import { startPitch, type Orientation } from "@/features/carte/logique/view-mode";
 import type { Bounds } from "@/shared/trace/stats";
 import { cursorData } from "@/features/carte/style/gpx-data";
 import { registerTerrainProtocol } from "@/features/carte/relief/terrain-protocols";
@@ -20,10 +21,12 @@ setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)
 
 export type MapApi = {
   camera: () => Orientation;
+  moving: () => boolean;
   ease: (camera: Partial<Orientation>) => void;
   zoomBy: (delta: number) => void;
-  fit: (bounds: Bounds) => void;
-  flyTo: (center: [number, number], zoom: number) => void;
+  /** Sans `camera`, le cadrage garde l’inclinaison et l’orientation du moment. */
+  fit: (bounds: Bounds, camera?: Orientation) => void;
+  flyTo: (center: [number, number], zoom: number, camera?: Orientation) => void;
   /** Marges recouvertes par l'en-tête et le panneau : le centre de la carte devient celui de la partie visible. */
   pad: (padding: Padding) => void;
   reload: (sources: string[]) => void;
@@ -36,11 +39,11 @@ export type OverlayId = "slopes" | "computedSlopes" | "ignTraces" | "ignRelief" 
 const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "slopes-computed": "computedSlopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
 
 export type MapStatus = "ready" | "no-webgl";
-export type MapView = { lng: number; lat: number; zoom: number; /** Partie visible [ouest, sud, est, nord], donnée par la carte. */ bounds?: [number, number, number, number] };
+export type MapView = { lng: number; lat: number; zoom: number; bearing?: number; pitch?: number; /** Partie visible [ouest, sud, est, nord], donnée par la carte. */ bounds?: [number, number, number, number] };
 
 type Props = {
   styleInput: Omit<StyleInput, "contourTiles" | "demTiles">;
-  initialView: { center: [number, number]; zoom: number };
+  initialView: { center: [number, number]; zoom: number; bearing?: number; pitch?: number };
   /** Rotation et inclinaison à la souris ou au doigt, seulement en 3D. */
   rotation: boolean;
   cursor: { lon: number; lat: number } | null;
@@ -89,6 +92,11 @@ const FRENCH: MapWords = {
   title: "Carte des Alpes. Flèches pour se déplacer, plus et moins pour zoomer.",
   sources: "Afficher les sources",
   marker: (name) => `Repère : ${name}`,
+  gestures: {
+    windows: "Ctrl + molette pour zoomer la carte.",
+    mac: "⌘ + molette pour zoomer la carte.",
+    mobile: "Deux doigts pour déplacer la carte.",
+  },
 };
 
 let dem: { demTiles: string; contourTiles: string } | null = null;
@@ -165,12 +173,13 @@ export default function MapCanvas(props: Props) {
   const onMoveEnd = useEffectEvent((instance: MapLibreMap) => {
     const center = instance.getCenter();
     const bounds = instance.getBounds();
-    props.onView({ lng: center.lng, lat: center.lat, zoom: instance.getZoom(), bounds: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()] });
+    props.onView({ lng: center.lng, lat: center.lat, zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch(), bounds: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()] });
   });
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
   const onGlacierError = useEffectEvent((year: "1973" | "2023", error: unknown) => (props.onGlacierError ? props.onGlacierError(year) : console.warn(error)));
-  const cooperative = useEffectEvent(() => props.cooperativeGestures ?? false);
+  const cooperating = !useContext(EnlargedMap) && (props.cooperativeGestures ?? false);
+  const cooperative = useEffectEvent(() => cooperating);
   const onOverlayError = useEffectEvent(props.onOverlayError);
   const onWeatherError = useEffectEvent(props.onWeatherError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
@@ -178,7 +187,10 @@ export default function MapCanvas(props: Props) {
   const onPick = useEffectEvent(props.onPick);
   const onApi = useEffectEvent(props.onApi);
   const words = useEffectEvent(() => props.words ?? FRENCH);
-  const initial = useEffectEvent(() => ({ ...props.initialView, style: fullStyle(styleInput), pitch: styleInput.terrain ? DEFAULT_3D_PITCH : 0 }));
+  const initial = useEffectEvent(() => ({
+    center: props.initialView.center, zoom: props.initialView.zoom, bearing: props.initialView.bearing ?? 0,
+    pitch: startPitch(styleInput.terrain, props.initialView.pitch), style: fullStyle(styleInput),
+  }));
 
   useEffect(() => {
     let instance: MapLibreMap;
@@ -266,19 +278,20 @@ export default function MapCanvas(props: Props) {
         const marker = new Marker({ element, anchor: "center" }).setLngLat(position).addTo(instance);
         return () => void marker.remove();
       },
+      moving: () => instance.isMoving(),
       camera: () => ({ pitch: instance.getPitch(), bearing: instance.getBearing() }),
       // MapLibre supprime de lui-même l'animation quand « réduire les animations » est actif.
       ease: (camera) => instance.easeTo({ ...camera, duration: 700 }),
       zoomBy: (delta) => instance.easeTo({ zoom: instance.getZoom() + delta, duration: 250 }),
       // La marge de cadrage s'ajoute à ce que recouvrent déjà l'en-tête et le panneau, et évite ce qui est posé sur la carte.
-      fit: (bounds) => {
+      fit: (bounds, camera) => {
         const element = instance.getContainer();
         const covered = { top: 0, right: 0, bottom: 0, left: 0, ...instance.getPadding() };
         const area = element.closest(".map-area") ?? element;
         const chrome = [...area.querySelectorAll(MAP_CHROME)].map((item) => item.getBoundingClientRect());
-        instance.fitBounds(bounds, { padding: fitPadding(element.getBoundingClientRect(), covered, chrome), maxZoom: 14, pitch: instance.getPitch(), bearing: instance.getBearing(), duration: 900 });
+        instance.fitBounds(bounds, { padding: fitPadding(element.getBoundingClientRect(), covered, chrome), maxZoom: 14, pitch: camera?.pitch ?? instance.getPitch(), bearing: camera?.bearing ?? instance.getBearing(), duration: 900 });
       },
-      flyTo: (center, zoom) => instance.flyTo({ center, zoom, speed: 1.4 }),
+      flyTo: (center, zoom, camera) => instance.flyTo({ center, zoom, ...camera, speed: 1.4 }),
       pad: (padding) => {
         const now = instance.getPadding();
         // Sans changement, on n'interrompt pas un déplacement en cours.
@@ -365,6 +378,10 @@ export default function MapCanvas(props: Props) {
   useEffect(() => {
     map.current?.doubleClickZoom[drawing ? "disable" : "enable"]();
   }, [drawing]);
+
+  useEffect(() => {
+    map.current?.cooperativeGestures[cooperating ? "enable" : "disable"]();
+  }, [cooperating]);
 
   useEffect(() => {
     if (map.current) applyRotation(map.current, rotation);

@@ -3,6 +3,7 @@ import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
 import { frAllerA } from "@/shared/i18n/fr-aller-a";
 import { infoNav, mainNav } from "@/ui/layout/nav";
 import { providers } from "@/shared/providers";
+import { NavDot } from "./NavDot";
 import { NavLinks } from "./NavLinks";
 import { NightMarker } from "./NightMarker";
 import { ThemeToggle } from "@/ui/composants/ThemeToggle";
@@ -21,6 +22,7 @@ export function SiteHeader() {
       <AllerAButton texts={frAllerA.shell} webcams={webcamsConfigured} />
       <ThemeToggle />
       <NightMarker />
+      <NavDot />
     </header>
   );
 }

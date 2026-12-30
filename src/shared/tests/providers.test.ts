@@ -214,6 +214,14 @@ describe("NASA GIBS (neige vue du satellite)", () => {
 
 describe("réseau gardiens", () => {
   const accounts = { NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" };
+  it("éteint les avis partagés sans drapeau, sans comptes ou sans catalogue", () => {
+    const accounts = { NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "k" };
+    expect(createProviders({ ...accounts }).reviews.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_REFUGES_AVIS: "true" }).reviews.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_AVIS: "true", NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).reviews.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_AVIS: "true" }).reviews).toEqual({ enabled: true });
+  });
+
   it("éteint par défaut, allumé seulement avec son drapeau, les comptes et le catalogue", () => {
     expect(createProviders({}).guardians.enabled).toBe(false);
     expect(createProviders(accounts).guardians.enabled).toBe(false);

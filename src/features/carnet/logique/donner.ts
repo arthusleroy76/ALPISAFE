@@ -75,7 +75,7 @@ function toGive(outing: SavedOuting, id: string, now: Date): SavedOuting {
       place: givenPlace(prep.place, title),
       access: prep.access,
       triggers: prep.triggers,
-      night: { ...EMPTY_PREP.night, planned: prep.night.planned, hut: prep.night.hut },
+      night: { ...EMPTY_PREP.night, planned: prep.night.planned, hut: prep.night.hut, ...(prep.night.hutId && { hutId: prep.night.hutId }) },
     },
   };
 }

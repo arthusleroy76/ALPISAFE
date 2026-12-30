@@ -32,10 +32,9 @@ export default function OutilsPage() {
             </li>
           ))}
         </ul>
-        <p>
-          <Link href="/fr/sources">Sources et données</Link>
-          {" · "}
-          <Link href="/fr/securite">Sécurité et limites</Link>
+        <p className="liens">
+          <Link className="button button-quiet button-petit" href="/fr/sources">Sources et données</Link>
+          <Link className="button button-quiet button-petit" href="/fr/securite">Sécurité et limites</Link>
         </p>
       </TextPage>
       <SiteFooter />

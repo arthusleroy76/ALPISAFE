@@ -43,7 +43,7 @@ function Lines({ lines, edit }: { lines: ReviewLine[]; edit?: ReviewEdit }) {
             {line.detail && <p className="hint">{line.detail}</p>}
           </div>
           {edit && line.action && (
-            <Link href={`${prepHref(line.step, edit.id)}${line.id === "date" ? "#date" : ""}`} aria-label={`${line.action} : ${line.title} (${labelOf(line.step)})`}>{line.action}</Link>
+            <Link className="link-action" href={`${prepHref(line.step, edit.id)}${line.id === "date" ? "#date" : ""}`} aria-label={`${line.action} : ${line.title} (${labelOf(line.step)})`}>{line.action}</Link>
           )}
         </li>
       ))}
@@ -138,7 +138,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
                 <li key={danger.id}>{danger.name}{danger.note && <p className="hint prep-line-text">{danger.note}</p>}</li>
               ))}
             </ul>
-            {edit && !done && <p className="prep-links"><Link href={`${prepHref("conditions", edit.id)}#dangers`}>{DANGERS_HEAD.cards}</Link></p>}
+            {edit && !done && <p className="prep-links"><Link className="link-action" href={`${prepHref("conditions", edit.id)}#dangers`}>{DANGERS_HEAD.cards}</Link></p>}
           </div>
         </section>
       )}
@@ -149,7 +149,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           <div>
             <KeptHutList huts={outing.huts} classes={{ list: "prep-list prep-keptlist", link: "prep-fiche" }} />
             <KeptHutCredit />
-            {edit && <p className="prep-links prep-huts-edit"><Link href={prepHref("organisation", edit.id)}>{t.editHuts}</Link></p>}
+            {edit && <p className="prep-links prep-huts-edit"><Link className="link-action" href={prepHref("organisation", edit.id)}>{t.editHuts}</Link></p>}
           </div>
         </section>
       )}

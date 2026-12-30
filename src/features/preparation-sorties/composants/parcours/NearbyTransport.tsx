@@ -26,7 +26,7 @@ export default function NearbyTransport({ from, placeHref, outingDate, onMark }:
       {from.kind === "place" && from.massif && (
         <>
           <p>{t.massif}</p>
-          <p className="prep-links"><Link href={placeHref}>{t.choosePlace}</Link></p>
+          <p className="prep-links"><Link className="link-action" href={placeHref}>{t.choosePlace}</Link></p>
         </>
       )}
       <ParkingsSection parkings={parkings} origin={from.kind} point={from.point} outingDate={outingDate} onShow={show(frParkings.unnamed)} onShowStop={show(frStops.unnamed)} />

@@ -53,12 +53,10 @@ export default function HowItWorksPage() {
           <p>{t.who.intro}</p>
           <ul>{t.who.commitments.map((line) => <li key={line}>{line}</li>)}</ul>
           <p>{t.who.limit}</p>
-          <p>
-            <Link href="/fr/mentions-legales" prefetch={false}>{t.who.links.legal}</Link>
-            {" · "}
-            <Link href="/fr/sources" prefetch={false}>{t.who.links.sources}</Link>
-            {" · "}
-            <Link href="/fr/securite" prefetch={false}>{t.who.links.safety}</Link>
+          <p className="liens">
+            <Link className="button button-quiet button-petit" href="/fr/mentions-legales" prefetch={false}>{t.who.links.legal}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/sources" prefetch={false}>{t.who.links.sources}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/securite" prefetch={false}>{t.who.links.safety}</Link>
           </p>
         </section>
         <section aria-labelledby="calculs">
@@ -89,7 +87,7 @@ export default function HowItWorksPage() {
         <section aria-labelledby="reprend">
           <h2 id="reprend">{t.summary.reprend}</h2>
           {t.taken.map((line) => <p key={line}>{line}</p>)}
-          <p><Link href="/fr/sources" prefetch={false}>{t.who.links.sources}</Link></p>
+          <p><Link className="button button-quiet button-petit" href="/fr/sources" prefetch={false}>{t.who.links.sources}</Link></p>
         </section>
         <section aria-labelledby="jamais">
           <h2 id="jamais">{t.summary.jamais}</h2>
@@ -112,7 +110,7 @@ export default function HowItWorksPage() {
           <h2 id="signaler">{t.summary.signaler}</h2>
           <p>{t.report.text}</p>
           <p>{t.report.emergency}</p>
-          <p><a href={mailtoHref(t.report.subject, t.report.body)}>{t.report.link}</a></p>
+          <p><a className="button button-quiet button-petit" href={mailtoHref(t.report.subject, t.report.body)}>{t.report.link}</a></p>
           <p>{t.report.address} {CONTACT}.</p>
         </section>
       </TextPage>

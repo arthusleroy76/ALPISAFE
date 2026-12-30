@@ -10,7 +10,7 @@ import { OFFICIAL_SOURCES } from "@/features/refuges/logique/catalogue/officiel"
 import { HUTS_MAX } from "@/features/preparation-sorties/logique/sortie/huts";
 import { HUT_COMMENTS_MAX } from "@/features/refuges/logique/comments";
 import { CENTER_RADIUS_M, LIST_LIMIT, TRACK_MARGIN_M } from "@/features/refuges/logique/refuges";
-import { fr } from "@/shared/i18n/fr";
+import { hutListTexts } from "@/shared/i18n/fr-refuges-liste";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { frOuverture } from "@/shared/i18n/fr-refuges-ouverture";
@@ -67,8 +67,8 @@ function refugesInfo(): Contenu {
     recherche: `${panelHref("explorer")}&section=refuges`,
     fait,
     limitesTitle: s.limitesTitle,
-    limites: [fr.refuges.lead, s.limitesEmpty, opens ? fr.refuges.missingWithOsm : fr.refuges.missing, s.limitesTexts, fr.refuges.access],
-    confidentialite: [fr.refuges.sent, ...(opens ? [fr.refuges.sentOpening] : []), frExplorateur.privacy(providers.accounts.enabled).join(" ")],
+    limites: [hutListTexts.lead, s.limitesEmpty, opens ? hutListTexts.missingWithOsm : hutListTexts.missing, s.limitesTexts, hutListTexts.access],
+    confidentialite: [hutListTexts.sent, ...(opens ? [hutListTexts.sentOpening] : []), frExplorateur.privacy(providers.accounts.enabled).join(" ")],
     sources: (
       <>
         <li>
@@ -134,26 +134,17 @@ export default function OutilRefugesPage() {
           <ul>
             {c.sources}
           </ul>
-          <p>
+          <p className="liens">
             {!providers.catalogue.enabled && (
-              <>
-                <Link href={c.recherche}>{t.sansCatalogue.carteLink}</Link>
-                {" · "}
-              </>
+              <Link className="button button-quiet button-petit" href={c.recherche}>{t.sansCatalogue.carteLink}</Link>
             )}
-            <Link href="/fr/sources">{t.sourcesLink}</Link>
-            {" · "}
-            <Link href="/fr/securite">{t.securiteLink}</Link>
-            {" · "}
-            <Link href="/fr/outils/gpx">{t.gpxLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/sources">{t.sourcesLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/securite">{t.securiteLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/outils/gpx">{t.gpxLink}</Link>
             {providers.weather.enabled && (
-              <>
-                {" · "}
-                <Link href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
-              </>
+              <Link className="button button-quiet button-petit" href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
             )}
-            {" · "}
-            <Link href="/fr/outils/sac-et-checklist">{t.sacLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/outils/sac-et-checklist">{t.sacLink}</Link>
           </p>
         </section>
       </TextPage>

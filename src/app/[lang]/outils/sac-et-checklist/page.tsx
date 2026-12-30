@@ -83,7 +83,7 @@ export default function OutilSacPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <p><Link href="/fr/hors-ligne">{t.horsLigneLink}</Link></p>
+          <p><Link className="button button-quiet button-petit" href="/fr/hors-ligne">{t.horsLigneLink}</Link></p>
         </section>
         <section aria-labelledby="limites">
           <h2 id="limites">{t.limitesTitle}</h2>
@@ -106,23 +106,15 @@ export default function OutilSacPage() {
           <ul>
             <li>{t.sources}</li>
           </ul>
-          <p>
-            <Link href="/fr/sources">{t.sourcesLink}</Link>
-            {" · "}
-            <Link href="/fr/securite">{t.securiteLink}</Link>
-            {" · "}
-            <Link href="/fr/outils/gpx">{t.gpxLink}</Link>
+          <p className="liens">
+            <Link className="button button-quiet button-petit" href="/fr/sources">{t.sourcesLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/securite">{t.securiteLink}</Link>
+            <Link className="button button-quiet button-petit" href="/fr/outils/gpx">{t.gpxLink}</Link>
             {providers.weather.enabled && (
-              <>
-                {" · "}
-                <Link href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
-              </>
+              <Link className="button button-quiet button-petit" href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
             )}
             {providers.refuges.enabled && (
-              <>
-                {" · "}
-                <Link href="/fr/outils/refuges">{t.refugesLink}</Link>
-              </>
+              <Link className="button button-quiet button-petit" href="/fr/outils/refuges">{t.refugesLink}</Link>
             )}
           </p>
         </section>

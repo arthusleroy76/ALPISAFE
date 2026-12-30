@@ -87,7 +87,8 @@ export const frSecours = {
   form: {
     title: "Ton proche et tes moyens",
     optional: "Tout est facultatif. N’écris aucune information de santé.",
-    kept: "Gardé sur cet appareil. Le prénom et le téléphone ne partent ni dans un fichier donné, ni dans une copie de tes sorties, ni dans un compte : ils ne sortent que si tu imprimes la préparation. Le message à copier ou partager ne les contient pas : il dit le titre, le lieu, la date, le départ, le nombre de personnes, l’heure à laquelle s’inquiéter, les numéros, l’itinéraire et les coordonnées prévues. Ils ne remplissent pas l’envoi du programme, plus bas, dont le lien contient ce que tu y écris.",
+    kept: "Gardé sur cet appareil. Prénom et téléphone ne sortent que si tu imprimes la préparation.",
+    keptMore: "Gardé sur cet appareil. Le prénom et le téléphone ne partent ni dans un fichier donné, ni dans une copie de tes sorties, ni dans un compte : ils ne sortent que si tu imprimes la préparation. Le message à copier ou partager ne les contient pas : il dit le titre, le lieu, la date, le départ, le nombre de personnes, l’heure à laquelle s’inquiéter, les numéros, l’itinéraire et les coordonnées prévues. Ils ne remplissent pas l’envoi du programme, plus bas, dont le lien contient ce que tu y écris.",
     name: "Prénom à prévenir en cas de retard",
     phone: "Numéro à prévenir en cas de retard",
     means: "Moyens de communication emportés",

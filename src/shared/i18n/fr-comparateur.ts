@@ -14,7 +14,7 @@ export const frChoix = {
 export const frComparateur = {
   title: "Comparer les itinéraires",
   back: "Revenir à la liste",
-  lead: "Les colonnes suivent l’ordre dans lequel tu as coché. Aucune n’est classée ni notée : c’est à vous, la cordée, de choisir.",
+  lead: "Aucune colonne n’est classée ni notée : c’est à vous, la cordée, de choisir.",
   table: "Itinéraires côte à côte",
   scroll: "Fais défiler le tableau sur le côté pour voir les autres colonnes.",
   criterion: "Critère",

@@ -18,4 +18,4 @@
 .swatch-glacier-1973 { flex: none; border-top-color: #40c057; border-top-style: dashed; }
 .swatch-glacier-2023 { flex: none; border-top-color: #22b8cf; }
 /* Nom cliquable du tableau : du texte souligné, avec une cible de 44 px. */
-.glacier-nom { display: inline-flex; align-items: center; min-height: 44px; margin-block: -.6rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.glacier-nom { display: inline-flex; align-items: center; min-height: 44px; margin-block: -.6rem; padding: .2rem .75rem; border: 0; border-radius: .75rem; background: color-mix(in srgb, var(--as-ink) 7%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; }

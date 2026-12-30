@@ -37,7 +37,7 @@ const full = () => sortie("origine", {
     visited: ["lieu", "relire"],
     weather: { read: { askedAt: 1, day: "2027-02-13", copy: null }, note: "PRIVE-meteo" },
     terrain: [{ id: "t", kind: "perso", text: "PRIVE-terrain", observedOn: "2027-02-10", area: "PRIVE-zone", source: "PRIVE-source", addedOn: "", signs: [] }],
-    night: { planned: true, hut: "Refuge fictif", booking: "confirmee", bookedFor: "2027-02-14", bookedHut: "PRIVE-reservation" },
+    night: { planned: true, hut: "Refuge fictif", booking: "confirmee", bookedFor: "2027-02-14", bookedHut: "PRIVE-reservation", hutId: "r0123456789ab" },
     checked: { repli: 1_800_000_000_000 },
     checkedFor: { repli: "PRIVE-coche" },
   },
@@ -56,7 +56,7 @@ describe("donner une préparation", () => {
     expect(text).not.toContain('"done":true');
     expect(text).not.toContain('"origine"');
   });
-  it("garde la préparation et la trace, et arrive dans « Un jour » chez le destinataire", () => {
+  it("garde la préparation et la trace, et arrive sans date chez le destinataire", () => {
     const read = readCopy((writeGiven(full(), "neuf", now)).text);
     expect(read).toMatchObject({ status: "ok", given: true, unreadable: 0 });
     if (read.status !== "ok") return;
@@ -67,7 +67,7 @@ describe("donner une préparation", () => {
       checklist: [{ label: "Crampons", done: false }],
       planB: { note: "Repli par la piste", limit: "11:30" },
       checkpoints: [{ name: "Col", index: 1 }],
-      prep: { access: "Car jusqu’au pont", triggers: "Vent fort", night: { planned: true, hut: "Refuge fictif", booking: "a-faire" }, period: null },
+      prep: { access: "Car jusqu’au pont", triggers: "Vent fort", night: { planned: true, hut: "Refuge fictif", booking: "a-faire", hutId: "r0123456789ab" }, period: null },
     });
     const track = parseGpx(outing.main!.text);
     expect(track.segments[0].points).toEqual([{ lat: 45, lon: 6, ele: 1000, time: null }, { lat: 45.02, lon: 6.02, ele: 1800, time: null }]);
