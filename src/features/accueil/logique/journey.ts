@@ -18,6 +18,8 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const START: Stop = { along: 0.02, follow: 0.2, azimuth: 70, elevation: 17, distance: 22, shift: 0.11 };
 /** Dernière vue : la trace entière. */
 const OVERVIEW: Stop = { along: 1, follow: 0.12, azimuth: 92, elevation: 52, distance: 34, shift: 0.11 };
+/** « Réduire les animations » : une seule image, tout le fil visible, le massif à droite du titre. */
+export const STILL: Stop = { along: 1, follow: 0.15, azimuth: 92, elevation: 44, distance: 34, shift: 0.18 };
 /** Vues qui gardent le point en vue, relevées le long du fil : les catégories se répartissent entre elles. */
 const ALONG: Stop[] = [
   { along: 0.19, follow: 0.86, azimuth: 75, elevation: 28, distance: 13, shift: 0 },

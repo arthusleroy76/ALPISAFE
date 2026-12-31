@@ -55,6 +55,14 @@ test("une catégorie par écran, à gauche puis à droite : la trace avance jusq
     previous = await progress(page);
     const box = (await link.boundingBox())!;
     const { width, height } = page.viewportSize()!;
+    for (const [other] of ACTIONS) if (other !== name) await expect(action(page, other), `« ${other} » hors de l'écran de « ${name} »`).not.toBeInViewport();
+    // La caméra rejoint sa vue en douceur : le point se juge une fois arrêté.
+    let last: number[] = [];
+    await expect.poll(async () => {
+      const [before, now] = [last, await dot(page)];
+      last = now;
+      return before.length > 0 && now.every((value, axis) => Math.abs(value - before[axis]) < 0.002);
+    }, { message: `caméra arrêtée sur « ${name} »`, intervals: [400], timeout: 20_000 }).toBe(true);
     await expect.poll(async () => {
       const [x, y] = await dot(page);
       const covered = x * width > box.x && x * width < box.x + box.width && y * height > box.y && y * height < box.y + box.height;
@@ -70,6 +78,23 @@ test("une catégorie par écran, à gauche puis à droite : la trace avance jusq
   await expect(limit.getByRole("link")).toHaveAttribute("href", "/fr/securite");
   await scrollTo(page, "top");
   await expect.poll(() => progress(page)).toBeLessThanOrEqual(0.05);
+});
+
+test("la première catégorie, visible dès l'ouverture, ne clignote pas quand le script arrive", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { opacities: Set<string> };
+    seen.opacities = new Set();
+    const look = () => {
+      const first = document.querySelector(".actions .revele");
+      if (first) seen.opacities.add(getComputedStyle(first).opacity);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-anime", "");
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => [...(window as unknown as { opacities: Set<string> }).opacities])).toEqual(["1"]);
 });
 
 test("le point rouge avance à chaque cran de molette", async ({ page }) => {

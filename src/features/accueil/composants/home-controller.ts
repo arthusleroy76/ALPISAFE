@@ -3,16 +3,13 @@
  * caméra, la souris éclaire le relief, les gestes le tournent, et le rendu s'arrête quand l'onglet est masqué.
  */
 import { clampTurn } from "@/features/accueil/logique/camera";
-import { glide, homeJourney, journeyAt, stopAnchors, stopAt, type Stop } from "@/features/accueil/logique/journey";
+import { glide, homeJourney, journeyAt, STILL, stopAnchors, stopAt, type Stop } from "@/features/accueil/logique/journey";
 import { decodeRelief, type ReliefData } from "@/features/accueil/logique/relief";
 import { createFrameQueue } from "./frame-queue";
 import type { MountainScene } from "./mountain-scene";
 import { sceneColors } from "./scene-colors";
 
 type Status = "pending" | "loading" | "ready" | "static" | "fallback";
-
-/** « Réduire les animations » : une seule image, tout le fil visible, le massif à droite du titre. */
-const STILL: Stop = { along: 1, follow: 0.15, azimuth: 92, elevation: 44, distance: 34, shift: 0.18 };
 
 function supportsWebgl2() {
   const context = document.createElement("canvas").getContext("webgl2");

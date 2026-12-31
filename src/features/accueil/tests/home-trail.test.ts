@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import data from "@/features/accueil/logique/relief-ecrins.json";
 import { inSight, stopCamera } from "@/features/accueil/logique/camera";
-import { homeJourney, stopAt } from "@/features/accueil/logique/journey";
+import { homeJourney, STILL, stopAt } from "@/features/accueil/logique/journey";
 import { decodeRelief, encodeHeights, heightAt, surfaceHeightAt, toWorld, type Relief, type ReliefData } from "@/features/accueil/logique/relief";
 import { bakedTrail, cameraTrack, drapedRoute, EXAGGERATION, pointAlong, THREAD_LIFT } from "@/features/accueil/logique/route";
 import { findTrail, TRAIL_WAYPOINTS, type Waypoint } from "@/features/accueil/logique/trail";
@@ -127,6 +127,14 @@ describe("la trace des Écrins", () => {
     }
     expect(hidden).toEqual([]);
     expect(seen / between).toBeGreaterThan(0.85); // et presque tout le long du trajet
+  });
+
+  it("garde le point d'arrivée en vue sur l'image fixe de « réduire les animations »", () => {
+    const scene = drapedRoute(relief, bakedTrail(relief), THREAD_LIFT, EXAGGERATION);
+    const head = pointAlong(scene, STILL.along);
+    for (const aspect of [1.6, 0.46]) {
+      expect(inSight(relief, stopCamera(STILL, cameraTrack(scene)(STILL.along), aspect).position, head, EXAGGERATION), `format ${aspect}`).toBe(true);
+    }
   });
 });
 

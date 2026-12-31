@@ -10,6 +10,11 @@ type Glyph = { element: HTMLElement; x: number; y: number; force: number };
 function animate(root: HTMLElement): () => void {
   const listeners = new AbortController();
   const on = { signal: listeners.signal };
+  // Une catégorie déjà à l'écran reste là : la cacher pour la faire réapparaître la ferait clignoter.
+  for (const element of root.querySelectorAll(".revele")) {
+    const { top, bottom } = element.getBoundingClientRect();
+    if (top < window.innerHeight && bottom > 0) element.setAttribute("data-vu", "");
+  }
   root.dataset.anime = "";
 
   const seen = new IntersectionObserver(
