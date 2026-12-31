@@ -42,7 +42,10 @@ function Hero() {
         <button type="button" data-tourner="-15" aria-label="Tourner le relief vers la gauche"><Icon name="rotateLeft" /></button>
         <button type="button" data-tourner="15" aria-label="Tourner le relief vers la droite"><Icon name="rotateRight" /></button>
       </div>
-      <KineticText id="accroche" text="Lis la montagne avant d’y aller." />
+      <div>
+        <KineticText id="accroche" lang="en" text="MOUNTAIN DONT DISCRIMINATE" />
+        <p className="traduction revele">La montagne ne discrimine pas.</p>
+      </div>
     </section>
   );
 }

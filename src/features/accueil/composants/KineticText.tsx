@@ -2,9 +2,9 @@ import { Fragment, type CSSProperties } from "react";
 import { splitLetters } from "@/features/accueil/logique/letters";
 
 /** Titre découpé en lettres pour l'animation. Les lecteurs d'écran entendent la phrase entière. */
-export function KineticText({ text, id }: { text: string; id?: string }) {
+export function KineticText({ text, id, lang }: { text: string; id?: string; lang?: string }) {
   return (
-    <h1 id={id} className="kinetic" aria-label={text}>
+    <h1 id={id} lang={lang} className="kinetic" aria-label={text}>
       {splitLetters(text).map((word, i) => (
         <Fragment key={i}>
           {i > 0 ? " " : null}
