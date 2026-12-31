@@ -34,11 +34,8 @@
 
 /* Moins d'un écran : la première catégorie se voit dès l'ouverture et invite à défiler. */
 .hero.etage { align-items: flex-start; min-height: calc(72svh - var(--header-h)); padding-block: 1.25rem 2rem; }
-/* Affiche : capitales grasses et serrées, sur trois lignes. Rouge relevé sur l'image fournie le 31/12/2026.
-   Le masque donne aux lettres le grain d’une encre imprimée, sans les trouer ; `no-clip` garde l'ombre qui dépasse. */
-.hero h1 { font-size: clamp(2.2rem, 9.6vw, 8.5rem); font-weight: 800; line-height: .86; letter-spacing: -.045em; padding-bottom: .06em; color: #ea2120; text-shadow: 0 0 .05em rgb(234 33 32 / .4), 0 0 .3em rgb(234 33 32 / .4); mask: url("./grain-titre.svg") 0 0 / 640px no-clip; }
-/* Traduction : même rouge, grasse, sur un halo noir ; sans lui, elle se perd dans la neige du relief. */
-.hero .traduction { width: fit-content; text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 10px #000, 0 0 18px #000, 0 0 30px #000; margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: #ea2120; }
+.hero h1 { font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; }
+.traduction { margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.2; letter-spacing: -.02em; }
 
 /* Une catégorie par écran, à gauche puis à droite, sous le point rouge qui reste vers le milieu. */
 .actions { margin: 0; padding: 0; list-style: none; }
@@ -69,7 +66,7 @@
   --f: 0;
   display: inline-block;
   transform: translateY(calc(var(--f) * -.08em));
-  font-variation-settings: "wght" calc(800 + var(--f) * 100);
+  font-variation-settings: "wght" calc(400 - var(--f) * 120 + var(--f) * var(--f) * 420);
 }
 
 /* Apparitions : uniquement quand le mouvement est permis (`data-anime`). */
@@ -85,8 +82,8 @@
 @media (max-width: 899px) {
   /* Sous les boutons de rotation. */
   .hero.etage { padding-top: 4.5rem; }
-  .hero h1 { font-size: clamp(2.2rem, 12.5vw, 5.5rem); }
+  .hero h1 { font-size: clamp(2.2rem, 13vw, 5.5rem); line-height: .9; }
 }
 
 /* Contraste forcé : le système pose un fond derrière chaque ligne ; serrées, elles se couperaient. */
-@media (forced-colors: active) { .hero h1 { line-height: 1.1; mask: none; } }
+@media (forced-colors: active) { .hero h1 { line-height: 1.1; } }

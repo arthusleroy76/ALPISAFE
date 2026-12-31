@@ -106,13 +106,13 @@ test.describe("accueil Glacier", () => {
     const title = page.locator("h1");
     const style = await title.evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight, shadow: getComputedStyle(el).textShadow }));
     expect(style.size).toBeGreaterThanOrEqual(94);
-    expect(style.weight).toBe("800");
-    expect(style.shadow, "léger halo du même rouge").toContain("rgba(234, 33, 32");
+    expect(style.weight).toBe("400");
+    expect(style.shadow, "ombre légère teintée glacier").toContain("rgba(72, 96, 178");
     const letter = page.locator("h1 .lettre").nth(2);
     await page.waitForTimeout(1500);
     const box = (await letter.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
-    await expect.poll(() => letter.evaluate((el) => Number(/"wght" ([\d.]+)/.exec(getComputedStyle(el).fontVariationSettings)?.[1] ?? 800))).toBeGreaterThan(850);
+    await expect.poll(() => letter.evaluate((el) => Number(/"wght" ([\d.]+)/.exec(getComputedStyle(el).fontVariationSettings)?.[1] ?? 400))).toBeGreaterThan(450);
     expect(await letter.evaluate((el) => getComputedStyle(el).color)).toBe(await title.evaluate((el) => getComputedStyle(el).color));
   });
 

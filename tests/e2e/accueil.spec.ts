@@ -156,7 +156,7 @@ test("les lettres du titre répondent à la souris, puis se reposent", async ({ 
   const box = (await letter.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
   await expect.poll(() => force(page, 1)).toBeGreaterThan(0.5);
-  expect(await force(page, 22)).toBeLessThan(0.05);
+  expect(await force(page, 25)).toBeLessThan(0.05);
   await page.mouse.move(1200, 780, { steps: 4 });
   await expect.poll(() => force(page, 1)).toBeLessThan(0.05);
 });
