@@ -1,6 +1,6 @@
 import type { ParsedGpx } from "@/shared/gpx/types";
 import type { TrackStats } from "@/shared/trace/stats";
-import { ELEVATED_NAME } from "./draw";
+import { ELEVATED_NAME } from "./drawn";
 
 /**
  * Vrai quand les altitudes d'une trace jointe viennent du modèle de relief : le fichier le dit, le tracé fait à la

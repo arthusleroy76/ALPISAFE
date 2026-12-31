@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { confirmStep, withoutTrack } from "@/features/preparation-sorties/logique/parcours/draft";
-import { isDrawn } from "@/features/preparation-sorties/logique/sortie/drawn";
+import { isDrawn, isDrawnText } from "@/features/preparation-sorties/logique/sortie/drawn";
 import { prepStates } from "@/features/preparation-sorties/logique/parcours/states";
 import { routeWarning, trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { setOf } from "@/features/itineraires/logique/official-sets";
@@ -58,7 +58,7 @@ export function TrackStatus({ outing, track, children }: { outing: SavedOuting; 
           {origin.source === "c2c" && <RouteCredit origin={origin} />}
         </>
       ) : (
-        <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{isDrawn(main.fileName, track) ? t.drawnTrack : t.fileTrack(main.fileName)}</p>
+        <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{isDrawn(main.fileName, track) || isDrawnText(main.text) ? t.drawnTrack : t.fileTrack(main.fileName)}</p>
       )}
       {reasons.length > 0 && (
         <>

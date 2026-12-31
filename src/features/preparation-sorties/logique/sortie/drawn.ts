@@ -12,6 +12,18 @@ export const DRAWN_FILE = "trace-a-la-main.gpx";
 export const isDrawn = (fileName: string, gpx: ParsedGpx | null) =>
   fileName === DRAWN_FILE || gpx?.segments[0]?.name === DRAWN_NAME || gpx?.segments[0]?.name === ELEVATED_NAME;
 
+/** La route d'un tracé dessiné et son premier point, lus dans le texte écrit par `buildGpx`. */
+const DRAWN_ROUTE = /<rte><name>Tracé à la main(?:, altitudes du relief)?<\/name>.*\n<rtept lat="([^"]+)" lon="([^"]+)"/;
+
+export const isDrawnText = (text: string) => DRAWN_ROUTE.test(text);
+
+/** Vrai quand le lieu de la sortie n'est pas le premier point du tracé dessiné : ce qui suit le lieu ne suit pas le tracé. */
+export function drawnAway({ main, prep }: { main: { text: string } | null; prep?: { place?: { lat: number; lng: number } | null } | null }): boolean {
+  const start = main && DRAWN_ROUTE.exec(main.text);
+  const place = prep?.place;
+  return !!start && !!place && (Number(start[1]) !== place.lat || Number(start[2]) !== place.lng);
+}
+
 /** Une route d'un seul tenant, sans altitude ajoutée : ses points sont ceux que la personne a posés. */
 export function isResumable(gpx: ParsedGpx): boolean {
   const [segment, ...others] = gpx.segments;

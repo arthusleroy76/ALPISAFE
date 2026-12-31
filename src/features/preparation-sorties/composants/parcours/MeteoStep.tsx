@@ -1,5 +1,7 @@
 "use client";
 
+import { drawnAway } from "@/features/preparation-sorties/logique/sortie/drawn";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
@@ -178,6 +180,7 @@ function Body() {
   if (!providers.weather.enabled) return <p className="notice">{t.disabled}</p>;
   return (
     <>
+      {drawnAway(outing) && <p className="notice">{placeTexts.awayBulletin(place.name)}</p>}
       <Forecast key={outing.id} outing={outing} place={place} />
       {/* Après la prévision : la carte ne repousse pas les valeurs hors du premier écran. */}
       <MiniMap step="meteo" />

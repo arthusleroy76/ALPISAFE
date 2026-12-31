@@ -29,3 +29,19 @@ Le tracé à la main n'existait que dans l'ancienne carte (`/fr/carte/outils`). 
 - Les pentes, l'orientation et l'horaire d'un tracé à la main se lisent le long des lignes droites, pas d'un chemin.
 - Un lieu gardé peut être loin du tracé : météo et bulletins restent ceux du lieu.
 - Aucune nouvelle source, aucune migration.
+
+## Relecture et avis montagne (31/12/2026)
+
+- La carte agrandie rend la page à la fin du dessin. Le reste de la page y est inerte : on n'abandonne qu'après « Réduire ».
+- La question de remplacement cite tout ce qui part, et dit que les points de décision restent sans leur endroit.
+- Ce qui serait perdu est revérifié après la lecture du relief ; s'il a changé, rien n'est appliqué et c'est dit.
+- Sans son code (hors ligne), le dessin se quitte par « Abandonner » et l'étape reste là. Un appui donné avant
+  l'arrivée du code attend ce chargement au lieu d'être perdu.
+- Sans WebGL, ni « Dessiner un tracé » ni « Reprendre ce tracé ».
+- « Terminer » et « Abandonner » sont au-dessus de la liste des points (ancienne carte inchangée).
+- Repère d'un massif caché pendant le dessin ; autre repère gardé : un appui dessus pose un point. Trace jointe cachée
+  pendant sa reprise.
+- Tracé dessiné : « lu sous des lignes droites » à Conditions, Relire et dans la synthèse ; avertissement de la route
+  GPX non répété.
+- Lieu qui n'est pas le premier point du tracé, sans seuil de distance : dit à Lieu et date, Météo et Conditions.
+- Altitudes du relief jamais dites « du fichier » (synthèse, fiche, comparaison), itinéraires en ligne compris.

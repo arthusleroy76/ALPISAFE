@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { elevateFromRelief } from "@/features/carte/relief/terrain-sampler";
 import { DrawPanel } from "@/features/preparation-sorties/composants/trace/DrawPanel";
-import { drawingLosses, withElevated } from "@/features/preparation-sorties/logique/parcours/drawing";
+import { drawingLosses, sameLosses, withElevated } from "@/features/preparation-sorties/logique/parcours/drawing";
 import { DRAFT_MAX, draftDistanceM, draftFromGpx, draftToGpx, ELEVATED_NAME, type DraftPoint } from "@/features/preparation-sorties/logique/sortie/draw";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import type { ParsedGpx } from "@/shared/gpx/types";
@@ -39,7 +39,7 @@ export function DrawSection({ ref, points, compact, outing, resumed, onChange, o
   return (
     <div ref={ref} className="stack" tabIndex={-1}>
       <DrawPanel
-        points={points} compact={compact} replaces={!!outing?.main && (!resumed || losses.length > 0)} error={null}
+        actionsFirst points={points} compact={compact} replaces={!!outing?.main && (!resumed || losses.length > 0)} error={null}
         replacesText={resumed ? t.replacesDrawn(losses) : t.replaces}
         onChange={onChange} onAddCenter={onAddCenter} onFinish={onFinish} onCancel={onCancel}
       />
@@ -66,26 +66,47 @@ export function DrawBar({ ref, points, onAddCenter, onUndo, onFinish }: {
   );
 }
 
-/** Sous la trace dessinée : la reprendre, ou lui ajouter les altitudes du relief. */
-export function DrawnTrack({ outing, gpx, onResume }: { outing: SavedOuting; gpx: ParsedGpx; onResume: (points: DraftPoint[]) => void }) {
+/**
+ * Sous la trace dessinée : la reprendre, ou lui ajouter les altitudes du relief. `gpx` manque le temps de relire un
+ * texte changé : la dernière lecture reste, pour que la zone, son annonce et le focus ne se démontent pas.
+ */
+export function DrawnTrack({ outing, gpx, onResume }: { outing: SavedOuting; gpx: ParsedGpx | null; onResume: ((points: DraftPoint[]) => void) | null }) {
   const { update, flush } = useParcours();
   /** Ce qui vaut pour une trace ne s'affiche pas sous une autre. */
   const [asked, setAsked] = useState<{ text: string; error: string | null } | null>(null);
+  const [kept, setKept] = useState(gpx);
+  if (gpx && gpx !== kept) setKept(gpx);
+  const shown = gpx ?? kept;
   const text = outing.main!.text;
   const current = asked?.text === text ? asked : null;
   const busy = !!current && current.error === null;
-  if (gpx.segments[0]?.name === ELEVATED_NAME) return <p className="notice">{frExplorateur.draw.elevated}</p>;
-  const points = draftFromGpx(gpx);
-  if (!points) return null;
+  const elevated = shown?.segments[0]?.name === ELEVATED_NAME;
+  const points = shown && !elevated ? draftFromGpx(shown) : null;
+  const zone = useRef<HTMLDivElement>(null);
+  const added = useRef(false);
+  // Les boutons viennent de disparaître : le clavier reste là où le succès est dit, sauf s'il est parti ailleurs.
+  useEffect(() => {
+    if (!added.current || !elevated) return;
+    added.current = false;
+    if (document.activeElement === document.body || zone.current?.contains(document.activeElement)) zone.current?.focus();
+  });
 
   const elevate = async () => {
-    const losses = drawingLosses(outing);
-    if (losses.length && !window.confirm(t.elevateConfirm(losses))) return;
+    if (!points) return;
+    const agreed = drawingLosses(outing);
+    if (agreed.length && !window.confirm(t.elevateConfirm(agreed))) return;
     setAsked({ text, error: null });
     const result = await elevateFromRelief(points, providers.terrain);
     if (result.status === "ok") {
       const next = draftToGpx(points, result.elevated);
-      update((now) => (now.id === outing.id ? withElevated(now, text, next) : now));
+      let changed = false;
+      update((now) => {
+        if (now.id !== outing.id) return now;
+        changed = !sameLosses(now, agreed);
+        return withElevated(now, text, next, agreed);
+      });
+      if (changed) setAsked({ text, error: t.elevateChanged });
+      else added.current = true;
       void flush();
       return;
     }
@@ -94,14 +115,19 @@ export function DrawnTrack({ outing, gpx, onResume }: { outing: SavedOuting; gpx
   };
 
   return (
-    <div className="stack prep-figures">
-      <div className="row">
-        <button type="button" className="button button-petit" data-tone="valide" onClick={() => void elevate()} disabled={busy}>{frExplorateur.draw.elevate}</button>
-        <button type="button" className="button button-quiet button-petit" data-tone="moyen" onClick={() => onResume(points)} disabled={busy}>{t.resume}</button>
+    <div ref={zone} className="stack prep-figures" tabIndex={-1}>
+      {points && (
+        <div className="row">
+          <button type="button" className="button button-petit" data-tone="valide" onClick={() => void elevate()} disabled={busy}>{frExplorateur.draw.elevate}</button>
+          {onResume && <button type="button" className="button button-quiet button-petit" data-tone="moyen" onClick={() => onResume(points)} disabled={busy}>{t.resume}</button>}
+        </div>
+      )}
+      <div role="status">
+        {busy && <p className="hint">{frExplorateur.draw.elevating}</p>}
+        {elevated && <p className="notice">{frExplorateur.draw.elevated}</p>}
       </div>
-      <p role="status" className="hint">{busy ? frExplorateur.draw.elevating : ""}</p>
       {current?.error && <p role="alert" className="notice notice-warn">{current.error}</p>}
-      <p className="hint">{t.elevateHint}</p>
+      {points && <p className="hint">{t.elevateHint}</p>}
     </div>
   );
 }

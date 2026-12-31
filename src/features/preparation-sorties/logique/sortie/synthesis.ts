@@ -3,6 +3,9 @@
  * et ce qu'il ne sait pas. Calculs purs : les données arrivent déjà chargées (ou absentes), rien n'est demandé ici.
  * Jamais un verdict : le bulletin et la trace sont posés côte à côte, la personne les croise.
  */
+import { computeStats } from "@/shared/trace/stats";
+import { fromRelief } from "./altitude-source";
+import { isDrawn } from "./drawn";
 import type { ZoneStanding } from "@/features/preparation-sorties/logique/parcours/zones";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import { BRA_WORDS, type Bra } from "@/features/meteo-avalanches/avalanches/logique/bra";
@@ -189,7 +192,7 @@ function avalancheLine(input: SynthesisInput): SynthesisLine {
   if (frenchMassifMissing) facts.push(t.noFrance);
 
   const altitudes = trackAltitudes(input.gpx);
-  facts.push(altitudes ? t.track(altitudes.min, altitudes.max, input.gpx.altitudes === "relief") : t.trackNoElevation);
+  facts.push(altitudes ? t.track(altitudes.min, altitudes.max, fromRelief(input.gpx, computeStats(input.gpx.segments))) : t.trackNoElevation);
   const { aspects } = input;
   if (aspects.status === "ok") {
     const at = `calculé le ${deviceMoment(aspects.at)}`;
@@ -198,6 +201,7 @@ function avalancheLine(input: SynthesisInput): SynthesisLine {
   } else {
     facts.push(aspects.status === "failed" ? t.trackAspectsFailed : t.trackAspectsUnknown);
   }
+  if (isDrawn("", input.gpx)) facts.push(t.drawn);
   if (entries.length > 0 || asked) facts.push(t.startOnly);
   if (entries.some((entry) => entry.state === "valable")) facts.push(t.cross);
 

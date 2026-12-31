@@ -13,6 +13,7 @@ export const dessinTexts = {
   replacesDrawn: (losses: string[]) => `En terminant, ces points remplacent le tracé joint. Tu perdras : ${listed(losses)}.`,
   redraw: (losses: string[]) => `Remplacer le tracé par ces points ? Tu perdras : ${listed(losses)}.`,
   resume: "Reprendre ce tracé",
+  elevateChanged: "Ta préparation a changé pendant la lecture du relief : rien n’a été appliqué. Réessaie.",
   elevateHint: "Lit l’altitude du modèle de relief (Mapterhorn) à chaque point et tous les 100 m entre eux. Seules des coordonnées de tuiles de relief partent chez Mapterhorn, jamais ton tracé. Ensuite, ce tracé ne pourra plus être repris point par point.",
   elevateConfirm: (losses: string[]) => `Ajouter les altitudes du relief ? Le tracé ne pourra plus être repris point par point, et tu perdras : ${listed(losses)}.`,
 };

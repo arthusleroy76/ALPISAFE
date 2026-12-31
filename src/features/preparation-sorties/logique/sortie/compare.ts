@@ -1,3 +1,4 @@
+import { fromRelief } from "./altitude-source";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import type { ParsedGpx } from "@/shared/gpx/types";
@@ -78,7 +79,7 @@ function measure(side: Side, { timing, severalDays, thisYear }: CompareOptions) 
   const partial = stats.elevation === "partial" ? "altitude incomplète" : null;
   const kept = (...doubts: Array<string | null>) => doubts.filter((doubt): doubt is string => doubt !== null);
   const flat = kept(straight, sparse, gap);
-  const relief = kept(gpx.altitudes === "relief" ? "altitudes du relief" : null, partial, straight, sparse, gap);
+  const relief = kept(fromRelief(gpx, stats) ? "altitudes du relief" : null, partial, straight, sparse, gap);
   const height = (value: number | null, missing: string) => (value === null ? unknown(missing) : measured(formatElevation(value), relief));
   const slope = steepestSlope(gpx.segments);
 

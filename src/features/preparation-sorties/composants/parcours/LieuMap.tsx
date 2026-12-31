@@ -33,7 +33,7 @@ export const written = ({ lat, lng }: Spot) => `${lat.toFixed(4)}, ${lng.toFixed
  * La carte de la page Lieu. Elle ne montre que la trace jointe, telle quelle : jamais de tracé inventé.
  * `onZone` : proposé après un déplacement fait par la personne, jamais après un cadrage du site.
  */
-export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTrackPoint, draw = null, centerRef }: {
+export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTrackPoint, draw = null, centerRef, onNoMap }: {
   outing: SavedOuting | null;
   touched: Spot | null;
   onTouch: (spot: Spot | null) => void;
@@ -47,7 +47,17 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
    * Tracé à la main en cours : un appui pose un point, et rien d'autre ne répond sur la carte. `bar` : ses commandes,
    * posées sur la carte quand le bandeau n'est pas à côté d'elle.
    */
-  draw?: { points: DraftPoint[]; onPoint: (spot: Spot) => void; bar: ReactNode; onHidden: (hidden: boolean) => void } | null;
+  draw?: {
+    points: DraftPoint[];
+    onPoint: (spot: Spot) => void;
+    bar: ReactNode;
+    onHidden: (hidden: boolean) => void;
+    /** Repère d'un massif, et trace en cours de reprise : ils couvriraient la croix et les points. */
+    hidePlace: boolean;
+    hideTrack: boolean;
+  } | null;
+  /** La carte ne s'affiche pas sur cet appareil. */
+  onNoMap?: () => void;
   /** Le centre de la partie visible, pour « Ajouter le centre ». */
   centerRef?: RefObject<Spot | null>;
 }) {
@@ -65,8 +75,12 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   const [wasDrawing, setWasDrawing] = useState(false);
   if (wasDrawing !== !!draw) {
     setWasDrawing(!!draw);
-    if (draw && size === "hidden") setSize("normal");
+    // Masquée, la carte revient pour dessiner ; agrandie, elle rend la page à la fin du dessin.
+    if (draw ? size === "hidden" : size === "large") setSize("normal");
   }
+  useEffect(() => {
+    if (status === "no-webgl") onNoMap?.();
+  }, [status, onNoMap]);
   const onHidden = draw?.onHidden;
   useEffect(() => onHidden?.(size === "hidden"), [onHidden, size]);
   useEffect(() => {
@@ -102,7 +116,12 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   const available = slopesLayer(view, SOURCES);
   const layer = slopesOn ? available : null;
   const draft = draw?.points;
-  const input = useMemo(() => (layer || draft ? { ...styleInput, draft, layers: layer ? { ...styleInput.layers, [layer]: true } : styleInput.layers } : styleInput), [styleInput, layer, draft]);
+  const hideTrack = !!draw?.hideTrack;
+  const input = useMemo(() => {
+    if (!layer && !draft) return styleInput;
+    const shown = hideTrack ? { ...styleInput, segments: NONE, waypoints: NONE } : styleInput;
+    return { ...shown, draft, layers: layer ? { ...styleInput.layers, [layer]: true } : styleInput.layers };
+  }, [styleInput, layer, draft, hideTrack]);
   const source = layer === "slopes" ? "slopes" : layer ? "slopes-computed" : null;
   /** L'échec ne vaut que pour la couche et le lieu où il a eu lieu : toute nouvelle demande de tuiles l'efface. */
   const [failed, setFailed] = useState(false);
@@ -152,12 +171,12 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
 
   return (
     <>
-    <div ref={frame} className="prep-map" role="region" aria-label={t.mapLabel} data-status={status} data-map-size={size} {...mapData({ view, mode: relief.mode })} onPointerDownCapture={userMoves} onWheelCapture={userMoves} onKeyDownCapture={userMoves}>
+    <div ref={frame} className="prep-map" role="region" aria-label={t.mapLabel} data-status={status} data-map-size={size} data-trace={input.segments.length ? "" : undefined} {...mapData({ view, mode: relief.mode })} onPointerDownCapture={userMoves} onWheelCapture={userMoves} onKeyDownCapture={userMoves}>
       {status === "no-webgl" ? (
         <p className="prep-map-fallback">{t.noWebgl}</p>
       ) : (
         <MapCanvas
-          styleInput={input} initialView={initialView} rotation={relief.mode === "3d"} cursor={cursor} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
+          styleInput={input} initialView={initialView} rotation={relief.mode === "3d"} cursor={cursor} place={draw?.hidePlace ? null : marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
           onApi={mapApi} onStatus={setStatus} onView={moved} onTile={relief.onTile} onDataError={noop} onOverlayError={(id) => id === layer && setFailed(true)} onWeatherError={noop}
           watch={source} onWatch={(seen, loading) => setLoaded(loading ? null : seen)}
           onTrackPoint={report} drawing={!!draw} onPick={touch} compactCredit={narrow}

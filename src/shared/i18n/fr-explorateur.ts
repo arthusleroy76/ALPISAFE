@@ -58,7 +58,7 @@ export const frExplorateur = {
     elevate: "Ajouter les altitudes du relief",
     elevateHint: "Lit l’altitude du modèle de relief (Mapterhorn) à chaque point et tous les 100 m entre eux. Seules des coordonnées de tuiles de relief partent chez Mapterhorn, jamais ton tracé. Les repères de ta préparation sont recalculés : ajoute les altitudes avant de préparer.",
     elevating: "Lecture du relief…",
-    elevated: "Altitudes du modèle de relief ajoutées, tous les 100 m sur tes lignes droites : ce ne sont pas des mesures GPS, et le chemin réel peut monter et descendre entre deux points. Montée, descente et horaire sont donc des minima approximatifs.",
+    elevated: "Altitudes du modèle de relief ajoutées, tous les 100 m sur tes lignes droites : ce ne sont pas des mesures GPS. Le chemin réel peut contourner une croupe ou un ravin que ta ligne traverse, ou monter et descendre là où elle ne le montre pas. Montée, descente, point haut et horaire peuvent donc être trop hauts comme trop bas.",
     incomplete: (missing: number) => `Altitude introuvable pour ${missing} point${missing > 1 ? "s" : ""} : rien n’est complété et le tracé reste tel quel. Réessaie, ou garde-le sans altitude.`,
     tooWide: "Ce tracé couvre trop de tuiles de relief (plus de 24) : raccourcis-le, ou garde-le sans altitude.",
     reliefOff: "Le relief n’est pas disponible sur cette installation : le tracé reste sans altitude.",

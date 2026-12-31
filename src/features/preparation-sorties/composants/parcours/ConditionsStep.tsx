@@ -1,5 +1,7 @@
 "use client";
 
+import { drawnAway } from "@/features/preparation-sorties/logique/sortie/drawn";
+import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import dynamic from "next/dynamic";
 import { useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
@@ -244,6 +246,7 @@ function Body({ braAvailable }: { braAvailable: boolean }) {
   return (
     <>
       <Reasons step="conditions" />
+      {drawnAway(outing) && <p className="notice">{placeTexts.awayBulletin(place.name)}</p>}
       <Compare key={`${outing.id}-${place.lat},${place.lng}`} place={place} braAvailable={braAvailable} />
       <TrackTerrainBlock braAvailable={braAvailable} />
       <DangersBlock key={outing.id} outing={outing} />

@@ -344,6 +344,9 @@ Reporté à la demande de la personne : rien n’est en ligne. Écran commencé 
 
 Fait : « Dessiner un tracé » à l'étape Lieu et date, barre de commandes sur téléphone, altitudes du relief et reprise du
 tracé, « tracer » et « dessiner » dans « Aller à » (conception `superpowers/specs/2026-12-30-dessiner-dans-preparer-design.md`).
-Reste : essai sur un vrai téléphone ; les pentes et l'orientation de l'étape Conditions se lisent le long des lignes
-droites, sans le redire (avis montagne à prendre) ; un lieu gardé loin du tracé garde sa météo et ses bulletins ; sans
-altitude, l'étape Repli ne propose aucun point de passage, points nommés du tracé compris.
+Fait aussi (31/12/2026, relecture et avis montagne) : un tracé dessiné est dit « lu sous des lignes droites » aux
+étapes Conditions et Relire ; un lieu gardé qui n'est pas le premier point est signalé ; les altitudes du relief ne
+sont plus dites « du fichier » ; un appui donné avant l'arrivée du code du dessin n'est plus perdu.
+Reste : essai sur un vrai téléphone et sur une vraie trace de montagne ; sans altitude, l'étape Repli ne propose aucun
+point de passage, points nommés du tracé compris ; la question de remplacement cite « heures de départ » alors que
+l'heure du premier jour est gardée.

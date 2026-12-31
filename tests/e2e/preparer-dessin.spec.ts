@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support";
 
-const map = (page: Page) => page.locator(".prep-map");
+// Next garde la page quittée : sa petite carte reste dans le document.
+const map = (page: Page) => page.locator(".prep-map").filter({ visible: true });
 const points = (page: Page) => page.getByRole("list", { name: "Points du tracé" }).getByRole("listitem");
 const open = (page: Page) => page.getByRole("button", { name: "Dessiner un tracé" });
 const center = (page: Page) => page.getByRole("button", { name: "Ajouter le centre de la carte" });
@@ -102,6 +103,8 @@ test("sans lieu : dessiner, nommer, terminer ; le premier point devient le lieu"
   await expect(page.getByRole("button", { name: "Lire les altitudes du relief" })).toHaveCount(0);
   await expect(elevate(page)).toBeVisible();
   await expect(resume(page)).toBeVisible();
+  // Rien à comparer pour ce tracé : aucun bloc ne reste annoncé « en chargement ».
+  await expect(page.getByText("Chargement…").filter({ visible: true })).toHaveCount(0);
   await axe(page);
   expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
 });
@@ -231,7 +234,10 @@ test("les altitudes du relief donnent un profil, et le tracé reste dit fait à 
   await finish(page).click();
   await expect(page.getByText("ne pourra plus être repris point par point", { exact: false })).toBeVisible();
   await elevate(page).click();
-  await expect(page.getByText("Altitudes du modèle de relief ajoutées", { exact: false })).toBeVisible();
+  const done = page.getByRole("status").filter({ hasText: "Altitudes du modèle de relief ajoutées" });
+  await expect(done).toBeVisible();
+  await expect(done.locator("..")).toBeFocused();
+  await expect(page.getByText("Route GPX : les points sont reliés", { exact: false })).toHaveCount(0);
   await expect(slider(page)).toBeVisible();
   await expect(drawn(page)).toBeVisible();
   await expect(page.getByText("du relief", { exact: true }).first()).toBeVisible();
@@ -260,20 +266,226 @@ test("relief injoignable : c'est dit, le tracé ne change pas", async ({ page, n
   await expect(slider(page)).toBeVisible();
 });
 
-test("le dessin suit d'une étape à l'autre, reste à sa sortie et se perd au rechargement", async ({ page }) => {
+test("un élément ajouté pendant la lecture du relief : rien n’est appliqué, et c’est dit", async ({ page }) => {
   await arrive(page);
-  await tapMap(page, 0, 0);
-  await page.getByRole("button", { name: "Prendre ce point" }).click();
-  await expect(page).toHaveURL(/sortie=/);
+  await atMassif(page);
   await draw(page);
-  await saved(page).catch(() => undefined);
+  await finish(page).click();
+  await saved(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let asked = 0;
+  await page.route(/mapterhorn/, async (route) => {
+    asked += 1;
+    await held;
+    await route.fallback();
+  });
+  await elevate(page).click();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await addPassagePoint(page);
+  const reread = page.evaluate(() => new Promise<void>((resolve) => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    setTimeout(resolve, 500);
+  }));
+  await reread;
+  release();
+  await expect(page.getByText("Ta préparation a changé pendant la lecture du relief : rien n’a été appliqué. Réessaie.")).toBeVisible();
+  await expect(elevate(page)).toBeEnabled();
+  await expect(slider(page)).toHaveCount(0);
+});
+
+test("le dessin suit d'une étape à l'autre, reste à sa sortie et se perd au rechargement", async ({ page }) => {
+  const header = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Préparer une sortie" });
+  const resumeOuting = (name: string) => page.getByRole("link", { name: new RegExp(`Reprendre : ${name}`) });
+  const take = async (dx: number) => {
+    await tapMap(page, dx, 0);
+    await page.getByRole("button", { name: "Prendre ce point" }).click();
+    await expect(page).toHaveURL(/sortie=/);
+    await saved(page);
+    return (await chosen(page).textContent())!.replace("Ton lieu : ", "");
+  };
+  await arrive(page);
+  const first = await take(-60);
+  await header.click();
+  await expect(chosen(page)).toHaveCount(0);
+  await ready(page);
+  const second = await take(90);
+  expect(second).not.toBe(first);
+
+  await header.click();
+  await resumeOuting(first).click();
+  await expect(chosen(page)).toContainText(first);
+  await ready(page);
+  await draw(page);
   // Plus d'étapes que Next n'en garde en mémoire.
   for (const step of ["Météo", "Conditions", "Organisation", "Repli", "Lieu et date"]) await go(page, step);
   await expect(points(page)).toHaveCount(2);
+
+  await header.click();
+  await expect(points(page)).toHaveCount(0);
+  await resumeOuting(second).click();
+  await expect(chosen(page)).toContainText(second);
+  await expect(points(page)).toHaveCount(0);
+  await header.click();
+  await resumeOuting(first).click();
+  await expect(points(page)).toHaveCount(2);
   await expect(page.locator(".prep-map .draw-aim")).toBeVisible();
   await page.reload();
-  await expect(chosen(page)).toBeVisible();
+  await expect(chosen(page)).toContainText(first);
   await expect(points(page)).toHaveCount(0);
+});
+
+test("carte agrandie : terminer la réduit et rend le focus au lieu", async ({ page }) => {
+  await arrive(page);
+  await draw(page);
+  await page.getByRole("button", { name: "Agrandir la carte" }).click();
+  await page.getByRole("group", { name: "Commandes du tracé" }).getByRole("button", { name: "Terminer le tracé" }).click();
+  await expect(map(page)).toHaveAttribute("data-map-size", "normal");
+  await expect(page.locator("#prep-chosen-title")).toBeFocused();
+});
+
+test("abandonner après une reprise rend le focus au lieu", async ({ page }) => {
+  await arrive(page);
+  await draw(page);
+  await finish(page).click();
+  await resume(page).click();
+  // La trace jointe ne se dessine pas sous les points repris.
+  await expect(map(page)).not.toHaveAttribute("data-trace", "");
+  await page.getByRole("button", { name: "Abandonner" }).click();
+  await expect(map(page)).toHaveAttribute("data-trace", "");
+  await expect(page.locator("#prep-chosen-title")).toBeFocused();
+});
+
+test("les commandes de fin restent au-dessus de la liste, sans faire défiler", async ({ page }) => {
+  await arrive(page);
+  await draw(page);
+  for (const [dx, dy] of [[0, 40], [80, -60]]) await tapMap(page, dx, dy);
+  await expect(points(page)).toHaveCount(4);
+  const abandon = page.getByRole("button", { name: "Abandonner" });
+  for (const button of [finish(page), abandon]) {
+    expect((await button.boundingBox())!.y).toBeLessThan((await points(page).first().boundingBox())!.y);
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("lieu de type massif : son repère ne couvre pas la croix", async ({ page }) => {
+  await arrive(page);
+  await atMassif(page);
+  await expect(page.locator(".place-marker")).toHaveCount(1);
+  await open(page).click();
+  await expect(page.locator(".place-marker")).toHaveCount(0);
+  await page.getByRole("button", { name: "Abandonner" }).click();
+  await expect(page.locator(".place-marker")).toHaveCount(1);
+});
+
+async function tapPlaceMarker(page: Page, touch = false) {
+  await arrive(page);
+  await map(page).scrollIntoViewIfNeeded();
+  await tapMap(page, 0, 0, touch);
+  await page.getByRole("button", { name: "Prendre ce point" }).click();
+  await open(page).click();
+  await expect(page.getByRole("heading", { name: "Tracé en cours" })).toBeVisible();
+  // La caméra rejoint le point pris : on ne vise le repère qu'une fois immobile.
+  let marker = "";
+  await expect.poll(async () => marker === (marker = JSON.stringify(await page.locator(".place-marker").boundingBox())), { intervals: [500] }).toBe(true);
+  const box = JSON.parse(marker) as { x: number; y: number; width: number; height: number };
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  if (touch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(points(page)).toHaveCount(1);
+}
+
+test("lieu choisi : un appui sur son repère pose un point", async ({ page }) => {
+  await tapPlaceMarker(page);
+});
+
+test("sans le code du dessin, on peut abandonner et l'étape reste là", async ({ page, context }) => {
+  await arrive(page);
+  await context.setOffline(true);
+  await open(page).click();
+  await expect(page.getByText("Ce bloc n’a pas pu se charger.")).toBeVisible();
+  await expect(page.getByRole("search")).toBeVisible();
+  await page.getByRole("button", { name: "Abandonner" }).click();
+  await expect(page.getByText("Ce bloc n’a pas pu se charger.")).toHaveCount(0);
+});
+
+test("sans WebGL, ni dessin ni reprise ne sont proposés", async ({ page }) => {
+  await arrive(page);
+  await draw(page);
+  await finish(page).click();
+  await saved(page);
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith("webgl") ? null : original.call(this, kind as "2d", ...(rest as []));
+    } as typeof original;
+  });
+  await page.reload();
+  await expect(drawn(page)).toBeVisible();
+  await expect(map(page)).toHaveAttribute("data-status", "no-webgl");
+  await expect(elevate(page)).toBeVisible();
+  await expect(resume(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await expect(open(page)).toHaveCount(0);
+});
+
+test("remplacer une trace : la question dit tout ce qui part, et ce que deviennent les points de décision", async ({ page }) => {
+  await arrive(page);
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/montee-fictive.gpx");
+  await expect(page.getByText(/Trace de ton fichier/)).toBeVisible();
+  await go(page, "Repli");
+  await page.getByLabel("Nom du point").fill("Col fictif");
+  await page.getByLabel("Au kilomètre").fill("2");
+  await page.getByRole("button", { name: "Ajouter ce point" }).click();
+  await page.getByLabel("Ajouter un point de décision").selectOption({ label: "Col fictif" });
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.getByRole("group", { name: "Point de décision : Col fictif" }).getByLabel("Ce que je regarde ici").fill("Le vent");
+  await saved(page);
+  await go(page, "Lieu et date");
+  await ready(page);
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  let asked = "";
+  page.once("dialog", (dialog) => {
+    asked = dialog.message();
+    void dialog.accept();
+  });
+  await draw(page);
+  await finish(page).click();
+  expect(asked).toBe("Remplacer la trace jointe ? Ce qui s’y rattache sera retiré : points de passage, nuits, heures de départ, point de demi-tour et variante. Tes points de décision resteront, sans leur endroit sur la trace.");
+  await expect(drawn(page)).toBeVisible();
+  await go(page, "Repli");
+  await expect(page.getByTestId("horaire-orphans")).toContainText("Col fictif");
+});
+
+test("lieu gardé loin du tracé : dit à l'étape, puis aux conditions, et changer de lieu garde la trace", async ({ page }) => {
+  await arrive(page);
+  await tapMap(page, 0, 0);
+  await page.getByRole("button", { name: "Prendre ce point" }).click();
+  const name = (await chosen(page).textContent())!.replace("Ton lieu : ", "");
+  await draw(page);
+  await finish(page).click();
+  const away = page.getByText("La météo du lieu et le bulletin suivent ce lieu, pas ton tracé. Tu peux en changer avec « Changer de lieu ».");
+  await expect(away).toBeVisible();
+  await saved(page);
+  await go(page, "Météo");
+  await expect(page.getByText(`La prévision du lieu et le bulletin d’avalanche affiché sont demandés pour « ${name} », pas le long de ta trace.`)).toBeVisible();
+  await go(page, "Conditions");
+  await expect(page.getByText(`La prévision du lieu et le bulletin d’avalanche affiché sont demandés pour « ${name} », pas le long de ta trace.`)).toBeVisible();
+  const straight = page.getByText("Ton tracé est fait de lignes droites : pentes, versants, glaciers", { exact: false });
+  await expect(straight).toBeVisible();
+  await page.getByRole("button", { name: "Lire le terrain de la trace" }).click();
+  await expect(page.getByText(/Lu le /)).toBeVisible();
+  await expect(straight).toBeVisible();
+  await go(page, "Relire");
+  await expect(page.getByText("Tracé à la main : lu sous des lignes droites, pas sous un chemin.", { exact: false })).toBeVisible();
+  await go(page, "Lieu et date");
+  await ready(page);
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("button", { name: "Écrins", exact: true }).click();
+  await expect(chosen(page)).toContainText("Écrins");
+  await expect(drawn(page)).toBeVisible();
+  await expect(away).toBeVisible();
 });
 
 test.describe("sur téléphone", () => {
@@ -308,5 +520,21 @@ test.describe("sur téléphone", () => {
     await bar.getByRole("button", { name: "Terminer le tracé" }).tap();
     await expect(drawn(page)).toBeVisible();
     await expect(bar).toHaveCount(0);
+  });
+
+  test("un doigt sur le repère du lieu pose un point", async ({ page }) => {
+    await tapPlaceMarker(page, true);
+  });
+
+  test("agrandie : terminer réduit la carte avant de rendre le focus", async ({ page }) => {
+    await arrive(page);
+    await open(page).tap();
+    await expect(page.getByRole("heading", { name: "Tracé en cours" })).toBeVisible();
+    await tapMap(page, -70, -30, true);
+    await tapMap(page, 70, -30, true);
+    await page.getByRole("button", { name: "Agrandir la carte" }).tap();
+    await page.getByRole("group", { name: "Commandes du tracé" }).getByRole("button", { name: "Terminer le tracé" }).tap();
+    await expect(map(page)).toHaveAttribute("data-map-size", "normal");
+    await expect(page.locator("#prep-chosen-title")).toBeFocused();
   });
 });

@@ -28,14 +28,20 @@ export function drawingLosses(outing: SavedOuting): string[] {
     outing.dayStarts.some(Boolean) && "les heures de départ des jours suivants",
     !!outing.variant && "la variante",
     !!outing.planB.checkpoint && "le choix du point de demi-tour",
-    decisions > 0 && counted(decisions, "point de décision", "points de décision"),
+    decisions > 0 && `l’endroit sur la trace de ${counted(decisions, "point de décision", "points de décision")}`,
   ].filter((loss): loss is string => !!loss);
 }
 
-/** Le même tracé, complété des altitudes du relief. `before` : le texte lu au départ ; une autre trace ne bouge pas. */
-export function withElevated(outing: SavedOuting, before: string, text: string): SavedOuting {
+/** Vrai quand ce qui serait perdu est resté ce que la personne a accepté de perdre. */
+export const sameLosses = (outing: SavedOuting, agreed: string[]) => drawingLosses(outing).join() === agreed.join();
+
+/**
+ * Le même tracé, complété des altitudes du relief. `before` : le texte lu au départ ; une autre trace ne bouge pas,
+ * ni une préparation qui a gagné depuis quelque chose à perdre.
+ */
+export function withElevated(outing: SavedOuting, before: string, text: string, agreed: string[]): SavedOuting {
   const { main, prep } = outing;
-  if (!main || !prep?.place || main.text !== before) return outing;
+  if (!main || !prep?.place || main.text !== before || !sameLosses(outing, agreed)) return outing;
   const next = withTrack(outing, { ...main, text }, prep.place);
   // Le tracé n'a pas bougé : ce qui demandait à être relu pour ce lieu le demande encore.
   return prep.basis.lieu ? { ...next, prep: { ...next.prep!, basis: { ...next.prep!.basis, lieu: prep.basis.lieu } } } : next;
