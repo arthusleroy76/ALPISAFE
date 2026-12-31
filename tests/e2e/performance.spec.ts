@@ -75,10 +75,9 @@ for (const [path, budget] of Object.entries(BUDGET_KO)) {
 }
 
 /**
- * Next précharge d'office la route de chaque lien visible : sur l'accueil, le lien « Explorer la carte » est
- * à l'écran dès le départ, donc les ~190 Ko de JavaScript de la carte arrivaient en plus, à un moment qui
- * dépend de la machine. Le poids de l'accueil flottait donc autour du budget d'un chargement à l'autre.
- * Le préchargement se fait désormais à l'intention (survol, focus, toucher), pas au chargement.
+ * Next précharge d'office la route de chaque lien visible : sur l'accueil, le lien « Explorer la carte »
+ * ajouterait les ~190 Ko de JavaScript de la carte dès qu'il passe à l'écran.
+ * Le préchargement se fait désormais à l'intention (survol, focus, toucher), ni au chargement ni au défilement.
  */
 test("l'accueil ne précharge pas la carte avant une intention de l'ouvrir", async ({ page }) => {
   const prefetches: string[] = [];
@@ -87,9 +86,12 @@ test("l'accueil ne précharge pas la carte avant une intention de l'ouvrir", asy
     if (url.pathname === "/fr/carte" && request.headers()["next-router-prefetch"]) prefetches.push(url.pathname);
   });
   await page.goto("/fr", { waitUntil: "load" });
+  const link = page.getByRole("link", { name: /Explorer la carte/ });
+  await link.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(link).toBeInViewport();
   await page.waitForTimeout(2500);
-  expect(prefetches, "aucun préchargement de la carte au chargement de l'accueil").toEqual([]);
-  await page.getByRole("link", { name: /Explorer la carte/ }).hover();
+  expect(prefetches, "aucun préchargement de la carte tant que le lien est seulement à l'écran").toEqual([]);
+  await link.hover();
   await expect.poll(() => prefetches.length, "la carte est préchargée au survol du lien").toBeGreaterThan(0);
 });
 

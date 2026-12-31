@@ -116,7 +116,7 @@ test.describe("accueil Glacier", () => {
     expect(await letter.evaluate((el) => getComputedStyle(el).color)).toBe(await title.evaluate((el) => getComputedStyle(el).color));
   });
 
-  test("les fonctions en grands boutons pleins, la première mise en avant, de largeurs différentes", async ({ page }) => {
+  test("les catégories en grands boutons pleins, la première mise en avant par sa couleur, de largeurs différentes", async ({ page }) => {
     await openHome(page);
     const actions = await page.locator(".actions .button").evaluateAll((nodes) => nodes.map((n) => {
       const css = getComputedStyle(n);
@@ -129,7 +129,7 @@ test.describe("accueil Glacier", () => {
       expect(one.size).toBeGreaterThanOrEqual(18);
     }
     for (const other of actions.slice(1)) {
-      expect(actions[0].size).toBeGreaterThan(other.size);
+      expect(actions[0].bg, "seule la première est verte").not.toBe(other.bg);
       expect(other.border, "aucun contour").toBe("rgba(0, 0, 0, 0)");
     }
     expect(new Set(actions.map((one) => one.width)).size, "ni grille ni pastilles égales").toBeGreaterThan(3);

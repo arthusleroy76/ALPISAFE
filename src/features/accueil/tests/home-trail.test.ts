@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import data from "@/features/accueil/logique/relief-ecrins.json";
-import { HOME_VIEW, inSight, stopCamera } from "@/features/accueil/logique/camera";
+import { inSight, stopCamera } from "@/features/accueil/logique/camera";
+import { homeJourney, STILL, stopAt } from "@/features/accueil/logique/journey";
 import { decodeRelief, encodeHeights, heightAt, surfaceHeightAt, toWorld, type Relief, type ReliefData } from "@/features/accueil/logique/relief";
 import { bakedTrail, cameraTrack, drapedRoute, EXAGGERATION, pointAlong, THREAD_LIFT } from "@/features/accueil/logique/route";
 import { findTrail, TRAIL_WAYPOINTS, type Waypoint } from "@/features/accueil/logique/trail";
@@ -102,12 +103,37 @@ describe("la trace des Écrins", () => {
     }
   });
 
-  it("montre la trace entière, avec le point d'arrivée en vue sur grand écran comme sur téléphone", () => {
+  it.each([5, 6, 7, 8])("garde le point rouge en vue à chaque catégorie, sur grand écran comme sur téléphone (%i vues)", (count) => {
     const scene = drapedRoute(relief, bakedTrail(relief), THREAD_LIFT, EXAGGERATION);
-    expect(HOME_VIEW.along).toBe(1);
-    const head = pointAlong(scene, HOME_VIEW.along);
+    const track = cameraTrack(scene);
+    const journey = homeJourney(count);
+    const visible = (index: number, t: number, aspect: number) => {
+      const stop = stopAt(journey, index, t);
+      const head = pointAlong(scene, stop.along);
+      return inSight(relief, stopCamera(stop, track(stop.along), aspect).position, head, EXAGGERATION);
+    };
+    const hidden: string[] = [];
+    let between = 0;
+    let seen = 0;
     for (const aspect of [1.6, 0.46]) {
-      expect(inSight(relief, stopCamera(HOME_VIEW, cameraTrack(scene)(HOME_VIEW.along), aspect).position, head, EXAGGERATION), `format ${aspect}`).toBe(true);
+      journey.forEach((_, i) => {
+        if (!visible(i, 0, aspect)) hidden.push(`étape ${i + 1}, format ${aspect}`);
+        if (i === journey.length - 1) return;
+        for (const t of [0.2, 0.4, 0.6, 0.8]) {
+          between += 1;
+          if (visible(i, t, aspect)) seen += 1;
+        }
+      });
+    }
+    expect(hidden).toEqual([]);
+    expect(seen / between).toBeGreaterThan(0.85); // et presque tout le long du trajet
+  });
+
+  it("garde le point d'arrivée en vue sur l'image fixe de « réduire les animations »", () => {
+    const scene = drapedRoute(relief, bakedTrail(relief), THREAD_LIFT, EXAGGERATION);
+    const head = pointAlong(scene, STILL.along);
+    for (const aspect of [1.6, 0.46]) {
+      expect(inSight(relief, stopCamera(STILL, cameraTrack(scene)(STILL.along), aspect).position, head, EXAGGERATION), `format ${aspect}`).toBe(true);
     }
   });
 });
