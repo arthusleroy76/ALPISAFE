@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Page } from "@playwright/test";
-import { ACTIONS, background, drawCalls, openHome, pixels, progress, scene, scrollTo, turn, watchDraws, withoutWebgl } from "./home-support";
+import { ACTIONS, background, drawCalls, expectStopOn, openHome, pixels, progress, scene, scrollTo, snapType, turn, watchDraws, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
@@ -99,17 +99,6 @@ test("la première catégorie, visible dès l'ouverture, ne clignote pas quand l
   expect(await page.evaluate(() => [...(window as unknown as { opacities: Set<string> }).opacities])).toEqual(["1"]);
 });
 
-/** La page s'est posée : la catégorie est au milieu de l'écran, à un pixel près. */
-const expectStopOn = async (page: Page, nth: number) => {
-  const name = ACTIONS[nth][0];
-  await expect.poll(() => page.locator(".actions li").nth(nth).evaluate((el) => {
-    const { top, bottom } = el.getBoundingClientRect();
-    return Math.abs((top + bottom - window.innerHeight) / 2);
-  }), { message: `arrêt sur « ${name} »` }).toBeLessThanOrEqual(1);
-  await expect(action(page, name)).toBeInViewport({ ratio: 1 });
-};
-const snapType = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType);
-
 test("un cran de molette mène à la catégorie suivante, le point rouge avec, et retour", async ({ page }) => {
   await openHome(page);
   await expect(scene(page)).toHaveAttribute("data-anime", "");
@@ -138,18 +127,101 @@ test("au clavier, une flèche mène à la catégorie suivante et la fin de page 
   await expect(page.locator(".site-footer")).toBeInViewport({ ratio: 0.9 });
 });
 
-test.describe("au doigt", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("un balayage mène à la catégorie suivante", async ({ page }) => {
+test("un second cran pendant le trajet compte pour une catégorie de plus", async ({ page }) => {
+  await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-anime", "");
+  await page.mouse.move(900, 400);
+  await page.mouse.wheel(0, 100);
+  await expect(scene(page)).toHaveAttribute("data-molette", "");
+  await page.mouse.wheel(0, 100);
+  await expectStopOn(page, 2);
+});
+
+test("une touche pendant le trajet de la molette l'emporte", async ({ page }) => {
+  await openHome(page);
+  await expect.poll(() => snapType(page)).toBe("y mandatory");
+  await page.mouse.move(900, 400);
+  for (const nth of [1, 2]) {
+    await page.mouse.wheel(0, 100);
+    await expectStopOn(page, nth);
+  }
+  await page.mouse.wheel(0, 100);
+  await expect(scene(page)).toHaveAttribute("data-molette", "");
+  await page.keyboard.press("Home");
+  await expect(scene(page)).not.toHaveAttribute("data-molette");
+  await expect.poll(() => scrollTop(page)).toBe(0);
+});
+
+test("la molette dans la fenêtre « Aller à » ne déplace pas l'accueil", async ({ page }) => {
+  await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-anime", "");
+  await page.getByRole("button", { name: "Aller à" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox").fill("a");
+  await dialog.getByRole("option").first().hover();
+  await page.mouse.wheel(0, 100);
+  await page.waitForTimeout(800);
+  expect(await scrollTop(page)).toBe(0);
+});
+
+test("pied de page plus haut que l'écran : la molette en montre chaque lien", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 });
+  await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-anime", "");
+  await page.locator(".fin").evaluate((el) => el.scrollIntoView({ block: "end" }));
+  await page.mouse.move(300, 200);
+  const links = page.locator(".site-footer a");
+  const seen = new Set<string>();
+  const stops: number[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    await page.mouse.wheel(0, 100);
+    // La page s'est tue : plus aucun défilement depuis 600 ms.
+    await page.evaluate(() => new Promise<void>((done) => {
+      let quiet = window.setTimeout(done, 600);
+      window.addEventListener("scroll", () => {
+        window.clearTimeout(quiet);
+        quiet = window.setTimeout(done, 600);
+      });
+    }));
+    stops.push(await scrollTop(page));
+    for (const text of await links.evaluateAll((all) => all.filter((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top >= 0 && bottom <= window.innerHeight;
+    }).map((el) => el.textContent!))) seen.add(text);
+  }
+  expect([...seen].sort(), `arrêts : ${stops.join(", ")}`).toEqual((await links.allTextContents()).sort());
+});
+
+for (const [from, link, url] of [
+  ["le menu", "Marketplace", /\/fr\/marketplace$/],
+  ["la dernière catégorie", "Mes préparations", /\/fr\/sorties$/],
+] as const) {
+  test(`quitter l'accueil par ${from} ouvre la page par son haut`, async ({ page }) => {
     await openHome(page);
     await expect.poll(() => snapType(page)).toBe("y mandatory");
-    const devtools = await page.context().newCDPSession(page);
-    for (const nth of [1, 2]) {
-      await devtools.send("Input.synthesizeScrollGesture", { x: 200, y: 600, yDistance: -400, speed: 2500, gestureSourceType: "touch", preventFling: false });
-      await expectStopOn(page, nth);
+    await page.getByRole("link", { name: link, exact: true }).first().click();
+    await expect(page).toHaveURL(url);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    expect(await scrollTop(page)).toBe(0);
+  });
+}
+
+for (const [width, height] of [[375, 553], [360, 560], [640, 400], [1280, 620]]) {
+  test(`écran court (${width} × ${height}) : l'invitation ne couvre ni l'accroche ni le premier bouton`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openHome(page);
+    const invite = page.getByRole("link", { name: "Défile", exact: true });
+    // En paysage, la première catégorie est sous l'écran : elle apparaît, puis se pose.
+    if (height > 400) await expect(invite, "invitation visible dès l'ouverture").toBeInViewport({ ratio: 1 });
+    await action(page, ACTIONS[0][0]).scrollIntoViewIfNeeded();
+    for (const other of [action(page, ACTIONS[0][0]), page.locator("#accroche"), page.locator(".traduction")]) {
+      await expect.poll(async () => {
+        const [box, { x, y, width: w, height: h }] = [(await invite.boundingBox())!, (await other.boundingBox())!];
+        return box.x < x + w && x < box.x + box.width && box.y < y + h && y < box.y + box.height;
+      }).toBe(false);
     }
   });
-});
+}
 
 for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]]) {
   test(`l'invitation à défiler tient sur le premier écran et mène à la deuxième catégorie (${width} px)`, async ({ page }) => {
@@ -166,6 +238,9 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]]) {
     }
     await invite.click();
     await expectStopOn(page, 1);
+    // Le titre prend le focus, pas le lien : la carte ne se précharge pas, et la touche Tab y mène.
+    await expect(page.getByRole("heading", { name: ACTIONS[1][0] })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(action(page, ACTIONS[1][0])).toBeFocused();
   });
 }

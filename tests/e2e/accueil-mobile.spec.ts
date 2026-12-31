@@ -1,4 +1,4 @@
-import { ACTIONS, openHome, turn } from "./home-support";
+import { ACTIONS, expectStopOn, openHome, snapType, swipe, turn } from "./home-support";
 import { expect, test } from "./support";
 
 test("sur téléphone : toutes les fonctions, aucune barre horizontale, commandes assez grandes", async ({ page }) => {
@@ -24,24 +24,35 @@ test("sur téléphone : toutes les fonctions, aucune barre horizontale, commande
 test("au doigt : le balayage vertical fait défiler, le balayage horizontal tourne le relief", async ({ page }) => {
   await openHome(page);
   const session = await page.context().newCDPSession(page);
-  /**
-   * Doigt posé, déplacé pas à pas puis levé. Chaque pas attend le précédent : sur une machine sans carte
-   * graphique, le geste de synthèse de Chromium (`synthesizeScrollGesture`) se réduisait à un simple appui.
-   */
-  const swipe = async (from: { x: number; y: number }, move: { x?: number; y?: number }, steps = 12) => {
-    const send = (type: "touchStart" | "touchMove" | "touchEnd", point?: { x: number; y: number }) =>
-      session.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
-    await send("touchStart", from);
-    for (let i = 1; i <= steps; i += 1) {
-      await send("touchMove", { x: from.x + ((move.x ?? 0) * i) / steps, y: from.y + ((move.y ?? 0) * i) / steps });
-    }
-    await send("touchEnd");
-  };
-
-  await swipe({ x: 330, y: 220 }, { x: -220 });
+  await swipe(session, { x: 330, y: 220 }, { x: -220 });
   await expect.poll(() => turn(page)).not.toBe(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-  await swipe({ x: 200, y: 520 }, { y: -320 });
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(150);
+  await expect.poll(() => snapType(page)).toBe("y mandatory");
+  for (const nth of [1, 2]) {
+    await swipe(session, { x: 200, y: 700 }, { y: -520 });
+    await expectStopOn(page, nth);
+  }
+});
+
+test("page agrandie au pincement : l'arrêt par catégorie se retire, puis revient", async ({ page }) => {
+  await openHome(page);
+  await expect.poll(() => snapType(page)).toBe("y mandatory");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+  await expect.poll(() => snapType(page)).toBe("none");
+  await session.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+  await expect.poll(() => snapType(page)).toBe("y mandatory");
+});
+
+test("une catégorie ouverte depuis le bas de l'accueil s'affiche par son haut", async ({ page }) => {
+  await openHome(page);
+  await expect.poll(() => snapType(page)).toBe("y mandatory");
+  const link = page.locator(".actions").getByRole("link", { name: "Lire le bulletin d’avalanche", exact: true });
+  await link.scrollIntoViewIfNeeded();
+  await expectStopOn(page, 3);
+  await link.tap();
+  await expect(page).toHaveURL(/\/fr\/meteo\/avalanche$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

@@ -49,7 +49,7 @@
 .actions .button-primary { --bouton-fond: var(--ton-fond); font-weight: 500; }
 
 /* Invitation à défiler, en bas du premier écran : le point rouge descend, comme sur la trace. */
-.defile { position: absolute; z-index: 1; top: calc(100svh - var(--header-h) - var(--sous-cat)); right: var(--gutter); translate: 0 -100%; display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
+.defile { position: absolute; z-index: 1; right: var(--gutter); bottom: var(--sous-cat); display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
 .defile-piste { width: 6px; height: 32px; border-radius: 75px; background: rgb(255 255 255 / .22); overflow: hidden; }
 .defile-piste::after { content: ""; display: block; width: 6px; height: 12px; border-radius: inherit; background: var(--as-thread); }
 
@@ -76,13 +76,14 @@
 }
 
 /* Arrêt léger : un geste mène à la catégorie suivante, par l'aimantation du navigateur. Sans script ou avec « réduire
-   les animations », la page défile librement ; pendant un geste de molette, `snap.ts` prend le relais. */
-:root:has(.accueil[data-anime]:not([data-molette])) { scroll-snap-type: y mandatory; }
+   les animations », la page défile librement, comme une page agrandie au pincement. Après un cran de molette, `snap.ts`
+   prend le relais. */
+:root:has(.accueil[data-anime]:not([data-molette], [data-agrandi])) { scroll-snap-type: y mandatory; }
 .etage { scroll-snap-align: center; scroll-snap-stop: always; }
 .hero.etage { scroll-snap-align: start; scroll-margin-top: var(--header-h); }
-.actions li:first-child, .fin.etage, :root:has(.accueil) .site-footer { scroll-snap-align: end; }
+.actions li:first-child, .fin.etage, .accueil ~ .site-footer { scroll-snap-align: end; }
 .accueil[data-anime] .defile-piste::after { animation: defile 2.2s var(--ease) infinite; }
-@keyframes defile { from { translate: 0 -12px; } 70%, to { translate: 0 32px; } }
+@keyframes defile { from { translate: 0 -12px; } 45%, 75% { translate: 0 20px; } to { translate: 0 32px; } }
 
 /* Apparitions : uniquement quand le mouvement est permis (`data-anime`). */
 .accueil[data-anime] .revele { opacity: 0; translate: 0 40px; }
@@ -95,9 +96,13 @@
 }
 
 /* Téléphone : l'invitation passe sous le bouton, au-dessus de la source du relief. */
-@media (max-width: 767px) {
+@media (max-width: 47.99em) {
   .accueil { --sous-cat: 7.5rem; }
-  .defile { top: calc(100svh - var(--header-h) - 3.75rem); right: 50%; translate: 50% -100%; min-height: 48px; }
+  .defile { right: 50%; bottom: 3.75rem; translate: 50% 0; min-height: 48px; }
+}
+/* Fenêtre large et basse, téléphone court : l'accroche se serre pour garder l'invitation à l'écran. */
+@media (min-width: 900px) and (max-height: 44em), (min-width: 22.5em) and (max-width: 47.99em) and (max-height: 37.5em) and (orientation: portrait) {
+  .hero.etage { padding-block: 1rem; }
 }
 @media (max-width: 899px) {
   .hero h1 { font-size: clamp(2.9rem, 13vw, 5.5rem); line-height: .9; }

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { CDPSession, Page } from "@playwright/test";
 import sharp from "sharp";
 import { expect } from "./support";
 
@@ -30,6 +30,31 @@ export async function openHome(page: Page) {
   await page.goto("/fr");
   await expect(scene(page)).toHaveAttribute("data-scene", "ready", { timeout: 30_000 });
 }
+
+/**
+ * Doigt posé, déplacé pas à pas puis levé. Chaque pas attend le précédent : sur une machine sans carte
+ * graphique, le geste de synthèse de Chromium (`synthesizeScrollGesture`) se réduisait à un simple appui.
+ */
+export async function swipe(session: CDPSession, from: { x: number; y: number }, move: { x?: number; y?: number }, steps = 12) {
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", point?: { x: number; y: number }) =>
+    session.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
+  await send("touchStart", from);
+  for (let i = 1; i <= steps; i += 1) {
+    await send("touchMove", { x: from.x + ((move.x ?? 0) * i) / steps, y: from.y + ((move.y ?? 0) * i) / steps });
+  }
+  await send("touchEnd");
+}
+
+/** La page s'est posée : la catégorie est au milieu de l'écran, à un pixel près. */
+export async function expectStopOn(page: Page, nth: number) {
+  const name = ACTIONS[nth][0];
+  await expect.poll(() => page.locator(".actions li").nth(nth).evaluate((el) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return Math.abs((top + bottom - window.innerHeight) / 2);
+  }), { message: `arrêt sur « ${name} »` }).toBeLessThanOrEqual(1);
+  await expect(page.locator(".actions").getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
+}
+export const snapType = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType);
 
 type Counted = { alpisafeDraws?: number };
 

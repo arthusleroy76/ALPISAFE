@@ -185,7 +185,8 @@ export function mountHome(root: HTMLElement): () => void {
     if (!category) return;
     event.preventDefault();
     category.scrollIntoView({ block: "center", behavior: reduced.matches ? "auto" : "smooth" });
-    category.querySelector("a")?.focus({ preventScroll: true });
+    // Le titre, pas son lien : un lien qui prend le focus précharge sa page.
+    category.querySelector("h2")?.focus({ preventScroll: true });
   }, on);
   root.addEventListener("pointerdown", (event) => {
     if (status !== "ready" || event.button !== 0) return;
