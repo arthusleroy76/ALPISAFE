@@ -52,7 +52,8 @@ test("une catégorie par écran, à gauche puis à droite : la trace avance jusq
     await page.locator(".actions li").nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
     await expect(link).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".actions .revele").nth(i)).toHaveCSS("opacity", "1");
-    await expect.poll(() => progress(page), { message: `avancée sur « ${name} »` }).toBeGreaterThan(previous);
+    // La première est sur l'écran d'ouverture, avec l'accroche : le point n'est pas encore parti.
+    if (i) await expect.poll(() => progress(page), { message: `avancée sur « ${name} »` }).toBeGreaterThan(previous);
     previous = await progress(page);
     const box = (await link.boundingBox())!;
     const { width, height } = page.viewportSize()!;
@@ -98,18 +99,76 @@ test("la première catégorie, visible dès l'ouverture, ne clignote pas quand l
   expect(await page.evaluate(() => [...(window as unknown as { opacities: Set<string> }).opacities])).toEqual(["1"]);
 });
 
-test("le point rouge avance à chaque cran de molette", async ({ page }) => {
+/** La page s'est posée : la catégorie est au milieu de l'écran, à un pixel près. */
+const expectStopOn = async (page: Page, nth: number) => {
+  const name = ACTIONS[nth][0];
+  await expect.poll(() => page.locator(".actions li").nth(nth).evaluate((el) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return Math.abs((top + bottom - window.innerHeight) / 2);
+  }), { message: `arrêt sur « ${name} »` }).toBeLessThanOrEqual(1);
+  await expect(action(page, name)).toBeInViewport({ ratio: 1 });
+};
+const snapType = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType);
+
+test("un cran de molette mène à la catégorie suivante, le point rouge avec, et retour", async ({ page }) => {
   await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-anime", "");
   await page.mouse.move(900, 400);
   let previous = await progress(page);
-  for (let i = 0; i < 6; i += 1) {
-    const before = await scrollTop(page);
-    await page.mouse.wheel(0, 300);
-    await expect.poll(() => scrollTop(page)).toBeGreaterThan(before);
-    await expect.poll(() => progress(page)).toBeGreaterThan(previous);
+  for (let i = 1; i < ACTIONS.length; i += 1) {
+    await page.mouse.wheel(0, 100);
+    await expectStopOn(page, i);
+    // Le geste est fini : le navigateur reprend l'aimantation, la page ne repart pas seule.
+    await expect(scene(page)).not.toHaveAttribute("data-molette");
+    expect(await progress(page)).toBeGreaterThan(previous);
     previous = await progress(page);
   }
+  await page.mouse.wheel(0, -100);
+  await expectStopOn(page, ACTIONS.length - 2);
 });
+
+test("au clavier, une flèche mène à la catégorie suivante et la fin de page reste accessible", async ({ page }) => {
+  await openHome(page);
+  await expect.poll(() => snapType(page)).toBe("y mandatory");
+  for (const nth of [1, 2]) {
+    await page.keyboard.press("ArrowDown");
+    await expectStopOn(page, nth);
+  }
+  await page.keyboard.press("End");
+  await expect(page.locator(".site-footer")).toBeInViewport({ ratio: 0.9 });
+});
+
+test.describe("au doigt", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("un balayage mène à la catégorie suivante", async ({ page }) => {
+    await openHome(page);
+    await expect.poll(() => snapType(page)).toBe("y mandatory");
+    const devtools = await page.context().newCDPSession(page);
+    for (const nth of [1, 2]) {
+      await devtools.send("Input.synthesizeScrollGesture", { x: 200, y: 600, yDistance: -400, speed: 2500, gestureSourceType: "touch", preventFling: false });
+      await expectStopOn(page, nth);
+    }
+  });
+});
+
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]]) {
+  test(`l'invitation à défiler tient sur le premier écran et mène à la deuxième catégorie (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openHome(page);
+    const invite = page.getByRole("link", { name: "Défile", exact: true });
+    await expect(invite).toBeInViewport({ ratio: 1 });
+    await expect(action(page, ACTIONS[0][0])).toBeInViewport({ ratio: 1 });
+    const box = (await invite.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    for (const other of [action(page, ACTIONS[0][0]), page.locator(".hero-credit"), page.locator(".traduction")]) {
+      const { x, y, width: w, height: h } = (await other.boundingBox())!;
+      expect(box.x < x + w && x < box.x + box.width && box.y < y + h && y < box.y + box.height, "ne recouvre rien").toBe(false);
+    }
+    await invite.click();
+    await expectStopOn(page, 1);
+    await expect(action(page, ACTIONS[1][0])).toBeFocused();
+  });
+}
 
 test("plus de gabarit : ni phrase d'appui, ni badge, ni cartes d'étapes, ni quatre lignes, ni bandes", async ({ page }) => {
   await openHome(page);
@@ -215,6 +274,7 @@ test("« réduire les animations » : scène fixe, fil complet, aucune lettre an
   await page.mouse.wheel(0, 900);
   await expect.poll(() => scrollTop(page)).toBeGreaterThan(600);
   await page.waitForTimeout(600);
+  expect(await snapType(page), "défilement libre").toBe("none");
   expect(await force(page, 1)).toBe(0);
   expect(await drawCalls(page)).toBe(drawn);
   await expect(page.locator("h1 .lettre").nth(1)).toHaveCSS("opacity", "1");
@@ -273,6 +333,7 @@ test("revenir sur l'accueil après la carte relance la scène", async ({ page })
   await openHome(page);
   await page.getByRole("link", { name: "Explorer la carte" }).click();
   await expect(page).toHaveURL(/\/fr\/carte$/);
+  expect(await snapType(page), "l'arrêt par catégorie reste sur l'accueil").toBe("none");
   await page.getByRole("link", { name: "AlpiSafe" }).click();
   await expect(scene(page)).toHaveAttribute("data-scene", "ready", { timeout: 30_000 });
   await expect(page.locator(".scene-3d canvas")).toHaveCount(1);

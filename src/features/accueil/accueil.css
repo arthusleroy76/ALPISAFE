@@ -32,8 +32,9 @@
 .etage { position: relative; display: flex; align-items: center; width: 100%; max-width: calc(1078px + 2 * var(--gutter)); min-height: 100svh; margin: 0 auto; padding: 5rem var(--gutter); }
 .etage :is(h1, p) { text-shadow: var(--ombre); }
 
-/* Moins d'un écran : la première catégorie se voit dès l'ouverture et invite à défiler. */
-.hero.etage { align-items: flex-end; min-height: calc(72svh - var(--header-h)); padding-block: 4.5rem 2rem; }
+/* L'accroche et la première catégorie tiennent ensemble sur le premier écran : l'accroche cède la place qu'il faut. */
+.accueil { --cat: clamp(1.9rem, 5vw, 4.25rem); --sous-cat: 2.25rem; --premiere: calc(2 * var(--cat) + 3.75rem + var(--sous-cat)); }
+.hero.etage { align-items: flex-end; min-height: min(72svh - var(--header-h), 100svh - var(--header-h) - var(--premiere)); padding-block: 4.5rem 2rem; }
 .hero h1 { max-width: min(100%, 7.2em); font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; text-wrap: balance; }
 .traduction { margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.2; letter-spacing: -.02em; }
 
@@ -41,11 +42,16 @@
 .actions { margin: 0; padding: 0; list-style: none; }
 .actions li { align-items: flex-end; padding-bottom: 20svh; }
 .actions li:nth-child(even) { justify-content: flex-end; }
-.actions li:first-child { min-height: 80svh; align-items: flex-start; padding-top: 2rem; }
-.actions h2 { margin: 0; font-size: clamp(1.9rem, 5vw, 4.25rem); font-weight: 300; letter-spacing: -.045em; line-height: 1; }
+.actions li:first-child { min-height: max(28svh, var(--premiere)); padding-block: 1rem var(--sous-cat); }
+.actions h2 { margin: 0; font-size: var(--cat); font-weight: 300; letter-spacing: -.045em; line-height: 1; }
 /* Fond presque opaque : lisible sur la neige éclairée comme sur le ciel noir. */
 .actions .button { --bouton-fond: color-mix(in srgb, var(--as-ink) 14%, rgb(6 8 10 / .84)); min-height: 56px; padding: .5em .8em; font: inherit; text-align: left; }
 .actions .button-primary { --bouton-fond: var(--ton-fond); font-weight: 500; }
+
+/* Invitation à défiler, en bas du premier écran : le point rouge descend, comme sur la trace. */
+.defile { position: absolute; z-index: 1; top: calc(100svh - var(--header-h) - var(--sous-cat)); right: var(--gutter); translate: 0 -100%; display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
+.defile-piste { width: 6px; height: 32px; border-radius: 75px; background: rgb(255 255 255 / .22); overflow: hidden; }
+.defile-piste::after { content: ""; display: block; width: 6px; height: 12px; border-radius: inherit; background: var(--as-thread); }
 
 .fin.etage { align-items: flex-end; padding-bottom: max(5rem, 12vh); }
 .limite { max-width: 40rem; font-size: clamp(1.25rem, 2.3vw, 1.9rem); font-weight: 300; line-height: 1.4; color: rgb(255 255 255 / .9); }
@@ -69,6 +75,15 @@
   font-variation-settings: "wght" calc(400 - var(--f) * 120 + var(--f) * var(--f) * 420);
 }
 
+/* Arrêt léger : un geste mène à la catégorie suivante, par l'aimantation du navigateur. Sans script ou avec « réduire
+   les animations », la page défile librement ; pendant un geste de molette, `snap.ts` prend le relais. */
+:root:has(.accueil[data-anime]:not([data-molette])) { scroll-snap-type: y mandatory; }
+.etage { scroll-snap-align: center; scroll-snap-stop: always; }
+.hero.etage { scroll-snap-align: start; scroll-margin-top: var(--header-h); }
+.actions li:first-child, .fin.etage, :root:has(.accueil) .site-footer { scroll-snap-align: end; }
+.accueil[data-anime] .defile-piste::after { animation: defile 2.2s var(--ease) infinite; }
+@keyframes defile { from { translate: 0 -12px; } 70%, to { translate: 0 32px; } }
+
 /* Apparitions : uniquement quand le mouvement est permis (`data-anime`). */
 .accueil[data-anime] .revele { opacity: 0; translate: 0 40px; }
 .accueil[data-anime] .revele[data-vu] { opacity: 1; translate: 0 0; transition: opacity 1.25s var(--ease), translate 1.25s var(--ease); }
@@ -79,6 +94,11 @@
   transition: opacity 1s ease calc(var(--i) * 20ms), translate 1.25s var(--ease) calc(var(--i) * 20ms);
 }
 
+/* Téléphone : l'invitation passe sous le bouton, au-dessus de la source du relief. */
+@media (max-width: 767px) {
+  .accueil { --sous-cat: 7.5rem; }
+  .defile { top: calc(100svh - var(--header-h) - 3.75rem); right: 50%; translate: 50% -100%; min-height: 48px; }
+}
 @media (max-width: 899px) {
   .hero h1 { font-size: clamp(2.9rem, 13vw, 5.5rem); line-height: .9; }
 }

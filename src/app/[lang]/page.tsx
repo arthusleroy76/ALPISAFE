@@ -46,6 +46,7 @@ function Hero() {
         <KineticText id="accroche" lang="en" text="Mountains make no distinctions." />
         <p className="traduction revele">La montagne ne fait pas de distinction.</p>
       </div>
+      <a className="defile" href="#suite" data-defile="">Défile<span className="defile-piste" aria-hidden="true" /></a>
     </section>
   );
 }
@@ -55,7 +56,7 @@ function Categories() {
   return (
     <ul className="actions">
       {actions().map(({ label, href }, i) => (
-        <li key={href} className="etage" data-etage="">
+        <li key={href} id={i === 1 ? "suite" : undefined} className="etage" data-etage="">
           <h2 className="revele">
             <IntentLink href={href} className={i ? "button" : "button button-primary"} data-tone={i ? undefined : "valide"}>{label}</IntentLink>
           </h2>
