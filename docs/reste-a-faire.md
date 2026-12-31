@@ -350,3 +350,11 @@ sont plus dites « du fichier » ; un appui donné avant l'arrivée du code du d
 Reste : essai sur un vrai téléphone et sur une vraie trace de montagne ; sans altitude, l'étape Repli ne propose aucun
 point de passage, points nommés du tracé compris ; la question de remplacement cite « heures de départ » alors que
 l'heure du premier jour est gardée.
+
+## La variante dans « Préparer » (31/12/2026)
+
+Fait : bloc « Variante » à l'étape Organisation (fichier, comparaison, échange, retrait), itinéraire en ligne posé en
+variante à l'étape Lieu et date, trait mixte sur les cartes (conception
+`superpowers/specs/2026-12-31-variante-dans-preparer-design.md`).
+Reste : les nuits ne suivent pas un échange (lot 4) ; la coche de Conditions ne tombe pas quand la trace change ; le
+cadrage ne montre pas une variante éloignée de la trace ; essai sur un vrai téléphone ; textes à faire relire.

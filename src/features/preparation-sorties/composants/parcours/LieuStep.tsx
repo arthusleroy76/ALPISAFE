@@ -24,6 +24,8 @@ import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { traceSearch } from "@/shared/i18n/fr-recherche";
+import { variantLegend } from "@/shared/i18n/fr-variante-carte";
+import type { Posed } from "./VariantRoute";
 import type { DraftPoint } from "@/features/preparation-sorties/logique/sortie/draw";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { providers } from "@/shared/providers";
@@ -49,6 +51,8 @@ const compareBlock = deferred(() => import("./TrackCompare"), null);
 const drawTool = deferred(() => import("./DrawTool"), null);
 /** Le filtre et la liste de la zone : leur code n'arrive qu'avec une recherche. */
 const zoneList = deferred(() => import("./ZoneList"), null);
+/** « En variante » : son code n'arrive qu'avec une trace déjà jointe. */
+const variantRoute = deferred(() => import("./VariantRoute"), null);
 const NO_SAMPLES: ProfileSample[] = [];
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 const SENT_TO = { c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled };
@@ -91,7 +95,7 @@ function Resume({ current }: { current: string | null }) {
 
 function Body({ head }: { head: ReactNode }) {
   useStepVisit("lieu");
-  const { outing, update, drawings, setDrawings } = useParcours();
+  const { outing, update, flush, drawings, setDrawings } = useParcours();
   const choosePlace = useChoosePlace();
   const places = usePlaceSearch();
   const routes = useRoutes();
@@ -140,9 +144,12 @@ function Body({ head }: { head: ReactNode }) {
   const [used, setUsed] = useState<object | null>(null);
   const [route, setRoute] = useState<"idle" | "asking" | "failed">("idle");
   const [file, setFile] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
+  const [asVariant, setAsVariant] = useState(false);
+  const [posed, setPosed] = useState<(Posed & { outing: string }) | null>(null);
 
   const pick = (next: PrepPlace) => {
     setUsed(places.state);
+    setPosed(null);
     setTouched(null);
     setChanging(false);
     choosePlace(next);
@@ -288,7 +295,12 @@ function Body({ head }: { head: ReactNode }) {
     <button type="button" className="button button-quiet button-petit" data-tone="moyen" data-draw-open onClick={() => startDrawing([], null)}>{t.drawOpen}</button>
   );
 
+  const variantCode = variantRoute.use(ROUTES_ENABLED && !!outing?.main);
+
   const pickRoute = async (summary: RouteSummary) => {
+    const now = currentOuting();
+    const beside = asVariant && now?.main ? variantCode.module : null;
+    setPosed(null);
     setRoute("asking");
     const stillWanted = awaited();
     const center = summary.at ? { lat: summary.at.lat, lng: summary.at.lon } : (place ?? { lat: 45.5, lng: 6.5 });
@@ -303,6 +315,23 @@ function Body({ head }: { head: ReactNode }) {
       return;
     }
     const details = answer.route;
+    if (beside) {
+      try {
+        const result = await beside.poseVariant(details, { current: currentOuting, wanted: stillWanted, update });
+        setPosed({ ...result, outing: now!.id });
+        if (result.name) {
+          setUsed(places.state);
+          setChanging(false);
+          void flush();
+        }
+      } catch (error) {
+        console.warn("Variante non posée", error);
+        setRoute("failed");
+        return;
+      }
+      setRoute("idle");
+      return;
+    }
     const first = details.segments.find((line) => line.length)?.[0] ?? details.at;
     const bbox = details.bbox;
     const at = first ?? (bbox ? { lat: (bbox[1] + bbox[3]) / 2, lon: (bbox[0] + bbox[2]) / 2 } : null);
@@ -354,8 +383,14 @@ function Body({ head }: { head: ReactNode }) {
   const nothing = places.state.step === "found" && places.state.places.status === "ok" && !places.state.places.places.length;
 
   const listBlock = zoneList.use(search.step !== "idle");
+  // Le choix se tient près de la liste affichée : celle de la zone, sinon la recherche. La réponse reste sous lui.
+  const said = posed && posed.outing === outing?.id ? posed : null;
+  const choice = variantCode.module && outing?.main && (searching || search.step !== "idle" || said) && (
+    <variantCode.module.VariantChoice value={asVariant} onChange={setAsVariant} posed={said} id={outing.id} />
+  );
   const zoneResults = (
     <>
+      {search.step !== "idle" && choice}
       {search.step !== "idle" && (
         <section className="prep-zone-results" aria-labelledby="prep-zone">
           <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
@@ -421,6 +456,7 @@ function Body({ head }: { head: ReactNode }) {
               <h2 id="prep-chosen" className="prep-place-name"><span id="prep-chosen-title" tabIndex={-1}><span>{t.chosen} : </span>{place.name}</span></h2>
               <p className="hint">{[place.where, t.source(t.sources[place.source])].filter(Boolean).join(" · ")}</p>
               {drawnAway(outing) && <p className="notice">{t.awayPlace}</p>}
+              {outing.main && outing.variant && <p className="hint">{variantLegend}</p>}
               <TrackStatus outing={outing} track={track}>
                 {drawnTrack && !drawing && tool.status}
                 {drawnTrack && tool.module && <tool.module.DrawnTrack key={outing.id} outing={outing} gpx={track} onResume={noMap ? null : (points) => startDrawing(points, trackStamp(outing.main!.text))} />}
@@ -441,6 +477,7 @@ function Body({ head }: { head: ReactNode }) {
           </>
         )}
         {ROUTES_ENABLED && !inDrawing && <p className="hint">{t.sentLead(SENT_TO)} <More label={t.sentLabel}>{t.sent(SENT_TO)}</More></p>}
+        {search.step === "idle" && !inDrawing && choice}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching || inDrawing}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch

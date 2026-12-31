@@ -119,7 +119,9 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   const hideTrack = !!draw?.hideTrack;
   const input = useMemo(() => {
     if (!layer && !draft) return styleInput;
-    const shown = hideTrack ? { ...styleInput, segments: NONE, waypoints: NONE } : styleInput;
+    const traced = hideTrack ? { ...styleInput, segments: NONE, waypoints: NONE } : styleInput;
+    // Pendant un dessin, la variante se cache : elle couvrirait la croix et les points.
+    const shown = draft ? { ...traced, variant: NONE } : traced;
     return { ...shown, draft, layers: layer ? { ...styleInput.layers, [layer]: true } : styleInput.layers };
   }, [styleInput, layer, draft, hideTrack]);
   const source = layer === "slopes" ? "slopes" : layer ? "slopes-computed" : null;
@@ -171,7 +173,7 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
 
   return (
     <>
-    <div ref={frame} className="prep-map" role="region" aria-label={t.mapLabel} data-status={status} data-map-size={size} data-trace={input.segments.length ? "" : undefined} {...mapData({ view, mode: relief.mode })} onPointerDownCapture={userMoves} onWheelCapture={userMoves} onKeyDownCapture={userMoves}>
+    <div ref={frame} className="prep-map" role="region" aria-label={t.mapLabel} data-status={status} data-map-size={size} data-trace={input.segments.length ? "" : undefined} data-variant={input.variant.length || undefined} {...mapData({ view, mode: relief.mode })} onPointerDownCapture={userMoves} onWheelCapture={userMoves} onKeyDownCapture={userMoves}>
       {status === "no-webgl" ? (
         <p className="prep-map-fallback">{t.noWebgl}</p>
       ) : (

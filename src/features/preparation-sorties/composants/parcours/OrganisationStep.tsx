@@ -17,8 +17,10 @@ import { searchFrom } from "@/features/parkings/logique/search-point";
 import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
+import type { ParsedGpx } from "@/shared/gpx/types";
 import { fr } from "@/shared/i18n/fr";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
+import { variantTexts } from "@/shared/i18n/fr-variante";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
 import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
@@ -45,6 +47,10 @@ const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock }))
 });
 const loadHuts = () => import("./HutsBody");
 const HutsBody = dynamic(() => loadHuts().catch(() => ({ default: MissingBlock })), {
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
+});
+const loadVariant = () => import("./VariantBody");
+const VariantBody = dynamic(() => loadVariant().catch(() => ({ default: MissingBlock })), {
   loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
 });
 const t = organisationTexts;
@@ -183,6 +189,18 @@ function HutNotes({ outing, area }: { outing: SavedOuting; area: HutArea | null 
   );
 }
 
+function Variant({ outing, main, mainFailed }: { outing: SavedOuting; main: ParsedGpx | null; mainFailed: boolean }) {
+  const [opened, setOpened] = useState(false);
+  useEffect(() => void loadVariant().catch(() => {}), []);
+  const { track } = useTrackRead(outing.variant?.text ?? null);
+  return (
+    <details className="prep-kit prep-variant" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+      <summary><span>{variantTexts.title}</span> <span className="hint">{outing.variant ? track?.name || outing.variant.fileName : variantTexts.none}</span></summary>
+      {opened && <VariantBody outing={outing} main={main} mainFailed={mainFailed} />}
+    </details>
+  );
+}
+
 function Body() {
   useStepVisit("organisation");
   const { outing, update } = useParcours();
@@ -236,6 +254,7 @@ function Body() {
           onPick={outing.prep!.night.planned ? (name, id) => update((now) => chooseHut(now, name.slice(0, HUT_MAX), id)) : null}
         />
       )}
+      {outing.main && <Variant key={`variante-${outing.id}`} outing={outing} main={track} mainFailed={failed} />}
       <HutNotes key={`huts-${outing.id}`} outing={outing} area={searchArea(place, attached, segments)} />
       <Kit key={outing.id} outing={outing} />
     </>

@@ -39,6 +39,8 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const place = outing?.prep?.place ?? null;
   const main = outing?.main ?? null;
   const { track, failed } = useTrackRead(main?.text ?? null);
+  // La variante se dessine à côté, sans compter dans le cadrage.
+  const variant = useTrackRead(main ? outing!.variant?.text ?? null : null).track?.segments ?? NONE;
   const key = place ? `${placeKey(place)}|${main?.fileName ?? ""}` : "";
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const api = useRef<MapApi | null>(null);
@@ -129,9 +131,9 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     () => ({
       palette: releve[theme],
       // Relief en panne : la carte repasse à plat, mais le fournisseur reste, pour que les pentes le disent et le redemandent.
-      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE, pistes,
+      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant, preview: NONE, pistes,
     }),
-    [theme, basemap, segments, waypoints, threeD, pistes],
+    [theme, basemap, segments, waypoints, variant, threeD, pistes],
   );
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
 
