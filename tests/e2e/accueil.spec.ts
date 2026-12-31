@@ -41,7 +41,7 @@ const inSight = async (page: Page) => {
 
 test("une catégorie par écran, à gauche puis à droite : la trace avance jusqu'à elle, puis finit entière sur la limite", async ({ page }) => {
   await openHome(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("MOUNTAINS MAKES NO DISTINCTIONS");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("MOUNTAINS MAKE NO DISTINCTIONS");
   await expect(page.getByText("La montagne ne fait pas de distinction.", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(ACTIONS.map(([name]) => name));
   expect(await progress(page)).toBeLessThanOrEqual(0.05);

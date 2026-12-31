@@ -24,7 +24,7 @@ function HomeMock() {
       <div className="mock-bar"><b>AlpiSafe</b><span>Carte</span><span>Sources</span></div>
       <div className="mock-hero">
         <ContourArt className="mock-art" />
-        <p className="mock-title" lang="en">MOUNTAINS MAKES NO DISTINCTIONS</p>
+        <p className="mock-title" lang="en">MOUNTAINS MAKE NO DISTINCTIONS</p>
         <p className="mock-lead">Carte 2D et 3D, ta trace, son profil.</p>
       </div>
       <div className="mock-cards">
