@@ -33,8 +33,8 @@
 .etage :is(h1, p) { text-shadow: var(--ombre); }
 
 /* Moins d'un écran : la première catégorie se voit dès l'ouverture et invite à défiler. */
-.hero.etage { align-items: flex-start; min-height: calc(72svh - var(--header-h)); padding-block: 1.25rem 2rem; }
-.hero h1 { font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; }
+.hero.etage { align-items: flex-end; min-height: calc(72svh - var(--header-h)); padding-block: 4.5rem 2rem; }
+.hero h1 { max-width: min(100%, 7.2em); font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; text-wrap: balance; }
 .traduction { margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.2; letter-spacing: -.02em; }
 
 /* Une catégorie par écran, à gauche puis à droite, sous le point rouge qui reste vers le milieu. */
@@ -61,7 +61,7 @@
 .accueil[data-drag] .etage { cursor: grabbing; user-select: none; }
 
 /* Lettres : elles se soulèvent un peu et prennent du poids à l'approche de la souris, sans changer de couleur. */
-.kinetic-mot { display: block; width: max-content; white-space: nowrap; }
+.kinetic-mot { display: inline-block; white-space: nowrap; }
 .lettre {
   --f: 0;
   display: inline-block;
@@ -80,9 +80,7 @@
 }
 
 @media (max-width: 899px) {
-  /* Sous les boutons de rotation. */
-  .hero.etage { padding-top: 4.5rem; }
-  .hero h1 { font-size: clamp(2.2rem, 13vw, 5.5rem); line-height: .9; }
+  .hero h1 { font-size: clamp(2.9rem, 13vw, 5.5rem); line-height: .9; }
 }
 
 /* Contraste forcé : le système pose un fond derrière chaque ligne ; serrées, elles se couperaient. */
