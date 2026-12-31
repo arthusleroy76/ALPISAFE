@@ -1,11 +1,32 @@
 import AxeBuilder from "@axe-core/playwright";
-import { chromium, type Page } from "@playwright/test";
+import { chromium, type Locator, type Page } from "@playwright/test";
 import { ACTIONS, background, drawCalls, expectStopOn, openHome, pixels, progress, scene, scrollTo, snapType, turn, watchDraws, wheelUntilTravel, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
 const dot = async (page: Page) => ((await scene(page).getAttribute("data-dot")) ?? "").split(",").map(Number);
+/** Le titre est-il dessiné en haut et au bas des lettres du dernier mot ? Ce que la crête découpe ne reçoit plus le pointeur. */
+const titleShows = (page: Page) => page.evaluate(() => {
+  const title = document.querySelector("h1")!;
+  const word = title.querySelector(".kinetic-mot:last-child")!.getBoundingClientRect();
+  const em = parseFloat(getComputedStyle(title).fontSize);
+  const baseline = word.top + word.height / 2 + 0.363 * em;
+  const share = (y: number) => Array.from({ length: 40 }, (_, i) => document.elementFromPoint(word.left + (word.width * (i + 0.5)) / 40, y))
+    .filter((found) => found && title.contains(found)).length / 40;
+  return { top: share(baseline - 0.5 * em), bottom: share(baseline - 0.04 * em) };
+});
+const clip = (page: Page) => page.locator("h1").evaluate((el) => getComputedStyle(el).clipPath);
+const HIDDEN_CLIP = "polygon(0px 0px, 0px 0px, 0px 0px)";
 const force = (page: Page, nth: number) => page.locator("h1 .lettre").nth(nth).evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--f") || 0));
+
+/** Sans 3D animée : le titre est dans le flux, entier. */
+async function expectWhole(page: Page) {
+  expect(await clip(page)).toBe("none");
+  await expect(page.locator(".hero-titre")).toHaveCSS("position", "static");
+  await expect.poll(async () => (await titleShows(page)).bottom).toBeGreaterThan(0.3);
+  expect((await page.getByRole("heading", { level: 1 }).boundingBox())!.y).toBeLessThan(130);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Mountains make no distinctions.");
+}
 
 test.describe("fond noir", () => {
   test.use({ colorScheme: "light" });
@@ -241,13 +262,14 @@ for (const [width, height] of [[375, 553], [360, 560], [640, 400], [1280, 620]])
     const invite = page.getByRole("link", { name: "Défile", exact: true });
     // En paysage, la première catégorie est sous l'écran : elle apparaît, puis se pose.
     if (height > 400) await expect(invite, "invitation visible dès l'ouverture").toBeInViewport({ ratio: 1 });
+    const covers = async (other: Locator) => {
+      const [box, { x, y, width: w, height: h }] = [(await invite.boundingBox())!, (await other.boundingBox())!];
+      return box.x < x + w && x < box.x + box.width && box.y < y + h && y < box.y + box.height;
+    };
+    // L'accroche se juge à l'ouverture : ensuite elle reste dans le ciel et le contenu défile devant elle.
+    for (const other of [page.locator("#accroche"), page.locator(".traduction")]) await expect.poll(() => covers(other)).toBe(false);
     await action(page, ACTIONS[0][0]).scrollIntoViewIfNeeded();
-    for (const other of [action(page, ACTIONS[0][0]), page.locator("#accroche"), page.locator(".traduction")]) {
-      await expect.poll(async () => {
-        const [box, { x, y, width: w, height: h }] = [(await invite.boundingBox())!, (await other.boundingBox())!];
-        return box.x < x + w && x < box.x + box.width && box.y < y + h && y < box.y + box.height;
-      }).toBe(false);
-    }
+    await expect.poll(() => covers(action(page, ACTIONS[0][0]))).toBe(false);
   });
 }
 
@@ -323,6 +345,72 @@ test("sur la puce graphique d'un Mac, le relief se dessine aussi", async ({ base
   }
 });
 
+/** Le bas de quelques lettres passe derrière la montagne, le haut reste entier. */
+const expectPeeking = (page: Page) => expect.poll(async () => {
+  const { top, bottom } = await titleShows(page);
+  return top > 0.5 && bottom < top - 0.1 && bottom > 0.1;
+}, { message: "un bout de « distinctions. » derrière la crête" }).toBe(true);
+
+for (const [width, height] of [[1280, 800], [768, 1024], [412, 915], [320, 568], [640, 400]]) {
+  test(`le titre est dans le ciel, en haut à gauche, puis se couche derrière les montagnes (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openHome(page);
+    const title = page.getByRole("heading", { level: 1 });
+    const [box, logo] = [(await title.boundingBox())!, (await page.locator(".wordmark").boundingBox())!];
+    const header = (await page.locator(".site-header").boundingBox())!;
+    expect(Math.abs(box.x - logo.x), "aligné sur le logo").toBeLessThanOrEqual(1);
+    expect(box.y - header.height, "juste sous l'en-tête").toBeLessThanOrEqual(32);
+    await expectPeeking(page);
+    for (const button of await page.getByRole("button", { name: /Tourner le relief/ }).all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const side = (await button.boundingBox())!;
+      for (const letter of await page.locator("h1 .lettre").all()) {
+        const { x, y, width: w, height: h } = (await letter.boundingBox())!;
+        expect(side.x < x + w && x < side.x + side.width && side.y < y + h && y < side.y + side.height, "aucune lettre sous un bouton").toBe(false);
+      }
+    }
+
+    await page.locator(".actions li").nth(1).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expectStopOn(page, 1);
+    await expect.poll(() => clip(page)).toBe(HIDDEN_CLIP);
+    expect(await titleShows(page)).toEqual({ top: 0, bottom: 0 });
+    await expect(title).toHaveAccessibleName("Mountains make no distinctions.");
+
+    await scrollTo(page, "top");
+    await expectPeeking(page);
+  });
+}
+
+test("fenêtre très basse ou très agrandie : le titre et sa traduction défilent avec la page, entiers", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-scene", "ready");
+  await expectWhole(page);
+  await page.locator(".traduction").scrollIntoViewIfNeeded();
+  await expect(page.locator(".traduction")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".traduction")).toHaveCSS("filter", "opacity(1)");
+});
+
+test("animations réduites puis rétablies en cours de page : le titre ne revient pas devant les catégories", async ({ page }) => {
+  await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-scene", "ready");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(scene(page)).toHaveAttribute("data-scene", "static");
+  await page.locator(".actions li").nth(2).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  // Le découpage est lu dans la même image que le retour de la 3D : aucun titre entier, même un instant.
+  const first = page.evaluate(() => new Promise<string>((done) => {
+    const home = document.querySelector<HTMLElement>(".accueil")!;
+    const watch = new MutationObserver(() => {
+      if (home.dataset.scene !== "ready") return;
+      watch.disconnect();
+      done(getComputedStyle(document.querySelector("h1")!).clipPath);
+    });
+    watch.observe(home, { attributes: true, attributeFilter: ["data-scene"] });
+  }));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await first).toBe(HIDDEN_CLIP);
+});
+
 test("les lettres du titre répondent à la souris, puis se reposent", async ({ page }) => {
   await openHome(page);
   const letter = page.locator("h1 .lettre").nth(1);
@@ -394,6 +482,8 @@ test("« réduire les animations » : scène fixe, fil complet, aucune lettre an
   expect(await force(page, 1)).toBe(0);
   expect(await drawCalls(page)).toBe(drawn);
   await expect(page.locator("h1 .lettre").nth(1)).toHaveCSS("opacity", "1");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectWhole(page);
   await expect(page.locator(".actions .revele").nth(3)).toHaveCSS("opacity", "1");
 });
 
@@ -406,6 +496,7 @@ test("sans WebGL : courbes de niveau, fil fixe et tout le contenu", async ({ pag
   await expect(page.locator(".scene-3d canvas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Tourner le relief/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expectWhole(page);
   await expect(page.locator(".actions").getByRole("link", { name: "Préparer une sortie" })).toBeInViewport({ ratio: 1 });
   for (const [name] of ACTIONS) await expect(action(page, name)).toBeVisible();
 });

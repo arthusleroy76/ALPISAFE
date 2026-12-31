@@ -10,6 +10,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { stopCamera, verticalFov } from "@/features/accueil/logique/camera";
 import type { Stop } from "@/features/accueil/logique/journey";
+import { openingShare, skyline, sunDip, type Ridge } from "@/features/accueil/logique/skyline";
 import { isSoftwareRenderer } from "@/features/accueil/logique/quality";
 import { groundHit, toWorld, type Relief } from "@/features/accueil/logique/relief";
 import { bakedTrail, cameraTrack, drapedRoute, EXAGGERATION, THREAD_LIFT } from "@/features/accueil/logique/route";
@@ -35,6 +36,11 @@ export type MountainScene = {
   render: (view: SceneView) => void;
   /** Position à l'écran du point rouge (0 à 1) à la dernière image. */
   dot: () => { x: number; y: number };
+  /** Crête entre deux abscisses de la toile, en pixels : à la dernière image, ou à la vue d'ouverture sans décalage. */
+  ridge: (x0: number, x1: number) => Ridge;
+  openingRidge: (stop: Stop, x0: number, x1: number) => Ridge;
+  /** Descend les montagnes de `pixels` à l'ouverture (négatif : les monte) ; l'écart s'annule quand la caméra part. */
+  shiftOpening: (pixels: number) => void;
   /** Sans carte graphique : image allégée, à redessiner moins souvent. */
   light: boolean;
   dispose: () => void;
@@ -461,6 +467,59 @@ function sprite(color: string, ring: boolean) {
   return new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending }));
 }
 
+type Track = ReturnType<typeof cameraTrack>;
+
+/** Pose la caméra pour une vue, sur une toile de `width` × `height` pixels. */
+export function frameCamera(
+  camera: PerspectiveCamera, track: Track,
+  { stop, turn, tilt, width, height, shift }: { stop: Stop; turn: number; tilt: number; width: number; height: number; shift: number },
+) {
+  const aspect = width / height;
+  const along = clamp01(stop.along);
+  const { target: aim, distance, position } = stopCamera(stop, track(along), aspect, turn, tilt);
+  camera.fov = verticalFov(aspect);
+  camera.aspect = aspect;
+  camera.position.set(...position);
+  camera.lookAt(...aim);
+  // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des boutons, sauf
+  // en haut de page où le massif se montre sous l'accroche.
+  const lift = 0.2 - 0.24 * Math.max(0, 1 - along / 0.2);
+  const y = (aspect < 0.85 ? height * lift : 0) - shift * openingShare(along);
+  camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, y, width, height);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  return { aim, distance };
+}
+
+/** Distances (en km) où le relief commence et finit de se fondre dans le ciel. */
+const fogFor = (distance: number): [number, number] => [distance * 1.05, distance * 2.3 + 6];
+
+/** La crête que `camera` voit entre les abscisses `x0` et `x1` d'une toile de `width` × `height` pixels. */
+export function ridgeOf(camera: PerspectiveCamera, relief: Relief, distance: number, width: number, height: number, x0: number, x1: number): Ridge {
+  const point = new Vector3();
+  const azimuth = (x: number, y: number) => {
+    point.set((x / width) * 2 - 1, 1 - (y / height) * 2, 0.5).unproject(camera).sub(camera.position);
+    return Math.atan2(point.x, point.z);
+  };
+  const middle = azimuth(width / 2, height / 2);
+  const around = (angle: number) => Math.atan2(Math.sin(angle - middle), Math.cos(angle - middle));
+  // Caméra penchée : une colonne de l'écran ne suit pas une seule direction, on prend large.
+  const corners = [azimuth(x0, 0), azimuth(x0, height), azimuth(x1, 0), azimuth(x1, height)].map(around);
+  const [low, high] = [Math.min(...corners), Math.max(...corners)];
+  const count = Math.round(Math.min(100, Math.max(48, (x1 - x0) / 9)));
+  const azimuths = Array.from({ length: count }, (_, i) => middle + low + ((high - low) * i) / (count - 1));
+  const slopes = skyline(relief, camera.position.toArray(), azimuths, EXAGGERATION, fogFor(distance));
+  return azimuths
+    .map((angle, i): [number, number] => {
+      // Sans relief dans cette direction, rien n'est caché : la crête passe sous la toile. Son abscisse se prend à
+      // l'horizontale, car une direction plongeante sortirait du champ et se rabattrait n'importe où.
+      const none = slopes[i] === -Infinity;
+      point.set(Math.sin(angle), none ? 0 : slopes[i], Math.cos(angle)).add(camera.position).project(camera);
+      return [((point.x + 1) / 2) * width, none ? height * 2 : ((1 - point.y) / 2) * height];
+    })
+    .sort((a, b) => a[0] - b[0]);
+}
+
 export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, colors: SceneColors): MountainScene {
   // L'anticrénelage se fait dans la cible de rendu du « bloom ».
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -648,6 +707,9 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
   const cursor = new Vector3(0, -50, 0);
   let cursorPower = 0;
   const screen = { x: 0.5, y: 0.5 };
+  let shift = 0;
+  let seen = 10;
+  const opening = new PerspectiveCamera(34, 1, 0.1, 220);
 
   return {
     resize(width, height, pixelRatio) {
@@ -665,21 +727,12 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       const aspect = width / height;
       const along = clamp01(stop.along);
       curve.getPointAt(along, head);
-      const { target: aim, distance, position } = stopCamera(stop, track(along), aspect, turn, tilt);
+      const { aim, distance } = frameCamera(camera, track, { stop, turn, tilt, width, height, shift });
       look.set(...aim);
-      camera.fov = verticalFov(aspect);
-      camera.aspect = aspect;
-      camera.position.set(...position);
-      camera.lookAt(look);
-      // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des boutons, sauf
-      // en haut de page où le massif se montre sous l'accroche.
-      const lift = 0.2 - 0.24 * Math.max(0, 1 - along / 0.2);
-      camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, aspect < 0.85 ? height * lift : 0, width, height);
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
+      seen = distance;
 
       const u = terrain.uniforms;
-      u.uFog.value.set(distance * 1.05, distance * 2.3 + 6);
+      u.uFog.value.set(...fogFor(distance));
       u.uHead.value.copy(head);
       if (pointer) {
         ray.set(pointer.x, -pointer.y, 0.5).unproject(camera).sub(camera.position);
@@ -741,11 +794,10 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       u.uFlashAt.value.copy(flashAtGround);
       u.uDim.value = weather.clouds;
       // Le soleil suit un arc : il sort de derrière les crêtes, culmine, puis redescend, sans passer sur les textes.
-      // Grand écran : à gauche du texte. Écran étroit : le texte prend la largeur, l'arc se serre dans la marge de droite.
-      const [east, west, base, rise] = aspect > 1.1 ? [-0.95, 0.12, 0.3, 0.52] : [0.76, 0.98, 0.22, 0.46];
+      // Grand écran : à droite du titre. Écran étroit : le titre prend la largeur, l'arc se serre dans la marge de droite.
+      const [east, west, base, rise] = aspect > 1.1 ? [0.5, 0.95, 0.3, 0.52] : [0.76, 0.98, 0.22, 0.46];
       // Au défilement, la caméra descend dans le massif : le soleil s'enfonce derrière les crêtes (la voûte est cachée par le relief).
-      const dip = clamp01((along - 0.03) / 0.27);
-      const sunHeight = weather.sunHeight - 1.15 * dip * dip * (3 - 2 * dip);
+      const sunHeight = weather.sunHeight - 1.15 * sunDip(along);
       sunDir.set(east + (west - east) * weather.sunAlong, base + rise * sunHeight, 0.5).unproject(camera).sub(camera.position).normalize();
       const warm = 1 - clamp01((sunHeight - 0.2) / 0.65);
       // Sa lumière tourne avec lui : d'abord les versants de gauche, enfin ceux de droite.
@@ -777,6 +829,14 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       screen.y = (1 - ray.y) / 2;
     },
     dot: () => ({ ...screen }),
+    ridge: (x0, x1) => ridgeOf(camera, relief, seen, size.width, size.height, x0, x1),
+    openingRidge(stop, x0, x1) {
+      const { distance } = frameCamera(opening, track, { stop, turn: 0, tilt: 0, ...size, shift: 0 });
+      return ridgeOf(opening, relief, distance, size.width, size.height, x0, x1);
+    },
+    shiftOpening(pixels) {
+      shift = pixels;
+    },
     light,
     dispose() {
       for (const object of [ground, coreMesh, glowMesh, bead, dust, stars, rain, sky, bolt, branches, sunSky]) object.geometry.dispose();

@@ -34,7 +34,15 @@
 
 /* L'accroche et la première catégorie tiennent ensemble sur le premier écran : l'accroche cède la place qu'il faut. */
 .accueil { --cat: clamp(1.9rem, 5vw, 4.25rem); --sous-cat: 2.25rem; --premiere: calc(2 * var(--cat) + 3.75rem + var(--sous-cat)); }
-.hero.etage { align-items: flex-end; min-height: min(72svh - var(--header-h), 100svh - var(--header-h) - var(--premiere)); padding-block: 4.5rem 2rem; }
+/* Le titre se pose dans le ciel, en haut à gauche, aligné sur le logo ; la hauteur de la section ne dépend pas de sa place. */
+.hero.etage { --bord: var(--gutter); align-items: flex-start; max-width: none; min-height: min(72svh - var(--header-h), 100svh - var(--header-h) - var(--premiere)); padding: 1.25rem var(--bord) 5.25rem; }
+.hero-place { width: 100%; }
+/* 3D en mouvement : le titre reste à l'écran et `title-horizon.ts` le découpe selon la crête. Fenêtre très basse ou
+   très agrandie : il défile avec la page, sinon sa fin serait hors d'atteinte. */
+@media (min-height: 20em) {
+  .accueil[data-scene="ready"] .hero-titre { position: fixed; width: calc(100% - 2 * var(--bord)); }
+}
+.accueil[data-scene="ready"] .traduction { filter: opacity(var(--traduction, 1)); }
 .hero h1 { max-width: min(100%, 7.2em); font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; text-wrap: balance; }
 .traduction { margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.2; letter-spacing: -.02em; }
 
@@ -61,7 +69,7 @@
 .limite a { display: inline-block; padding-block: .6rem; color: inherit; text-decoration: underline; }
 
 /* Commandes de rotation (seulement avec la 3D en mouvement), discrètes en haut à droite, et source du relief. */
-.tourner { position: absolute; top: 1rem; right: var(--gutter); display: flex; gap: .4rem; }
+.tourner { position: absolute; z-index: 1; top: 1rem; right: max(var(--gutter), (100% - 1078px) / 2); display: flex; gap: .4rem; }
 .accueil:not([data-scene="ready"]) .tourner { display: none; }
 .tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid transparent; border-radius: 75px; background: rgb(255 255 255 / .12); color: #fff; }
 .hero-credit { position: fixed; right: .5rem; bottom: .5rem; z-index: 4; max-width: calc(100vw - 1rem); padding: .25rem .6rem; border-radius: 75px; background: rgb(0 0 0 / .72); font-size: .66rem; line-height: 1.4; color: rgb(255 255 255 / .75); }
@@ -102,14 +110,26 @@
 @media (max-width: 47.99em) {
   .accueil { --sous-cat: 7.5rem; }
   .defile { right: 50%; bottom: 3.75rem; translate: 50% 0; min-height: 48px; }
+  /* Le logo de l’en-tête est à .5rem du bord. */
+  .hero.etage { --bord: .5rem; }
 }
 /* Fenêtre large et basse, téléphone court : l'accroche se serre pour garder l'invitation à l'écran. */
 @media (min-width: 900px) and (max-height: 44em), (min-width: 22.5em) and (max-width: 47.99em) and (max-height: 37.5em) and (orientation: portrait) {
-  .hero.etage { padding-block: 1rem; }
+  .hero.etage { padding-block: .5rem 1.5rem; }
+}
+/* Téléphone ou tablette tenus droits : trois lignes, « Mountains / make no / distinctions. », à la même taille de lettres ; les
+   boutons de rotation gardent leur coin. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .hero h1 { max-width: min(100%, 6em); }
 }
 /* `svh` : téléphone couché, la source du relief ne recouvre pas la traduction. */
 @media (max-width: 899px) {
-  .hero h1 { font-size: min(clamp(2.9rem, 13vw, 5.5rem), 19svh); line-height: .9; }
+  .hero h1 { font-size: min(clamp(2.4rem, 13vw, 5.2rem), 19svh); line-height: .9; }
+}
+
+/* Téléphone couché : deux lignes, « make » s'arrête avant les boutons de rotation. */
+@media (max-width: 899px) and (orientation: landscape) {
+  .hero h1 { font-size: min(11.2vw, 5.2rem, 19svh); }
 }
 
 /* Contraste forcé : le système pose un fond derrière chaque ligne ; serrées, elles se couperaient. */

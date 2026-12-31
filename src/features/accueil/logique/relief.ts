@@ -74,7 +74,8 @@ export function surfaceHeightAt({ cols, rows, heights }: Relief, u: number, v: n
   const fx = x - col;
   const fy = y - row;
   const i = row * cols + col;
-  const [nw, ne, sw, se] = [heights[i], heights[i + 1], heights[i + cols], heights[i + cols + 1]];
+  // Sans tableau intermédiaire : la ligne de crête de l'accueil appelle ceci des milliers de fois par image.
+  const nw = heights[i], ne = heights[i + 1], sw = heights[i + cols], se = heights[i + cols + 1];
   return fx + fy <= 1 ? nw + (ne - nw) * fx + (sw - nw) * fy : se + (sw - se) * (1 - fx) + (ne - se) * (1 - fy);
 }
 
