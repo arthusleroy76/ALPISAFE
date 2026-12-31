@@ -107,7 +107,7 @@ test.describe("accueil Glacier", () => {
     const style = await title.evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight, shadow: getComputedStyle(el).textShadow }));
     expect(style.size).toBeGreaterThanOrEqual(94);
     expect(style.weight).toBe("800");
-    expect(style.shadow, "ombre légère teintée glacier").toContain("rgba(72, 96, 178");
+    expect(style.shadow, "léger halo du même rouge").toContain("rgba(234, 33, 32");
     const letter = page.locator("h1 .lettre").nth(2);
     await page.waitForTimeout(1500);
     const box = (await letter.boundingBox())!;

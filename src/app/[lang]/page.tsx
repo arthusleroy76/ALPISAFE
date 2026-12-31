@@ -43,8 +43,8 @@ function Hero() {
         <button type="button" data-tourner="15" aria-label="Tourner le relief vers la droite"><Icon name="rotateRight" /></button>
       </div>
       <div>
-        <KineticText id="accroche" lang="en" text="MOUNTAIN DONT DISCRIMINATE" />
-        <p className="traduction revele">La montagne ne discrimine pas.</p>
+        <KineticText id="accroche" lang="en" text={"MOUNTAINS MAKES\u00a0NO DISTINCTIONS"} />
+        <p className="traduction revele">La montagne ne fait pas de distinction.</p>
       </div>
     </section>
   );
