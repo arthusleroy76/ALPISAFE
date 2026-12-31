@@ -44,9 +44,10 @@ export function MeteoShell({ children, webcams, maps, bera }: { children: ReactN
           </header>
           {/* Une fois un lieu choisi, changer de catégorie referme la recherche : la réponse reste en haut. */}
           <PlacePicker key={place ? pathname : ""} place={place} onPick={choose} titleRef={title} />
+          {/* `scroll={false}` : d'une catégorie à l'autre, la page reste où elle est ; `PageTop` la remonterait. */}
           <nav className="meteo-categories" aria-label={t.categories}>
             {PAGES.filter((item) => (webcams || item !== t.pages.webcams) && (maps || item !== t.pages.cartes)).map((item) => (
-              <Link key={item.path} href={item.path} aria-current={item.path === pathname ? "page" : undefined}>{item === t.pages.avalanche && opensBera ? <span>{item.nav} <small>{t.bera}</small></span> : item.nav}</Link>
+              <Link key={item.path} href={item.path} scroll={false} aria-current={item.path === pathname ? "page" : undefined}>{item === t.pages.avalanche && opensBera ? <span>{item.nav} <small>{t.bera}</small></span> : item.nav}</Link>
             ))}
           </nav>
           {children}

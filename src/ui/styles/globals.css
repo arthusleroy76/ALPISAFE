@@ -1127,6 +1127,7 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .prep.meteo-direct { padding-bottom: 0; }
 /* La zone d’annonce vide sort de la grille : sinon elle y compte un second intervalle. */
 .meteo-direct .prep-page > [role="status"]:empty { position: absolute; }
+.meteo-top { position: absolute; top: 0; }
 .meteo-lede { max-width: 60ch; color: var(--as-ink-muted); line-height: 1.45; }
 .meteo-place h2 { font-size: 1.5rem; font-weight: 400; letter-spacing: -.03em; overflow-wrap: anywhere; }
 /* Le titre et l’aperçu reçoivent le focus sans être des commandes : pas de cadre. */

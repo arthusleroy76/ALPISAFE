@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { AvalancheView } from "@/features/meteo-avalanches/avalanches/composants/AvalancheView";
 import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
+import { PageTop } from "@/features/meteo-avalanches/meteo/composants/PageTop";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -13,6 +14,7 @@ export const metadata: Metadata = pageMetadata({
 export default function MeteoAvalanchePage() {
   return (
     <>
+      <PageTop />
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Météo", path: "/fr/meteo" }, { name: "Avalanche", path: "/fr/meteo/avalanche" }])} />
       <AvalancheView braAvailable={braConfigured} />
     </>
