@@ -9,9 +9,10 @@ import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { resolveBasemap } from "@/features/carte/logique/basemap";
 import type { MapHome } from "@/features/carte/logique/camera";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
+import { placeKey, trackStamp } from "@/features/preparation-sorties/logique/parcours/prep";
 import { trackBounds, type Bounds } from "@/shared/trace/stats";
 import type { LngLat } from "@/features/domaines-skiables/logique/areas";
+import { dropReliefBlock } from "@/shared/gpx/relief-block";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { parsePreferences } from "@/shared/stockage/preferences";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
@@ -41,7 +42,9 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const { track, failed } = useTrackRead(main?.text ?? null);
   // La variante se dessine à côté, sans compter dans le cadrage.
   const variant = useTrackRead(main ? outing!.variant?.text ?? null : null).track?.segments ?? NONE;
-  const key = place ? `${placeKey(place)}|${main?.fileName ?? ""}` : "";
+  // Deux fichiers peuvent porter le même nom ; des altitudes ajoutées ne changent pas la trace à cadrer.
+  const printed = main ? trackStamp(dropReliefBlock(main.text)) : "";
+  const key = place ? `${placeKey(place)}|${printed}` : "";
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const api = useRef<MapApi | null>(null);
   const relief = useMapMode(api);

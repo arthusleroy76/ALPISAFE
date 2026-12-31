@@ -12,6 +12,7 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { providers } from "@/shared/providers";
+import type { Bounds } from "@/shared/trace/stats";
 import { deferred } from "@/ui/composants/deferred";
 import { usePrepMap } from "./usePrepMap";
 
@@ -33,8 +34,10 @@ export const written = ({ lat, lng }: Spot) => `${lat.toFixed(4)}, ${lng.toFixed
  * La carte de la page Lieu. Elle ne montre que la trace jointe, telle quelle : jamais de tracé inventé.
  * `onZone` : proposé après un déplacement fait par la personne, jamais après un cadrage du site.
  */
-export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTrackPoint, draw = null, centerRef, onNoMap }: {
+export function LieuMap({ outing, frame: shown = null, touched, onTouch, onTake, onZone, cursor, onTrackPoint, draw = null, centerRef, onNoMap }: {
   outing: SavedOuting | null;
+  /** Une emprise à montrer une fois. */
+  frame?: Bounds | null;
   touched: Spot | null;
   onTouch: (spot: Spot | null) => void;
   onTake: (spot: Spot, zoom: number) => void;
@@ -64,13 +67,16 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   const side = useMedia(SIDE_PANEL);
   // Carte étroite : les sources se replient derrière « i » pour ne pas couvrir l'échelle.
   const narrow = !useMedia("(min-width: 1200px)");
-  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief } = usePrepMap(outing, side ? PANEL_PX : 0);
+  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief } = usePrepMap(outing, side ? PANEL_PX : 0, null, undefined, shown);
   const frame = useRef<HTMLDivElement>(null);
   const { size, setSize } = useMapFrame(frame);
   const [from, setFrom] = useState<MapView>(view);
   /** Vrai tant que le prochain mouvement vient du site : un geste sur la carte l'annule. */
   const own = useRef(true);
   const lastMarked = useRef(marked);
+  useEffect(() => {
+    if (shown) own.current = true;
+  }, [shown]);
   // Le dessin se fait sur la carte : masquée, elle revient.
   const [wasDrawing, setWasDrawing] = useState(false);
   if (wasDrawing !== !!draw) {

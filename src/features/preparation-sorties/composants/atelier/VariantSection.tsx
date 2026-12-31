@@ -36,7 +36,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
   onSwap: () => void;
   onRemove: () => void;
   /** Dans « Préparer » : le bloc replié porte déjà le titre, et l'échange peut ne pas être proposé. */
-  embedded?: { intro: string; swapHint: string; swapBlocked: string | null };
+  embedded?: { intro: string; swap: string; swapHint: string; swapBlocked: string | null };
 }) {
   const thisYear = new Date().getFullYear();
   const side = variant && variantSide(variant, main.rating.activity);
@@ -98,7 +98,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
           <RatingFields of="variant" rating={side.rating} view={describeRating(side.rating, thisYear)} thisYear={thisYear} onChange={rate} />
           {embedded?.swapBlocked ? <p className="notice">{embedded.swapBlocked}</p> : (
             <>
-              <button type="button" className="button" data-tone="moyen" onClick={onSwap}>En faire le plan principal</button>
+              <button type="button" className="button" data-tone="moyen" onClick={onSwap}>{embedded?.swap ?? "En faire le plan principal"}</button>
               <p className="hint">{embedded?.swapHint ?? "Les deux traces échangent leurs rôles. Chacune garde sa cotation, ses points de passage et son point de demi-tour ; la note du plan B reste."}</p>
             </>
           )}

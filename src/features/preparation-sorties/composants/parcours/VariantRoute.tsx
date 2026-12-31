@@ -3,18 +3,20 @@
 /** Poser un itinéraire trouvé en ligne à côté de la trace jointe, à l'étape Lieu et date. */
 import Link from "next/link";
 import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
-import { variantHasWork } from "@/features/preparation-sorties/logique/parcours/variant";
+import { stillBeside, variantLosses } from "@/features/preparation-sorties/logique/parcours/variant";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { variantTexts as t } from "@/shared/i18n/fr-variante";
+import type { TrackSegment } from "@/shared/gpx/types";
 import { providers } from "@/shared/providers";
+import { trackBounds, type Bounds } from "@/shared/trace/stats";
 import { routeFileName } from "@/shared/validation/links";
 import { Segmented } from "@/ui/composants/Segmented";
 
 type Details = Parameters<typeof routeToGpx>[0];
 /** `name` à `null` : rien n'a été posé, `said` dit pourquoi ou reste vide. */
-export type Posed = { said: string; name: string | null };
+export type Posed = { said: string; name: string | null; /** Les deux traces, à montrer une fois. */ bounds?: Bounds };
 
 export function VariantChoice({ value, onChange, posed, id }: { value: boolean; onChange: (asVariant: boolean) => void; posed: Posed | null; id: string }) {
   return (
@@ -31,22 +33,25 @@ export function VariantChoice({ value, onChange, posed, id }: { value: boolean; 
 }
 
 /**
- * `current` relit la sortie telle qu'elle est ; `wanted` dit que la demande vaut encore. Rien n'est posé si la trace
- * ou la sortie a changé pendant la lecture, ni sans tracé.
+ * `asked` est la sortie du clic et `main` les segments de sa trace ; `current` la relit telle qu'elle est ; `wanted`
+ * dit que la demande vaut encore. Rien n'est posé si la trace ou la sortie a changé pendant la lecture, ni sans tracé.
  */
-export async function poseVariant(details: Details, { current, wanted, update }: {
+export async function poseVariant(details: Details, { asked, main, current, wanted, update }: {
+  asked: SavedOuting;
+  main: TrackSegment[];
   current: () => SavedOuting | null;
   wanted: () => boolean;
   update: (edit: (now: SavedOuting) => SavedOuting) => void;
 }): Promise<Posed> {
   if (details.segments.every((line) => line.length < 2)) return { said: t.noTrack, name: null };
-  const main = current()?.main?.text;
   const { elevateLines } = await import("@/features/carte/relief/terrain-sampler");
   const relief = await elevateLines(details.segments, providers.terrain);
   const text = routeToGpx(details, localDay(new Date()), relief.status === "ok" || relief.status === "incomplete" ? relief.elevations : undefined);
   const now = current();
-  if (!wanted() || !main || now?.main?.text !== main) return { said: t.changed, name: null };
-  if (now.variant && variantHasWork(now.variant) && !window.confirm(t.replaceConfirm)) return { said: "", name: null };
-  update((latest) => (latest.main?.text === main ? { ...latest, variant: { fileName: routeFileName(details.source, details.id), text } } : latest));
-  return { said: t.posed(details.name), name: details.name };
+  if (!wanted() || !stillBeside(asked, now)) return { said: t.changed, name: null };
+  const losses = variantLosses(now);
+  if (losses.length && !window.confirm(t.replaceConfirm(losses))) return { said: "", name: null };
+  update((latest) => (stillBeside(asked, latest) ? { ...latest, variant: { fileName: routeFileName(details.source, details.id), text } } : latest));
+  const beside = details.segments.map((points) => ({ source: "track" as const, name: null, points: points.map((point) => ({ ...point, ele: null, time: null })) }));
+  return { said: t.posed(details.name), name: details.name, bounds: trackBounds([...main, ...beside]) ?? undefined };
 }

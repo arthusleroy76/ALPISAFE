@@ -22,6 +22,7 @@ import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { routeFileName } from "@/shared/validation/links";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
+import type { Bounds } from "@/shared/trace/stats";
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { traceSearch } from "@/shared/i18n/fr-recherche";
 import { variantLegend } from "@/shared/i18n/fr-variante-carte";
@@ -147,9 +148,13 @@ function Body({ head }: { head: ReactNode }) {
   const [asVariant, setAsVariant] = useState(false);
   const [posed, setPosed] = useState<(Posed & { outing: string }) | null>(null);
 
+  /** Après une variante posée : la carte montre une fois les deux traces. */
+  const [posedFrame, setPosedFrame] = useState<Bounds | null>(null);
+
   const pick = (next: PrepPlace) => {
     setUsed(places.state);
     setPosed(null);
+    setPosedFrame(null);
     setTouched(null);
     setChanging(false);
     choosePlace(next);
@@ -175,6 +180,8 @@ function Body({ head }: { head: ReactNode }) {
     return `${now?.id} ${placeKey(now?.prep?.place ?? null)}`;
   };
   const turns = useRef(0);
+  /** Les fiches demandées : une réponse dépassée par une autre fiche ne touche plus à rien. */
+  const picks = useRef(0);
   // Page quittée : une réponse encore en route n'a plus où se poser.
   useEffect(() => () => void turns.current++, []);
   /** Une réponse lente ne vaut que pour la même sortie, le même lieu, et sans demande plus récente. */
@@ -298,6 +305,8 @@ function Body({ head }: { head: ReactNode }) {
   const variantCode = variantRoute.use(ROUTES_ENABLED && !!outing?.main);
 
   const pickRoute = async (summary: RouteSummary) => {
+    const asked = ++picks.current;
+    const superseded = () => asked !== picks.current;
     const now = currentOuting();
     const beside = asVariant && now?.main ? variantCode.module : null;
     setPosed(null);
@@ -305,7 +314,7 @@ function Body({ head }: { head: ReactNode }) {
     const stillWanted = awaited();
     const center = summary.at ? { lat: summary.at.lat, lng: summary.at.lon } : (place ?? { lat: 45.5, lng: 6.5 });
     const answer = await routes.openRoute(summary, center);
-    if (!answer) return;
+    if (!answer || superseded()) return;
     if (!stillWanted()) {
       setRoute("idle");
       return;
@@ -317,7 +326,9 @@ function Body({ head }: { head: ReactNode }) {
     const details = answer.route;
     if (beside) {
       try {
-        const result = await beside.poseVariant(details, { current: currentOuting, wanted: stillWanted, update });
+        const result = await beside.poseVariant(details, { asked: now!, main: track?.segments ?? [], current: currentOuting, wanted: stillWanted, update });
+        if (superseded()) return;
+        if (result.bounds) setPosedFrame(result.bounds);
         setPosed({ ...result, outing: now!.id });
         if (result.name) {
           setUsed(places.state);
@@ -326,7 +337,7 @@ function Body({ head }: { head: ReactNode }) {
         }
       } catch (error) {
         console.warn("Variante non posée", error);
-        setRoute("failed");
+        if (!superseded()) setRoute("failed");
         return;
       }
       setRoute("idle");
@@ -346,6 +357,7 @@ function Body({ head }: { head: ReactNode }) {
     } else {
       const [{ elevateLines }, { routeToGpx }] = await Promise.all([import("@/features/carte/relief/terrain-sampler"), import("@/features/itineraires/logique/route-gpx")]);
       const relief = await elevateLines(details.segments, providers.terrain);
+      if (superseded()) return;
       const text = routeToGpx(details, localDay(new Date()), relief.status === "ok" || relief.status === "incomplete" ? relief.elevations : undefined);
       if (stillWanted() && join({ fileName: routeFileName(details.source, details.id), text, demo: false }, next)) prefill(details.activities);
     }
@@ -508,7 +520,7 @@ function Body({ head }: { head: ReactNode }) {
       </div>
 
       <LieuMap
-        outing={outing} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null}
+        outing={outing} frame={posedFrame} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null}
         cursor={cursor === null ? null : samples[cursor]} onTrackPoint={profiled && profile ? onTrackPoint : null}
         centerRef={center} onNoMap={onNoMap}
         draw={drawing && inDrawing ? {

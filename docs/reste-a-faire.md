@@ -356,5 +356,7 @@ l'heure du premier jour est gardée.
 Fait : bloc « Variante » à l'étape Organisation (fichier, comparaison, échange, retrait), itinéraire en ligne posé en
 variante à l'étape Lieu et date, trait mixte sur les cartes (conception
 `superpowers/specs/2026-12-31-variante-dans-preparer-design.md`).
-Reste : les nuits ne suivent pas un échange (lot 4) ; la coche de Conditions ne tombe pas quand la trace change ; le
-cadrage ne montre pas une variante éloignée de la trace ; essai sur un vrai téléphone ; textes à faire relire.
+Corrigé le même jour : pertes nommées avant retrait, coches retirées à l'échange, raison du repli, fusion entre deux
+fenêtres, demandes dépassées, cadrage, avertissements du tableau et textes relus par l'avis montagne.
+Reste : les nuits ne suivent pas un échange (lot 4) ; l'ancienne carte garde son texte « repli plus court » et laisse les
+nuits en place à l'échange ; essai sur un vrai téléphone, Safari et Firefox.

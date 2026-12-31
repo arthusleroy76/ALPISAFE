@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
 import { seed, stored } from "./carnet-support";
 import { expect, fixture, test } from "./support";
@@ -23,13 +23,19 @@ const outing = (more: object = {}) => ({
 const withVariant = (more: object = {}) => outing({ variant: { fileName: "combe.gpx", text: VARIANT }, ...more });
 
 const kept = async (page: Page) => (await stored(page))[0] as unknown as Kept;
+/** La variante à une quinzaine de kilomètres : hors de la vue cadrée sur la trace principale. */
+const FAR = MAIN.replaceAll('lon="6.0000"', 'lon="6.2000"').replace("montée et descente", "au loin");
+/** La même, avec assez de points pour que sa lecture prenne du temps. */
+const SLOW = VARIANT.replace("</trkseg>", `${'<trkpt lat="45.0100" lon="6.0130"><ele>1500</ele></trkpt>'.repeat(40_000)}</trkseg>`);
+const mini = (page: Page) => page.locator(".prep-mini-map").filter({ visible: true });
+const longitude = async (map: Locator) => Number((await map.getAttribute("data-center"))!.split(", ")[1]);
 // Next garde la page quittée : sa petite carte reste dans le document.
 const map = (page: Page) => page.locator(".prep-map").filter({ visible: true });
 const summary = (page: Page) => page.locator("summary").filter({ hasText: /^Variante/ });
 const block = (page: Page) => page.locator("details").filter({ has: summary(page) });
 const input = (page: Page) => block(page).getByLabel("Comparer avec une variante");
 const table = (page: Page) => block(page).getByRole("table");
-const swap = (page: Page) => block(page).getByRole("button", { name: "En faire le plan principal" });
+const swap = (page: Page) => block(page).getByRole("button", { name: "En faire ma trace principale" });
 const remove = (page: Page) => block(page).getByRole("button", { name: "Retirer la variante" });
 
 async function organisation(page: Page, saved: object) {
@@ -175,7 +181,7 @@ test("la variante se cache pendant un dessin à la main", async ({ page }) => {
 });
 
 const zone = (page: Page) => page.getByRole("region", { name: "Itinéraires de la zone" });
-const asVariant = (page: Page) => page.getByRole("radio", { name: "En variante" });
+const asVariant = (page: Page) => page.getByRole("radio", { name: "S’ajoute en variante" });
 const row = (page: Page, name: RegExp) => zone(page).getByRole("button", { name });
 
 const read = (name: string): unknown => JSON.parse(readFileSync(fixture(`routes/${name}.json`), "utf8"));
@@ -213,6 +219,9 @@ test("un itinéraire en ligne se pose en variante, avec sa source, sans toucher 
   expect((await kept(page)).main?.text).toBe(MAIN);
   await expect(map(page)).toHaveAttribute("data-variant", /\d/);
   await expect(page.getByRole("heading", { name: /Ton lieu/ })).toContainText("Montée fictive");
+  // La carte du Lieu montre les deux traces : elle ne reste pas cadrée sur la principale.
+  await expect.poll(async () => Math.abs((await longitude(map(page))) - 6) + Math.abs(Number((await map(page).getAttribute("data-center"))!.split(", ")[0]) - 45)).toBeGreaterThan(0.2);
+  await expect(page.getByRole("button", { name: "Rechercher dans cette zone" })).toHaveCount(0);
   expect(asked).toEqual([]);
 
   await page.getByRole("link", { name: "Comparer à l’étape Organisation" }).click();
@@ -237,6 +246,77 @@ test("trace retirée pendant la lecture : rien n'est posé", async ({ page }) =>
   await expect(page.getByText("Lecture de la fiche…")).toHaveCount(0, { timeout: 30_000 });
   await expect.poll(async () => (await kept(page)).main).toBeNull();
   expect((await kept(page)).variant).toBeNull();
+});
+
+test("deux fichiers choisis vite : le dernier l'emporte", async ({ page }) => {
+  await open(page, outing());
+  await input(page).setInputFiles(gpxFile("lent.gpx", SLOW));
+  await input(page).setInputFiles(gpxFile("combe.gpx", VARIANT));
+  await expect(table(page)).toBeVisible();
+  // Le temps que la première lecture finisse aussi.
+  await page.waitForTimeout(3000);
+  expect((await kept(page)).variant?.fileName).toBe("combe.gpx");
+});
+
+test("étape quittée pendant la lecture : aucune question ailleurs", async ({ page }) => {
+  const asked = answering(page, false);
+  await open(page, outing({ variant: { fileName: "combe.gpx", text: VARIANT, rating: { scale: "", grade: "T3", source: "Topo fictif", year: "2025" } } }));
+  await expect(table(page)).toBeVisible();
+  await input(page).setInputFiles(gpxFile("lent.gpx", SLOW));
+  await page.locator('a[href*="/preparer/repli"]').filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/repli/);
+  await page.waitForTimeout(3000);
+  expect(asked).toEqual([]);
+  expect((await kept(page)).variant?.fileName).toBe("combe.gpx");
+});
+
+test("trace principale illisible : le retrait laisse le focus sur l'annonce", async ({ page }) => {
+  await open(page, withVariant({ main: { fileName: "abimee.gpx", text: "rien", demo: false } }));
+  await remove(page).click();
+  await expect(block(page).getByRole("status").filter({ hasText: "Variante retirée." })).toBeFocused();
+});
+
+test("deux fichiers de même nom : la carte recadre après l'échange", async ({ page }) => {
+  await open(page, outing({ variant: { fileName: "montee.gpx", text: FAR } }));
+  await expect(mini(page)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await expect.poll(() => longitude(mini(page))).toBeLessThan(6.05);
+  await swap(page).click();
+  await expect.poll(() => longitude(mini(page))).toBeGreaterThan(6.15);
+});
+
+test("une variante lointaine posée : la carte montre les deux traces, une fois", async ({ page }) => {
+  await open(page, outing());
+  await expect(mini(page)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await expect.poll(() => longitude(mini(page))).toBeLessThan(6.05);
+  await input(page).setInputFiles(gpxFile("loin.gpx", FAR));
+  await expect.poll(() => longitude(mini(page))).toBeGreaterThan(6.05);
+  await expect.poll(() => longitude(mini(page))).toBeLessThan(6.15);
+  await page.reload();
+  await expect(mini(page)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await expect.poll(() => longitude(mini(page))).toBeLessThan(6.05);
+});
+
+test("une demande dépassée par une autre ne change plus rien à l'écran", async ({ page }) => {
+  await searchZone(page);
+  await asVariant(page).check();
+  await withGeometry(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let asked = 0;
+  await page.context().route((url) => url.hostname === "tiles.mapterhorn.com", async (route) => {
+    asked++;
+    await held;
+    await route.fallback();
+  });
+  await row(page, /Pointe Gravelotte/).click();
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await row(page, /Col de la Bête/).click();
+  const said = page.getByText("Cet itinéraire n’a pas de tracé : il ne peut pas être une variante.");
+  await expect(said).toBeVisible();
+  release();
+  await page.waitForTimeout(3000);
+  await expect(said).toBeVisible();
+  expect((await kept(page)).variant ?? null).toBeNull();
 });
 
 test.describe("téléphone", () => {

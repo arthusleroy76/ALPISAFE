@@ -40,6 +40,7 @@ export const frAtelier = {
     noElevation: (which: "main" | "variant" | "both") =>
       `${{ main: "La trace principale n’a", variant: "La variante n’a", both: "Aucune des deux traces n’a" }[which]} pas d’altitude : montée, descente, pente et durée ne se comparent pas.`,
     slope: "La pente est celle de la trace, d’après ses altitudes : elle ne dit rien du terrain autour ni des passages délicats.",
+    sameRoute: "Si les deux traces ne couvrent pas le même parcours, distance, montée, descente et durée ne se comparent pas.",
     uncheckedTitle: "Ce qu’AlpiSafe n’a vérifié pour aucune des deux",
     unchecked: ["Fermetures officielles", "Passages raides ou délicats signalés par un topo", "Abris et refuges, et leur accès", "Météo", "Bulletin d’avalanche et neige", "Points d’eau"],
     noRanking: "AlpiSafe ne classe pas les deux traces : plus courte ou moins raide sur ces données ne veut pas dire moins dangereuse.",
