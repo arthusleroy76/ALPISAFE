@@ -39,7 +39,7 @@ const inSight = async (page: Page) => {
   return x > 0 && x < 1 && y > 0 && y < 1;
 };
 
-test("une catégorie par écran, à gauche puis à droite : la trace avance jusqu'à elle, puis finit entière sur la limite", async ({ page }) => {
+test("les catégories se suivent à un demi-écran, à gauche puis à droite : la trace avance jusqu'à chacune, puis finit entière sur la limite", async ({ page }) => {
   await openHome(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Mountains make no distinctions.");
   await expect(page.getByText("La montagne ne fait pas de distinction.", { exact: true })).toBeInViewport({ ratio: 1 });
@@ -57,7 +57,12 @@ test("une catégorie par écran, à gauche puis à droite : la trace avance jusq
     previous = await progress(page);
     const box = (await link.boundingBox())!;
     const { width, height } = page.viewportSize()!;
-    for (const [other] of ACTIONS) if (other !== name) await expect(action(page, other), `« ${other} » hors de l'écran de « ${name} »`).not.toBeInViewport();
+    // La précédente se voit encore en entier, en haut ; les autres attendent leur tour.
+    for (const [nth, [other]] of ACTIONS.entries()) {
+      if (nth === i) continue;
+      if (nth === i - 1) await expect(action(page, other), `« ${other} » au-dessus de « ${name} »`).toBeInViewport({ ratio: 1 });
+      else await expect(action(page, other), `« ${other} » hors de l'écran de « ${name} »`).not.toBeInViewport();
+    }
     // La caméra rejoint sa vue en douceur : le point se juge une fois arrêté.
     let last: number[] = [];
     await expect.poll(async () => {
@@ -238,6 +243,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]]) {
     }
     await invite.click();
     await expectStopOn(page, 1);
+    await expect(invite, "l'invitation a servi").toBeHidden();
     // Le titre prend le focus, pas le lien : la carte ne se précharge pas, et la touche Tab y mène.
     await expect(page.getByRole("heading", { name: ACTIONS[1][0] })).toBeFocused();
     await page.keyboard.press("Tab");
