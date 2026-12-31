@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Page } from "@playwright/test";
-import { ACTIONS, background, drawCalls, expectStopOn, openHome, pixels, progress, scene, scrollTo, snapType, turn, watchDraws, withoutWebgl } from "./home-support";
+import { ACTIONS, background, drawCalls, expectStopOn, openHome, pixels, progress, scene, scrollTo, snapType, turn, watchDraws, wheelUntilTravel, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
@@ -136,8 +136,7 @@ test("un second cran pendant le trajet compte pour une catégorie de plus", asyn
   await openHome(page);
   await expect(scene(page)).toHaveAttribute("data-anime", "");
   await page.mouse.move(900, 400);
-  await page.mouse.wheel(0, 100);
-  await expect(scene(page)).toHaveAttribute("data-molette", "");
+  await wheelUntilTravel(page);
   await page.mouse.wheel(0, 100);
   await expectStopOn(page, 2);
 });
@@ -150,8 +149,7 @@ test("une touche pendant le trajet de la molette l'emporte", async ({ page }) =>
     await page.mouse.wheel(0, 100);
     await expectStopOn(page, nth);
   }
-  await page.mouse.wheel(0, 100);
-  await expect(scene(page)).toHaveAttribute("data-molette", "");
+  await wheelUntilTravel(page);
   await page.keyboard.press("Home");
   await expect(scene(page)).not.toHaveAttribute("data-molette");
   await expect.poll(() => scrollTop(page)).toBe(0);

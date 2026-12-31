@@ -30,13 +30,20 @@ export function mountSnap(root: HTMLElement): () => void {
   let goal = 0;
   let tries = 0;
   let timer = 0;
+  let frame = 0;
 
-  const wait = () => {
+  const cancel = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(settle, QUIET_MS);
+    window.cancelAnimationFrame(frame);
+  };
+  /** Le silence se juge sur une image affichée : une carte graphique débordée n'en sort aucune, la page n'a pas pu bouger. */
+  const wait = () => {
+    cancel();
+    timer = window.setTimeout(() => { frame = window.requestAnimationFrame(settle); }, QUIET_MS);
   };
 
   function settle() {
+    cancel();
     if (push) {
       // Un second geste pendant le trajet part du but, pas du chemin : il compte pour une catégorie de plus.
       const travelling = "molette" in root.dataset && (goal - window.scrollY) * push > 0;
@@ -90,7 +97,7 @@ export function mountSnap(root: HTMLElement): () => void {
 
   return () => {
     listeners.abort();
-    window.clearTimeout(timer);
+    cancel();
     delete root.dataset.molette;
     delete root.dataset.agrandi;
   };

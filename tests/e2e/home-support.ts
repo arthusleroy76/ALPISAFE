@@ -54,6 +54,23 @@ export async function expectStopOn(page: Page, nth: number) {
   }), { message: `arrêt sur « ${name} »` }).toBeLessThanOrEqual(1);
   await expect(page.locator(".actions").getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
 }
+/**
+ * Un cran de molette, rendu dès que la page part vers sa catégorie. La page le signale elle-même : le trajet dure une
+ * demi-seconde, une attente qui relit l'attribut de temps en temps pourrait le manquer sur une machine lente.
+ */
+export async function wheelUntilTravel(page: Page) {
+  const travelling = page.evaluate(() => new Promise<void>((done) => {
+    const home = document.querySelector<HTMLElement>(".accueil")!;
+    const watch = new MutationObserver(() => {
+      if (!("molette" in home.dataset)) return;
+      watch.disconnect();
+      done();
+    });
+    watch.observe(home, { attributes: true, attributeFilter: ["data-molette"] });
+  }));
+  await page.mouse.wheel(0, 100);
+  await travelling;
+}
 export const snapType = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType);
 
 type Counted = { alpisafeDraws?: number };
