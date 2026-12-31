@@ -79,6 +79,8 @@ type Props = {
   onTrackPoint: (position: { lng: number; lat: number }) => void;
   /** Saisie d'un tracé : les appuis posent des points, le double appui ne zoome plus. */
   drawing: boolean;
+  /** Cache l'étiquette du lieu, qui couvrirait les points dessinés à côté ; son repère reste, avec son nom lu. */
+  hidePlaceName?: boolean;
   /** Carte petite : les sources se replient derrière le bouton « i », toujours à portée du doigt et du clavier. */
   compactCredit?: boolean;
   onPick: (position: { lng: number; lat: number }) => void;
@@ -157,7 +159,7 @@ export default function MapCanvas(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const loaded = useRef(false);
-  const { styleInput, rotation, cursor, place, weatherPoint, parking, huts, onHut, drawing, structures } = props;
+  const { styleInput, rotation, cursor, place, weatherPoint, parking, huts, onHut, drawing, structures, hidePlaceName = false } = props;
 
   /** Le style garde la source vide : les points sont reposés après chaque style, sans les lui faire comparer. */
   const poseStructures = useEffectEvent((instance: MapLibreMap) => {
@@ -393,6 +395,12 @@ export default function MapCanvas(props: Props) {
     const marker = new Marker({ element: placeMarker(place.name, props.words?.marker), anchor: "bottom" }).setLngLat([place.lng, place.lat]).addTo(map.current);
     return () => void marker.remove();
   }, [place, props.words]);
+
+  // Après la pose du repère, et sans le recréer : son animation d'arrivée ne se rejoue pas.
+  useEffect(() => {
+    const label = map.current?.getContainer().querySelector<HTMLElement>(".place-marker span");
+    if (label) label.hidden = hidePlaceName;
+  }, [place, props.words, hidePlaceName]);
 
   useEffect(() => {
     if (!map.current || !parking) return;

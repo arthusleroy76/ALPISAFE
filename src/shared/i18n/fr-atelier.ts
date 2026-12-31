@@ -19,7 +19,7 @@ export const frAtelier = {
     caution: "Estimation, pas une promesse : elle ne compte ni la technique, ni la neige, ni l’altitude, ni la fatigue, ni la taille du groupe. Garde de la marge.",
     partialElevation: "Altitude incomplète : la durée est probablement sous-estimée.",
     gap: "La coupure de la trace n’est pas comptée : ajoute le temps pour la franchir.",
-    straightLines: "Route en lignes droites : la distance et la durée réelles sont probablement plus grandes.",
+    straightLines: "Route en lignes droites : la distance réelle est probablement plus grande, et la durée peut être plus longue ou plus courte.",
     severalDays: "Sur plusieurs jours, pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes. Les durées s’additionnent sur toute la trace.",
     method: "Pour la montée, puis pour la descente, le Club alpin allemand (norme DIN 33466) prend le plus long du temps à plat et du temps vertical, plus la moitié de l’autre ; swisstopo additionne les deux. AlpiSafe regroupe toutes les montées, puis toutes les descentes. Un replat compte avec la pente qui suit, ou avec la dernière en fin de trace : un long plateau peut demander plus de temps. Les pauses s’ajoutent, réparties au prorata de la marche.",
   },

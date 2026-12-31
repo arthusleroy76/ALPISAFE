@@ -56,3 +56,16 @@ test("une catégorie ouverte depuis le bas de l'accueil s'affiche par son haut",
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test("sur téléphone couché, la source du relief ne recouvre ni l'accroche ni sa traduction", async ({ page }) => {
+  await openHome(page);
+  for (const [width, height] of [[812, 375], [667, 375], [640, 360]]) {
+    await page.setViewportSize({ width, height });
+    for (const selector of ["h1", ".traduction"]) {
+      await expect.poll(async () => {
+        const [box, credit] = [(await page.locator(selector).boundingBox())!, (await page.locator(".hero-credit").boundingBox())!];
+        return box.y + box.height - credit.y;
+      }, { message: `${selector} à ${width} × ${height}` }).toBeLessThanOrEqual(0);
+    }
+  }
+});

@@ -1,15 +1,22 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, Suspense, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { useNow } from "@/shared/hooks/useNow";
 import { useWeather, type Weather } from "@/features/meteo-avalanches/meteo/composants/useWeather";
 import { visit } from "@/features/preparation-sorties/logique/parcours/draft";
+import type { DraftPoint } from "@/features/preparation-sorties/logique/sortie/draw";
 import { prepHref, type PrepPlace, type PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { Camera } from "./usePrepMap";
 import { usePreparation, type Preparation } from "./usePreparation";
 
+/** Un tracé à la main en cours. `from` : empreinte de la trace reprise, sinon `null`. */
+export type Drawing = { points: DraftPoint[]; from: string | null };
+
 type Parcours = Preparation & {
+  /** Dessins en cours, par sortie (« » tant qu'aucune n'existe) : gardés d'une étape à l'autre, perdus au rechargement. */
+  drawings: Record<string, Drawing>;
+  setDrawings: Dispatch<SetStateAction<Record<string, Drawing>>>;
   /** L'identifiant de l'adresse, ou de la sortie à l'écran. */
   id: string | null;
   weather: Weather;
@@ -41,11 +48,12 @@ export function PrepProvider({ children }: { children: ReactNode }) {
   const weather = useWeather();
   const now = useNow();
   const cameraRef = useRef<Camera | null>(null);
+  const [drawings, setDrawings] = useState<Record<string, Drawing>>({});
   const status = asked === undefined ? "loading" : preparation.status;
   const id = preparation.outing?.id ?? asked ?? null;
 
   return (
-    <Context.Provider value={{ ...preparation, status, id, weather, now, cameraRef }}>
+    <Context.Provider value={{ ...preparation, status, id, weather, now, cameraRef, drawings, setDrawings }}>
       <Suspense fallback={null}><ReadUrl onId={setAsked} /></Suspense>
       {children}
     </Context.Provider>

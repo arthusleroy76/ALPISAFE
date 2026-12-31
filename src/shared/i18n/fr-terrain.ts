@@ -80,8 +80,11 @@ export const frTerrain = {
   altitudeMissing: "Le bulletin ne donne pas d’altitude pour une partie de ce qu’il cite : seule l’orientation a compté.",
   matchedCount: (count: number) => `${many(count, "portion", "portions")} aux orientations et altitudes citées par le bulletin du jour.`,
 
+  drawnLines: "Ton tracé est fait de lignes droites : pentes, versants, glaciers et comparaison au bulletin sont lus sous ces lignes, pas sous le chemin que tu suivras. Une pente raide ou un glacier à côté d’une ligne peut ne pas apparaître ici.",
+
   review: {
     title: "Terrain de la trace",
+    drawn: "Tracé à la main : lu sous des lignes droites, pas sous un chemin.",
     limits: "Modèle de terrain, sous la trace seulement ; un contour a une date et ne dit rien des crevasses.",
     steepest: (slope: number) => `La plus forte lue : environ ${slope}°.`,
     truncated: "Liste des contours de l’IGN incomplète.",

@@ -76,7 +76,11 @@ describe("recherche « Aller à »", () => {
     expect(hrefs(query)).toEqual(["/fr/preparer"]);
   });
 
-  it.each(["3D", "calques", "tracer", "dessiner"])("« %s » n'a pas encore d'écran : aucun résultat", (query) => {
+  it.each(["tracer", "dessiner"])("« %s » mène à la préparation, où se dessine un tracé", (query) => {
+    expect(hrefs(query)).toEqual(["/fr/preparer"]);
+  });
+
+  it.each(["3D", "calques"])("« %s » n'a pas encore d'écran : aucun résultat", (query) => {
     expect(hrefs(query)).toEqual([]);
   });
 

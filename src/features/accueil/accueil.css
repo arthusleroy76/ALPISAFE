@@ -104,8 +104,9 @@
 @media (min-width: 900px) and (max-height: 44em), (min-width: 22.5em) and (max-width: 47.99em) and (max-height: 37.5em) and (orientation: portrait) {
   .hero.etage { padding-block: 1rem; }
 }
+/* `svh` : téléphone couché, la source du relief ne recouvre pas la traduction. */
 @media (max-width: 899px) {
-  .hero h1 { font-size: clamp(2.9rem, 13vw, 5.5rem); line-height: .9; }
+  .hero h1 { font-size: min(clamp(2.9rem, 13vw, 5.5rem), 19svh); line-height: .9; }
 }
 
 /* Contraste forcé : le système pose un fond derrière chaque ligne ; serrées, elles se couperaient. */

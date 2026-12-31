@@ -1,3 +1,6 @@
+import { fromRelief } from "./altitude-source";
+import { isDrawn } from "./drawn";
+import type { TrackStats } from "@/shared/trace/stats";
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
@@ -117,6 +120,15 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
   ].join("");
 };
 
+/** D'où viennent les altitudes, quand ce n'est pas du fichier. */
+function altitudeSource(gpx: ParsedGpx, stats: TrackStats): string {
+  if (gpx.altitudes === "relief") return p("Altitudes lues sur le modèle de relief, au choix de la personne, à la place de celles du fichier.", "small");
+  if (!fromRelief(gpx, stats)) return "";
+  return isDrawn("", gpx)
+    ? p("Altitudes lues sur le modèle de relief Mapterhorn le long de lignes droites : ce ne sont pas des mesures GPS. Montée, descente, point haut et horaire peuvent être trop hauts comme trop bas.", "warn")
+    : p("Altitudes des points lues sur le modèle de relief, pas mesurées.", "small");
+}
+
 /** La fiche de préparation en un fichier HTML autonome : lisible sur téléphone, imprimable, sans script ni lien. */
 export function buildSheet(input: SheetInput): string {
   const { gpx, timing, details, rating, planB, variant } = input;
@@ -155,8 +167,10 @@ export function buildSheet(input: SheetInput): string {
 
   const route = section(
     "Parcours",
-    p("Calculé depuis le fichier de la trace.", "small"),
-    gpx.altitudes === "relief" ? p("Altitudes lues sur le modèle de relief, au choix de la personne, à la place de celles du fichier.", "small") : "",
+    isDrawn("", gpx)
+      ? p("Tracé fait à la main, en lignes droites entre des points posés : ce n’est pas un chemin vérifié.", "warn")
+      : p("Calculé depuis le fichier de la trace.", "small"),
+    altitudeSource(gpx, stats),
     table(null, [
       ["Distance", formatDistance(stats.distanceM)],
       ["Montée", climb(stats.ascentM)],
