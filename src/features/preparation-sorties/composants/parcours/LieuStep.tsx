@@ -14,7 +14,7 @@ import { GPX_LIMITS, GpxError } from "@/shared/gpx/parse";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { fromRoute } from "@/features/preparation-sorties/logique/dangers/activity";
 import { withTrack } from "@/features/preparation-sorties/logique/parcours/draft";
-import { drawnAway, DRAWN_FILE, isDrawnText, isResumable } from "@/features/preparation-sorties/logique/sortie/drawn";
+import { drawnAway, isDrawn, isDrawnText, isResumable } from "@/features/preparation-sorties/logique/sortie/drawn";
 import { basisOf, placeKey, trackStamp, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText, whenText } from "@/features/preparation-sorties/logique/parcours/states";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
@@ -200,7 +200,7 @@ function Body({ head }: { head: ReactNode }) {
 
   const drawKey = outing?.id ?? "";
   const drawing = drawings[drawKey] ?? null;
-  const drawnTrack = !!outing?.main && (outing.main.fileName === DRAWN_FILE || isDrawnText(outing.main.text));
+  const drawnTrack = !!outing?.main && (isDrawn(outing.main.fileName, track) || isDrawnText(outing.main.text));
   const tool = drawTool.use(!!drawing || drawnTrack);
   const panel = useRef<HTMLDivElement>(null);
   const center = useRef<Spot | null>(null);
@@ -224,7 +224,10 @@ function Body({ head }: { head: ReactNode }) {
     // Sur téléphone, la carte vient à l'écran avec sa barre.
     if (!window.matchMedia(SIDE_PANEL).matches) commands.closest(".prep-map")?.scrollIntoView({ block: "start" });
   }, []);
+  /** Change à chaque dessin ouvert : un appui en attente ne passe pas dans le suivant. */
+  const drawTurn = useRef(0);
   const startDrawing = (points: DraftPoint[], from: string | null) => {
+    drawTurn.current++;
     // Une fiche ou un fichier encore en route ne doit pas arriver au milieu du dessin.
     turns.current++;
     wantsDrawFocus.current = true;
@@ -234,9 +237,10 @@ function Body({ head }: { head: ReactNode }) {
   };
   const addPoint = ({ lng, lat }: Spot) => {
     const add = (code: NonNullable<typeof tool.module>) => setPoints((points) => code.addDraftPoint(points, { lat, lon: lng }));
-    if (tool.module) add(tool.module);
+    if (tool.module) return add(tool.module);
     // Un appui donné avant l'arrivée du code n'est pas perdu : il attend le même chargement.
-    else void import("./DrawTool").then(add, (error: unknown) => console.warn("Point non posé", error));
+    const turn = drawTurn.current;
+    void import("./DrawTool").then((code) => turn === drawTurn.current && add(code), (error: unknown) => console.warn("Point non posé", error));
   };
   const addCenter = () => center.current && addPoint(center.current);
   const resumed = !!drawing?.from && !!outing?.main && trackStamp(outing.main.text) === drawing.from;

@@ -12,8 +12,8 @@ export const DRAWN_FILE = "trace-a-la-main.gpx";
 export const isDrawn = (fileName: string, gpx: ParsedGpx | null) =>
   fileName === DRAWN_FILE || gpx?.segments[0]?.name === DRAWN_NAME || gpx?.segments[0]?.name === ELEVATED_NAME;
 
-/** La route d'un tracé dessiné et son premier point, lus dans le texte écrit par `buildGpx`. */
-const DRAWN_ROUTE = /<rte><name>Tracé à la main(?:, altitudes du relief)?<\/name>.*\n<rtept lat="([^"]+)" lon="([^"]+)"/;
+/** Un tracé dessiné et les attributs de son premier point, lus dans le texte, même remis en forme par un autre outil. */
+const DRAWN_ROUTE = /<(?:rte|trk)>\s*<name>\s*Tracé à la main(?:, altitudes du relief)?\s*<\/name>[\s\S]*?<(?:rtept|trkpt)\s([^>]*)>/;
 
 export const isDrawnText = (text: string) => DRAWN_ROUTE.test(text);
 
@@ -21,7 +21,9 @@ export const isDrawnText = (text: string) => DRAWN_ROUTE.test(text);
 export function drawnAway({ main, prep }: { main: { text: string } | null; prep?: { place?: { lat: number; lng: number } | null } | null }): boolean {
   const start = main && DRAWN_ROUTE.exec(main.text);
   const place = prep?.place;
-  return !!start && !!place && (Number(start[1]) !== place.lat || Number(start[2]) !== place.lng);
+  if (!start || !place) return false;
+  const value = (name: string) => Number(new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)`).exec(start[1])?.[1]);
+  return value("lat") !== place.lat || value("lon") !== place.lng;
 }
 
 /** Une route d'un seul tenant, sans altitude ajoutée : ses points sont ceux que la personne a posés. */

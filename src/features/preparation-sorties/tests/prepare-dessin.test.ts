@@ -6,7 +6,7 @@ import { drawingLosses, drawPlace, withElevated } from "@/features/preparation-s
 import { decisionId, withDecision } from "@/features/preparation-sorties/logique/parcours/decisions";
 import { trackStamp, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { addDraftPoint, draftToGpx, elevateDraft, type DraftPoint } from "@/features/preparation-sorties/logique/sortie/draw";
-import { drawnAway, DRAWN_FILE, isDrawn, isResumable } from "@/features/preparation-sorties/logique/sortie/drawn";
+import { drawnAway, DRAWN_FILE, isDrawn, isDrawnText, isResumable } from "@/features/preparation-sorties/logique/sortie/drawn";
 import { buildReview } from "@/features/preparation-sorties/logique/parcours/review";
 import { trackKey, withRelief, type TrackTerrain } from "@/features/preparation-sorties/logique/parcours/terrain";
 import { compareRoutes } from "@/features/preparation-sorties/logique/sortie/compare";
@@ -169,6 +169,22 @@ describe("lieu pris au premier point d'un tracé dessiné", () => {
     const list = addDraftPoint(addDraftPoint([], { lat: 44.92000049, lon: 6.3299996 }), { lat: 44.93123456, lon: 366.34 });
     for (const text of [draftToGpx(list), draftToGpx(list, elevateDraft(list, () => 1500))]) {
       expect(drawnAway(withTrack(drawn(), { ...main, text }, drawPlace(null, list[0])))).toBe(false);
+    }
+  });
+});
+
+describe("tracé dessiné repassé par un autre outil", () => {
+  const others = [
+    main.text.replaceAll("\n", "\r\n"),
+    main.text.replaceAll("><", ">\n  <"),
+    main.text.replace(/lat="([^"]+)" lon="([^"]+)"/g, "lon='$2'\n lat='$1'"),
+  ];
+  it("reste reconnu, avec son premier point", () => {
+    for (const text of others) {
+      expect(text).not.toBe(main.text);
+      expect(isDrawnText(text)).toBe(true);
+      expect(drawnAway({ main: { text }, prep: { place: { lat: 45, lng: 6 } } })).toBe(false);
+      expect(drawnAway({ main: { text }, prep: { place: { lat: 45.1, lng: 6 } } })).toBe(true);
     }
   });
 });

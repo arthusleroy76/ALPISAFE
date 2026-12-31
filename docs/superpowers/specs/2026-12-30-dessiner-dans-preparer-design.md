@@ -39,8 +39,9 @@ Le tracé à la main n'existait que dans l'ancienne carte (`/fr/carte/outils`). 
   l'arrivée du code attend ce chargement au lieu d'être perdu.
 - Sans WebGL, ni « Dessiner un tracé » ni « Reprendre ce tracé ».
 - « Terminer » et « Abandonner » sont au-dessus de la liste des points (ancienne carte inchangée).
-- Repère d'un massif caché pendant le dessin ; autre repère gardé : un appui dessus pose un point. Trace jointe cachée
-  pendant sa reprise.
+- Repère d'un massif caché pendant le dessin ; autre repère gardé, sans son étiquette qui cacherait les points voisins :
+  un appui dessus pose un point. Trace jointe cachée pendant sa reprise.
+- Un tracé dessiné reste reconnu si un autre outil a changé la mise en forme de son fichier.
 - Tracé dessiné : « lu sous des lignes droites » à Conditions, Relire et dans la synthèse ; avertissement de la route
   GPX non répété.
 - Lieu qui n'est pas le premier point du tracé, sans seuil de distance : dit à Lieu et date, Météo et Conditions.

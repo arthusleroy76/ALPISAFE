@@ -180,7 +180,7 @@ function Body() {
   if (!providers.weather.enabled) return <p className="notice">{t.disabled}</p>;
   return (
     <>
-      {drawnAway(outing) && <p className="notice">{placeTexts.awayBulletin(place.name)}</p>}
+      {drawnAway(outing) && <p className="notice">{placeTexts.awayForecast(place.name)}</p>}
       <Forecast key={outing.id} outing={outing} place={place} />
       {/* Après la prévision : la carte ne repousse pas les valeurs hors du premier écran. */}
       <MiniMap step="meteo" />

@@ -176,7 +176,7 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
         <p className="prep-map-fallback">{t.noWebgl}</p>
       ) : (
         <MapCanvas
-          styleInput={input} initialView={initialView} rotation={relief.mode === "3d"} cursor={cursor} place={draw?.hidePlace ? null : marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
+          styleInput={input} initialView={initialView} rotation={relief.mode === "3d"} cursor={cursor} place={draw?.hidePlace ? null : marked} hidePlaceName={!!draw} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
           onApi={mapApi} onStatus={setStatus} onView={moved} onTile={relief.onTile} onDataError={noop} onOverlayError={(id) => id === layer && setFailed(true)} onWeatherError={noop}
           watch={source} onWatch={(seen, loading) => setLoaded(loading ? null : seen)}
           onTrackPoint={report} drawing={!!draw} onPick={touch} compactCredit={narrow}

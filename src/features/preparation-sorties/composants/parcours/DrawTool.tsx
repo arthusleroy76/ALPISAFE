@@ -83,12 +83,14 @@ export function DrawnTrack({ outing, gpx, onResume }: { outing: SavedOuting; gpx
   const elevated = shown?.segments[0]?.name === ELEVATED_NAME;
   const points = shown && !elevated ? draftFromGpx(shown) : null;
   const zone = useRef<HTMLDivElement>(null);
-  const added = useRef(false);
-  // Les boutons viennent de disparaître : le clavier reste là où le succès est dit, sauf s'il est parti ailleurs.
+  const button = useRef<HTMLButtonElement>(null);
+  const ended = useRef<"added" | "refused" | null>(null);
+  // Le bouton a disparu ou s'est désactivé : le clavier va au succès, ou revient au bouton, sauf s'il est parti ailleurs.
   useEffect(() => {
-    if (!added.current || !elevated) return;
-    added.current = false;
-    if (document.activeElement === document.body || zone.current?.contains(document.activeElement)) zone.current?.focus();
+    if (!ended.current || busy || (ended.current === "added" && !elevated)) return;
+    const target = ended.current === "added" ? zone.current : button.current;
+    ended.current = null;
+    if (document.activeElement === document.body || zone.current?.contains(document.activeElement)) target?.focus();
   });
 
   const elevate = async () => {
@@ -105,12 +107,13 @@ export function DrawnTrack({ outing, gpx, onResume }: { outing: SavedOuting; gpx
         changed = !sameLosses(now, agreed);
         return withElevated(now, text, next, agreed);
       });
+      ended.current = changed ? "refused" : "added";
       if (changed) setAsked({ text, error: t.elevateChanged });
-      else added.current = true;
       void flush();
       return;
     }
     const error = result.status === "incomplete" ? frExplorateur.draw.incomplete(result.missing) : result.status === "too-wide" ? frExplorateur.draw.tooWide : frExplorateur.draw.reliefOff;
+    ended.current = "refused";
     setAsked({ text, error });
   };
 
@@ -118,8 +121,8 @@ export function DrawnTrack({ outing, gpx, onResume }: { outing: SavedOuting; gpx
     <div ref={zone} className="stack prep-figures" tabIndex={-1}>
       {points && (
         <div className="row">
-          <button type="button" className="button button-petit" data-tone="valide" onClick={() => void elevate()} disabled={busy}>{frExplorateur.draw.elevate}</button>
-          {onResume && <button type="button" className="button button-quiet button-petit" data-tone="moyen" onClick={() => onResume(points)} disabled={busy}>{t.resume}</button>}
+          <button ref={button} type="button" className="button button-petit" data-tone="valide" onClick={() => void elevate()} disabled={busy || !gpx}>{frExplorateur.draw.elevate}</button>
+          {onResume && <button type="button" className="button button-quiet button-petit" data-tone="moyen" onClick={() => onResume(points)} disabled={busy || !gpx}>{t.resume}</button>}
         </div>
       )}
       <div role="status">

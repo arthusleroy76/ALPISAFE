@@ -259,6 +259,7 @@ test("relief injoignable : c'est dit, le tracé ne change pas", async ({ page, n
   network.down.add("terrain");
   await elevate(page).click();
   await expect(page.locator(".prep-panel").getByRole("alert")).toContainText("Altitude introuvable");
+  await expect(elevate(page)).toBeFocused();
   await expect(resume(page)).toBeVisible();
   await expect(slider(page)).toHaveCount(0);
   network.down.delete("terrain");
@@ -395,8 +396,58 @@ async function tapPlaceMarker(page: Page, touch = false) {
   await expect(points(page)).toHaveCount(1);
 }
 
-test("lieu choisi : un appui sur son repère pose un point", async ({ page }) => {
+test("lieu choisi : un appui sur son repère pose un point, que l'étiquette ne cache pas", async ({ page }) => {
   await tapPlaceMarker(page);
+  await expect(page.locator(".place-marker")).toHaveCount(1);
+  await expect(page.locator(".place-marker span")).toBeHidden();
+  await page.getByRole("button", { name: "Abandonner" }).click();
+  await expect(page.locator(".place-marker span")).toBeVisible();
+});
+
+/** Retient le code du dessin, reconnu à son titre ; à poser avant d'ouvrir la page. La fonction rendue le laisse arriver. */
+async function holdCode(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  // Sur le contexte : le service worker demande aussi ce code, hors de portée d'un filtre de page.
+  await page.context().route(/_next\/static\/.*\.js/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes("Tracé en cours")) await held;
+    await route.fulfill({ response, body });
+  });
+  return release;
+}
+
+test("un appui donné avant l'arrivée du code pose quand même son point", async ({ page }) => {
+  const release = await holdCode(page);
+  await arrive(page);
+  await open(page).click();
+  await expect(page.locator(".draw-aim")).toBeVisible();
+  await tapMap(page, -60, 20);
+  await tapMap(page, 40, -30);
+  await expect(page.getByRole("heading", { name: "Tracé en cours" })).toHaveCount(0);
+  release();
+  await expect(points(page)).toHaveCount(2);
+  // Le service worker peut encore télécharger : ses demandes s'arrêtent avec la page.
+  await page.context().unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("un appui d'un dessin abandonné avant l'arrivée du code ne passe pas dans le suivant", async ({ page }) => {
+  const release = await holdCode(page);
+  await arrive(page);
+  await open(page).click();
+  await expect(page.locator(".draw-aim")).toBeVisible();
+  await tapMap(page, -60, 20);
+  await page.getByRole("button", { name: "Abandonner" }).click();
+  await open(page).click();
+  await expect(page.locator(".draw-aim")).toBeVisible();
+  await tapMap(page, 40, -30);
+  await expect(page.getByRole("heading", { name: "Tracé en cours" })).toHaveCount(0);
+  release();
+  await expect(page.getByRole("heading", { name: "Tracé en cours" })).toBeVisible();
+  await expect(points(page)).toHaveCount(1);
+  // Le service worker peut encore télécharger : ses demandes s'arrêtent avec la page.
+  await page.context().unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("sans le code du dessin, on peut abandonner et l'étape reste là", async ({ page, context }) => {
@@ -452,7 +503,7 @@ test("remplacer une trace : la question dit tout ce qui part, et ce que devienne
   });
   await draw(page);
   await finish(page).click();
-  expect(asked).toBe("Remplacer la trace jointe ? Ce qui s’y rattache sera retiré : points de passage, nuits, heures de départ, point de demi-tour et variante. Tes points de décision resteront, sans leur endroit sur la trace.");
+  expect(asked).toBe("Remplacer la trace jointe ? Ce qui s’y rattache sera retiré : points de passage, nuits, heures de départ des jours suivants, point de demi-tour et variante. Tes points de décision resteront, sans leur endroit sur la trace.");
   await expect(drawn(page)).toBeVisible();
   await go(page, "Repli");
   await expect(page.getByTestId("horaire-orphans")).toContainText("Col fictif");
@@ -469,7 +520,7 @@ test("lieu gardé loin du tracé : dit à l'étape, puis aux conditions, et chan
   await expect(away).toBeVisible();
   await saved(page);
   await go(page, "Météo");
-  await expect(page.getByText(`La prévision du lieu et le bulletin d’avalanche affiché sont demandés pour « ${name} », pas le long de ta trace.`)).toBeVisible();
+  await expect(page.getByText(`La prévision du lieu est demandée pour « ${name} », pas le long de ta trace.`)).toBeVisible();
   await go(page, "Conditions");
   await expect(page.getByText(`La prévision du lieu et le bulletin d’avalanche affiché sont demandés pour « ${name} », pas le long de ta trace.`)).toBeVisible();
   const straight = page.getByText("Ton tracé est fait de lignes droites : pentes, versants, glaciers", { exact: false });
