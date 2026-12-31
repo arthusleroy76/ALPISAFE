@@ -8,6 +8,7 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import type { PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
+import { variantLegend } from "@/shared/i18n/fr-variante-carte";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { useParcours } from "./PrepContext";
 import type { LngLat } from "@/features/domaines-skiables/logique/areas";
@@ -102,7 +103,7 @@ function Mini({ outing, mark = null, onUnmark, pistes, frame = null }: { outing:
       >
         {mounted && (
           <>
-            <div className="prep-map" style={{ height: choice.height }} data-pistes={pistes?.length}>
+            <div className="prep-map" style={{ height: choice.height }} data-pistes={pistes?.length} data-variant={styleInput.variant.length || undefined}>
               {status === "no-webgl" ? (
                 <p className="prep-map-fallback">{t.noWebgl}</p>
               ) : (
@@ -113,6 +114,7 @@ function Mini({ outing, mark = null, onUnmark, pistes, frame = null }: { outing:
                 />
               )}
             </div>
+            {styleInput.variant.length > 0 && <p className="hint">{variantLegend}</p>}
             <div
               className="prep-handle" role="separator" tabIndex={0} aria-orientation="horizontal" aria-label={t.resize}
               aria-valuemin={LOW} aria-valuemax={HIGH} aria-valuenow={choice.height} aria-valuetext={t.pixels(choice.height)}

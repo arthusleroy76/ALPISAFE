@@ -9,9 +9,10 @@ import { useMapMode } from "@/features/carte/composants/useMapMode";
 import { resolveBasemap } from "@/features/carte/logique/basemap";
 import type { MapHome } from "@/features/carte/logique/camera";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
+import { placeKey, trackStamp } from "@/features/preparation-sorties/logique/parcours/prep";
 import { trackBounds, type Bounds } from "@/shared/trace/stats";
 import type { LngLat } from "@/features/domaines-skiables/logique/areas";
+import { dropReliefBlock } from "@/shared/gpx/relief-block";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { parsePreferences } from "@/shared/stockage/preferences";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
@@ -39,7 +40,11 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
   const place = outing?.prep?.place ?? null;
   const main = outing?.main ?? null;
   const { track, failed } = useTrackRead(main?.text ?? null);
-  const key = place ? `${placeKey(place)}|${main?.fileName ?? ""}` : "";
+  // La variante se dessine à côté, sans compter dans le cadrage.
+  const variant = useTrackRead(main ? outing!.variant?.text ?? null : null).track?.segments ?? NONE;
+  // Deux fichiers peuvent porter le même nom ; des altitudes ajoutées ne changent pas la trace à cadrer.
+  const printed = main ? trackStamp(dropReliefBlock(main.text)) : "";
+  const key = place ? `${placeKey(place)}|${printed}` : "";
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const api = useRef<MapApi | null>(null);
   const relief = useMapMode(api);
@@ -129,9 +134,9 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     () => ({
       palette: releve[theme],
       // Relief en panne : la carte repasse à plat, mais le fournisseur reste, pour que les pentes le disent et le redemandent.
-      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE, pistes,
+      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant, preview: NONE, pistes,
     }),
-    [theme, basemap, segments, waypoints, threeD, pistes],
+    [theme, basemap, segments, waypoints, variant, threeD, pistes],
   );
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
 

@@ -17,8 +17,11 @@ import { searchFrom } from "@/features/parkings/logique/search-point";
 import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
+import type { Bounds } from "@/shared/trace/stats";
+import type { ParsedGpx } from "@/shared/gpx/types";
 import { fr } from "@/shared/i18n/fr";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
+import { variantTexts } from "@/shared/i18n/fr-variante";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
 import { frSkiStep } from "@/shared/i18n/fr-ski-etape";
 import { providers } from "@/shared/providers";
@@ -45,6 +48,10 @@ const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock }))
 });
 const loadHuts = () => import("./HutsBody");
 const HutsBody = dynamic(() => loadHuts().catch(() => ({ default: MissingBlock })), {
+  loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
+});
+const loadVariant = () => import("./VariantBody");
+const VariantBody = dynamic(() => loadVariant().catch(() => ({ default: MissingBlock })), {
   loading: () => <p role="status" className="hint">{organisationTexts.parkingsLoading}</p>,
 });
 const t = organisationTexts;
@@ -183,6 +190,18 @@ function HutNotes({ outing, area }: { outing: SavedOuting; area: HutArea | null 
   );
 }
 
+function Variant({ outing, main, mainFailed, onPosed }: { outing: SavedOuting; main: ParsedGpx | null; mainFailed: boolean; onPosed: (both: Bounds) => void }) {
+  const [opened, setOpened] = useState(false);
+  useEffect(() => void loadVariant().catch(() => {}), []);
+  const { track } = useTrackRead(outing.variant?.text ?? null);
+  return (
+    <details className="prep-kit prep-variant" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+      <summary><span>{variantTexts.title}</span> <span className="hint">{outing.variant ? track?.name || outing.variant.fileName : variantTexts.none}</span></summary>
+      {opened && <VariantBody outing={outing} main={main} mainFailed={mainFailed} onPosed={onPosed} />}
+    </details>
+  );
+}
+
 function Body() {
   useStepVisit("organisation");
   const { outing, update } = useParcours();
@@ -191,6 +210,8 @@ function Body() {
   /** `from` et `text` : le lieu, le point et la trace pour lesquels le repère ou les pistes ont été posés ; ils ne les suivent pas. */
   const [marked, setMarked] = useState<(MapMark & { ski?: boolean; from: string; text: string | null }) | null>(null);
   const [drawn, setDrawn] = useState<{ pistes: LngLat[][]; frame: [LngLat, LngLat] | null; from: string; text: string | null } | null>(null);
+  /** Après une variante posée : la carte montre une fois les deux traces. */
+  const [posedFrame, setPosedFrame] = useState<Bounds | null>(null);
   if (!outing || !place) return <NeedPlace />;
   // Une trace illisible ne bloque pas la recherche : elle repart du lieu, et le bloc le dit.
   const attached = !!outing.main && !failed;
@@ -213,7 +234,10 @@ function Body() {
     onMark: show, searchKey: `${searched}|${text ?? ""}`,
     ski: {
       onShow: (area) => show({ ...area.center, name: area.name ?? frSkiStep.unnamed, zoom: 13, ski: true }),
-      onShowPistes: () => setDrawn((kept) => kept && { ...kept, frame: pistesBounds(kept.pistes) }),
+      onShowPistes: () => {
+        setPosedFrame(null);
+        setDrawn((kept) => kept && { ...kept, frame: pistesBounds(kept.pistes) });
+      },
       onAnswer: (pistes) => {
         // Next relance ce rapport au retour sur l'étape : la même réponse garde son cadrage.
         setDrawn((kept) => (kept?.pistes === pistes ? kept : pistes && { pistes, frame: null, from: searched, text }));
@@ -227,7 +251,7 @@ function Body() {
       {stepContent(outing, "organisation") === null && !outing.checklist.length && !outing.pack.length && !outing.huts.length && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
         <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} access={access} />
-        <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} pistes={layer?.pistes ?? NO_PISTES} frame={layer?.frame} />
+        <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} pistes={layer?.pistes ?? NO_PISTES} frame={posedFrame ?? layer?.frame} />
       </div>
       {providers.catalogue.enabled && (
         <CorridorHuts
@@ -236,6 +260,7 @@ function Body() {
           onPick={outing.prep!.night.planned ? (name, id) => update((now) => chooseHut(now, name.slice(0, HUT_MAX), id)) : null}
         />
       )}
+      {outing.main && <Variant key={`variante-${outing.id}`} outing={outing} main={track} mainFailed={failed} onPosed={setPosedFrame} />}
       <HutNotes key={`huts-${outing.id}`} outing={outing} area={searchArea(place, attached, segments)} />
       <Kit key={outing.id} outing={outing} />
     </>

@@ -163,7 +163,7 @@ test("un point de décision reste, et le repli demande à être relu", async ({ 
   await expect(point.getByLabel("Ce que je regarde ici")).toHaveValue("Le vent au col");
   await expect(point.getByLabel("Heure limite à ce point")).toHaveValue("11:00");
   await expect(page.getByTestId("horaire-orphans")).toHaveCount(0);
-  await expect(page.getByText("La trace a changé depuis tes heures limites et points de décision.").first()).toBeVisible();
+  await expect(page.getByText("La trace a changé depuis que tu as préparé le repli.").first()).toBeVisible();
 
   await go(page, "Lieu et date");
   await open(page);
@@ -171,7 +171,7 @@ test("un point de décision reste, et le repli demande à être relu", async ({ 
   await expect(stat(page, "ascent")).toContainText("600 m");
   await go(page, "Repli");
   await expect(point.getByLabel("Ce que je regarde ici")).toHaveValue("Le vent au col");
-  await expect(page.getByText("La trace a changé depuis tes heures limites et points de décision.")).toHaveCount(0);
+  await expect(page.getByText("La trace a changé depuis que tu as préparé le repli.")).toHaveCount(0);
 });
 
 test("relief injoignable : rien n’est comparé, les altitudes du fichier restent", async ({ page, network }) => {

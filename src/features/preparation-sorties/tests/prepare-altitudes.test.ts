@@ -70,7 +70,7 @@ describe("changer les altitudes de la trace", () => {
     const after = withAltitudes(before, file, relief);
     const state = prepStates(after).repli;
     expect(state.state).toBe("a-revoir");
-    expect(state.reasons).toContain("La trace a changé depuis tes heures limites et points de décision.");
+    expect(state.reasons).toContain("La trace a changé depuis que tu as préparé le repli.");
     expect(after.prep?.checked.repli).toBeUndefined();
     expect(prepStates(withAltitudes(after, relief, file)).repli.reasons).toEqual([]);
   });
