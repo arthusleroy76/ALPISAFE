@@ -1,4 +1,5 @@
 /** « Relire » : ce qu'il reste à vérifier, ce que personne n'a évalué, ce qui est noté. Aucun verdict. Une sortie faite n'a plus rien à vérifier. */
+import { isDrawnText } from "@/features/preparation-sorties/logique/sortie/drawn";
 import { fr } from "@/shared/i18n/fr";
 import { facingReview, kitReview, nothingNoted } from "@/features/preparation-sorties/logique/groupe/gaps";
 import { frGroupeRelire, GROUP_TITLE } from "@/shared/i18n/fr-groupe-relire";
@@ -216,7 +217,7 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
     else {
       const incomplete = isIncomplete(relief, outing.details.date);
       const found = line("conditions", "relief", frTerrain.review.title, terrainSummary(relief, outing.details.date), done ? null : incomplete ? "Revoir" : "Modifier");
-      (incomplete ? review.toCheck : review.filled).push({ ...found, detail: `${frTerrain.readOn(momentText(relief.readAt))} ${frTerrain.review.limits}` });
+      (incomplete ? review.toCheck : review.filled).push({ ...found, detail: [isDrawnText(outing.main.text) && frTerrain.review.drawn, frTerrain.readOn(momentText(relief.readAt)), frTerrain.review.limits].filter(Boolean).join(" ") });
     }
   }
   if (done) {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import { TraceSearch } from "@/features/itineraires/composants/TraceSearch";
@@ -14,7 +14,8 @@ import { GPX_LIMITS, GpxError } from "@/shared/gpx/parse";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { fromRoute } from "@/features/preparation-sorties/logique/dangers/activity";
 import { withTrack } from "@/features/preparation-sorties/logique/parcours/draft";
-import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
+import { drawnAway, isDrawn, isDrawnText, isResumable } from "@/features/preparation-sorties/logique/sortie/drawn";
+import { basisOf, placeKey, trackStamp, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText, whenText } from "@/features/preparation-sorties/logique/parcours/states";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
@@ -23,13 +24,14 @@ import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { traceSearch } from "@/shared/i18n/fr-recherche";
+import type { DraftPoint } from "@/features/preparation-sorties/logique/sortie/draw";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { providers } from "@/shared/providers";
 import { Gate } from "./Gate";
 import { LieuActivity, routeNotice } from "./LieuActivity";
 import { LieuDate } from "./LieuDate";
 import { LieuMap, written, type Spot } from "./LieuMap";
-import { useChoosePlace, useParcours, useStepVisit } from "./PrepContext";
+import { useChoosePlace, useParcours, useStepVisit, type Drawing } from "./PrepContext";
 import { TrackStatus } from "./TrackStatus";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
 import { useTrackRead } from "./useTrack";
@@ -43,6 +45,8 @@ const RESUME_SHOWN = 3;
 /** Chiffres, profil et cotations de la trace : leur code n'arrive qu'avec elle. */
 const trackBlock = deferred(() => import("./TrackBlock"), null);
 const compareBlock = deferred(() => import("./TrackCompare"), null);
+/** Le tracé à la main : son code n'arrive qu'au premier dessin, ou avec une trace dessinée. */
+const drawTool = deferred(() => import("./DrawTool"), null);
 /** Le filtre et la liste de la zone : leur code n'arrive qu'avec une recherche. */
 const zoneList = deferred(() => import("./ZoneList"), null);
 const NO_SAMPLES: ProfileSample[] = [];
@@ -87,7 +91,7 @@ function Resume({ current }: { current: string | null }) {
 
 function Body({ head }: { head: ReactNode }) {
   useStepVisit("lieu");
-  const { outing, update } = useParcours();
+  const { outing, update, drawings, setDrawings } = useParcours();
   const choosePlace = useChoosePlace();
   const places = usePlaceSearch();
   const routes = useRoutes();
@@ -110,7 +114,8 @@ function Body({ head }: { head: ReactNode }) {
   }, []);
   const { track, failed: unreadable } = useTrackRead(outing?.main?.text ?? null);
   const blocks = trackBlock.use(!!track);
-  const compare = compareBlock.use(!!track);
+  // Un tracé repris point par point n'est pas comparé : le relief n'y serait lu qu'aux points posés.
+  const compare = compareBlock.use(!!track && !isResumable(track));
   const samples = useMemo(() => (track ? buildProfile(track.segments) : NO_SAMPLES), [track]);
   const profiled = useMemo(() => samples.some((sample) => sample.ele !== null), [samples]);
   /** Le point choisi vaut pour la trace où il a été pris. */
@@ -127,7 +132,7 @@ function Body({ head }: { head: ReactNode }) {
   const profile = track && blocks.module && (
     <>
       <blocks.module.TrackProfile gpx={track} samples={samples} cursor={cursor} onCursor={setCursor} />
-      {compare.status}
+      {!isResumable(track) && compare.status}
       {compare.module && <compare.module.default gpx={track} />}
     </>
   );
@@ -181,13 +186,107 @@ function Body({ head }: { head: ReactNode }) {
     return result.outing;
   });
 
+  /** Ce que la personne perd en remplaçant sa trace ; les points de décision, eux, restent. */
+  const replaceQuestion = () =>
+    Object.keys((currentOuting()?.prep?.decisions ?? {}) as object).length ? `${t.replaceTrack} ${t.decisionsKept}` : t.replaceTrack;
+
   /** Joint la trace et son lieu. Une trace déjà là ne part qu'avec l'accord de la personne. `false` : rien n'a changé. */
-  const join = (main: NonNullable<SavedOuting["main"]>, at: PrepPlace) => {
-    if (currentOuting()?.main && !window.confirm(t.replaceTrack)) return false;
+  const join = (main: NonNullable<SavedOuting["main"]>, at: PrepPlace, question: string | null = replaceQuestion()) => {
+    if (question && currentOuting()?.main && !window.confirm(question)) return false;
     pick(at);
     update((now) => withTrack(now, main, at));
     return true;
   };
+
+  const drawKey = outing?.id ?? "";
+  const drawing = drawings[drawKey] ?? null;
+  const drawnTrack = !!outing?.main && (isDrawn(outing.main.fileName, track) || isDrawnText(outing.main.text));
+  const tool = drawTool.use(!!drawing || drawnTrack);
+  const panel = useRef<HTMLDivElement>(null);
+  const center = useRef<Spot | null>(null);
+  const [mapHidden, setMapHidden] = useState(false);
+  const setDrawing = (next: Drawing | null) => setDrawings((all) => {
+    const rest = { ...all };
+    if (next) rest[drawKey] = next;
+    else delete rest[drawKey];
+    return rest;
+  });
+  const setPoints = (change: (points: DraftPoint[]) => DraftPoint[]) => setDrawings((all) => {
+    const now = all[drawKey];
+    return now ? { ...all, [drawKey]: { ...now, points: change(now.points) } } : all;
+  });
+  /** Vrai entre le geste qui ouvre le dessin et l'arrivée de ses commandes. */
+  const wantsDrawFocus = useRef(false);
+  const focusDraw = useCallback((commands: HTMLElement | null) => {
+    if (!commands || !wantsDrawFocus.current) return;
+    wantsDrawFocus.current = false;
+    commands.focus({ preventScroll: true });
+    // Sur téléphone, la carte vient à l'écran avec sa barre.
+    if (!window.matchMedia(SIDE_PANEL).matches) commands.closest(".prep-map")?.scrollIntoView({ block: "start" });
+  }, []);
+  /** Change à chaque dessin ouvert : un appui en attente ne passe pas dans le suivant. */
+  const drawTurn = useRef(0);
+  const startDrawing = (points: DraftPoint[], from: string | null) => {
+    drawTurn.current++;
+    // Une fiche ou un fichier encore en route ne doit pas arriver au milieu du dessin.
+    turns.current++;
+    wantsDrawFocus.current = true;
+    setTouched(null);
+    setCursor(null);
+    setDrawing({ points, from });
+  };
+  const addPoint = ({ lng, lat }: Spot) => {
+    const add = (code: NonNullable<typeof tool.module>) => setPoints((points) => code.addDraftPoint(points, { lat, lon: lng }));
+    if (tool.module) return add(tool.module);
+    // Un appui donné avant l'arrivée du code n'est pas perdu : il attend le même chargement.
+    const turn = drawTurn.current;
+    void import("./DrawTool").then((code) => turn === drawTurn.current && add(code), (error: unknown) => console.warn("Point non posé", error));
+  };
+  const addCenter = () => center.current && addPoint(center.current);
+  const resumed = !!drawing?.from && !!outing?.main && trackStamp(outing.main.text) === drawing.from;
+  const finishDrawing = () => {
+    const code = tool.module;
+    if (!code || !drawing || drawing.points.length < 2) return;
+    const now = currentOuting();
+    // Repris sans rien changer : la trace jointe reste telle quelle, avec tout ce qui la suit.
+    const unchanged = resumed && !!track && JSON.stringify(code.draftFromGpx(track)) === JSON.stringify(drawing.points);
+    const main = { fileName: code.DRAWN_FILE, text: code.draftToGpx(drawing.points), demo: false };
+    const question = resumed && now ? code.redrawQuestion(now) : replaceQuestion();
+    let done = true;
+    flushSync(() => {
+      if (!unchanged) done = join(main, code.drawPlace(now?.prep?.place ?? null, drawing.points[0]), question);
+      else setChanging(false);
+      if (done) setDrawing(null);
+    });
+    if (done) document.getElementById("prep-chosen-title")?.focus();
+  };
+  const cancelDrawing = () => {
+    flushSync(() => setDrawing(null));
+    const opener = [...(panel.current?.querySelectorAll<HTMLElement>("[data-draw-open]") ?? [])].find((button) => button.offsetParent);
+    (opener ?? document.getElementById("prep-chosen-title"))?.focus();
+  };
+  const compact = !side && !mapHidden;
+  const drawSection = drawing && (
+    <>
+      {tool.status}
+      {tool.module ? (
+        <tool.module.DrawSection
+          ref={compact ? undefined : focusDraw} points={drawing.points} compact={compact} outing={outing} resumed={resumed}
+          onChange={(points) => setPoints(() => points)} onAddCenter={addCenter} onFinish={finishDrawing} onCancel={cancelDrawing}
+        />
+      ) : (
+        // Sans son code (hors ligne), le dessin se quitte quand même.
+        <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={cancelDrawing}>{t.drawCancel}</button>
+      )}
+    </>
+  );
+  /** Dès l'ouverture, avant même l'arrivée du code : un appui pose un point. Un code qui ne vient pas rend l'étape. */
+  const inDrawing = !!drawing && !tool.failed;
+  const [noMap, setNoMap] = useState(false);
+  const onNoMap = useCallback(() => setNoMap(true), []);
+  const drawOpen = !noMap && (
+    <button type="button" className="button button-quiet button-petit" data-tone="moyen" data-draw-open onClick={() => startDrawing([], null)}>{t.drawOpen}</button>
+  );
 
   const pickRoute = async (summary: RouteSummary) => {
     setRoute("asking");
@@ -313,14 +412,19 @@ function Body({ head }: { head: ReactNode }) {
 
   return (
     <>
-      <div className="prep-panel">
+      <div ref={panel} className="prep-panel">
         {head}
-        {outing && place && (
+        {side && drawSection}
+        {outing && place && !inDrawing && (
           <>
             <section className="prep-chosen" aria-labelledby="prep-chosen">
-              <h2 id="prep-chosen" className="prep-place-name"><span>{t.chosen} : </span>{place.name}</h2>
+              <h2 id="prep-chosen" className="prep-place-name"><span id="prep-chosen-title" tabIndex={-1}><span>{t.chosen} : </span>{place.name}</span></h2>
               <p className="hint">{[place.where, t.source(t.sources[place.source])].filter(Boolean).join(" · ")}</p>
-              <TrackStatus outing={outing} track={track} />
+              {drawnAway(outing) && <p className="notice">{t.awayPlace}</p>}
+              <TrackStatus outing={outing} track={track}>
+                {drawnTrack && !drawing && tool.status}
+                {drawnTrack && tool.module && <tool.module.DrawnTrack key={outing.id} outing={outing} gpx={track} onResume={noMap ? null : (points) => startDrawing(points, trackStamp(outing.main!.text))} />}
+              </TrackStatus>
               {unreadable && <p role="alert" className="notice notice-warn">{fr.gpxUnreadable}</p>}
               {track && blocks.status}
               {track && blocks.module && <blocks.module.TrackSummary gpx={track} main={outing.main} />}
@@ -329,14 +433,15 @@ function Body({ head }: { head: ReactNode }) {
             <LieuDate key={outing.id} outing={outing} />
             <div className="prep-links">
               {!changing && <button type="button" className="button button-quiet button-petit" data-tone="moyen" onClick={reopen}>{fr.prepare.changePlace}</button>}
+              {!changing && !outing.main && drawOpen}
               {ROUTES_ENABLED && !outing.main && <button type="button" className="button button-quiet button-petit" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
             </div>
             <LieuActivity key={`activite-${outing.id}`} outing={outing} notice={notice} onNotice={setNotice} />
             {blocks.module && <blocks.module.RouteRatings outing={outing} />}
           </>
         )}
-        {ROUTES_ENABLED && <p className="hint">{t.sentLead(SENT_TO)} <More label={t.sentLabel}>{t.sent(SENT_TO)}</More></p>}
-        <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
+        {ROUTES_ENABLED && !inDrawing && <p className="hint">{t.sentLead(SENT_TO)} <More label={t.sentLabel}>{t.sent(SENT_TO)}</More></p>}
+        <div ref={searchBox} className="prep-lieu-search" hidden={!searching || inDrawing}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch
             search={places} resultsHidden={used === places.state} onPick={showPlace} onPickRoute={(found) => void pickRoute(found)} onAround={(found) => searchZone(found)}
@@ -358,19 +463,30 @@ function Body({ head }: { head: ReactNode }) {
             <p role="status" className="hint">{file.busy ? t.importBusy : ""}</p>
           </details>
           {file.error && <p role="alert" className="field-error">{file.error}</p>}
+          <div>{drawOpen}</div>
         </div>
-        {!outing && <p className="prep-none">{t.none}</p>}
-        {side && zoneResults}
-        {side && extra}
+        {!inDrawing && !outing && <p className="prep-none">{t.none}</p>}
+        {!inDrawing && side && zoneResults}
+        {!inDrawing && side && extra}
       </div>
 
       <LieuMap
         outing={outing} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null}
         cursor={cursor === null ? null : samples[cursor]} onTrackPoint={profiled && profile ? onTrackPoint : null}
+        centerRef={center} onNoMap={onNoMap}
+        draw={drawing && inDrawing ? {
+          points: drawing.points, onPoint: addPoint, onHidden: setMapHidden, hidePlace: place?.kind === "massif", hideTrack: resumed,
+          bar: tool.module && (
+            <tool.module.DrawBar
+              ref={side ? undefined : focusDraw} points={drawing.points} onAddCenter={addCenter} onFinish={finishDrawing}
+              onUndo={() => setPoints((points) => points.slice(0, -1))}
+            />
+          ),
+        } : null}
       />
 
       {/* Sur téléphone, le profil suit la carte : le point choisi se voit sans que l'un masque l'autre. */}
-      {!side && <div className="prep-below">{profile}{zoneResults}{extra}</div>}
+      {!side && <div className="prep-below">{inDrawing ? drawSection : <>{drawSection}{profile}{zoneResults}{extra}</>}</div>}
     </>
   );
 }

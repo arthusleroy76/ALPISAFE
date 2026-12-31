@@ -1,8 +1,10 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { confirmStep, withoutTrack } from "@/features/preparation-sorties/logique/parcours/draft";
+import { isDrawn, isDrawnText } from "@/features/preparation-sorties/logique/sortie/drawn";
 import { prepStates } from "@/features/preparation-sorties/logique/parcours/states";
 import { routeWarning, trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { setOf } from "@/features/itineraires/logique/official-sets";
@@ -16,7 +18,8 @@ import { RouteCredit } from "./RouteCredit";
 const t = placeTexts;
 
 /** « Aucun tracé fourni » et « tracé contributif, à vérifier » restent deux états distincts. */
-export function TrackStatus({ outing, track }: { outing: SavedOuting; track: ParsedGpx | null }) {
+/** `children` : les gestes propres à cette trace, avant celui qui la retire. */
+export function TrackStatus({ outing, track, children }: { outing: SavedOuting; track: ParsedGpx | null; children?: ReactNode }) {
   const { update } = useParcours();
   const { main } = outing;
   const place = outing.prep?.place;
@@ -55,7 +58,7 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
           {origin.source === "c2c" && <RouteCredit origin={origin} />}
         </>
       ) : (
-        <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{t.fileTrack(main.fileName)}</p>
+        <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{isDrawn(main.fileName, track) || isDrawnText(main.text) ? t.drawnTrack : t.fileTrack(main.fileName)}</p>
       )}
       {reasons.length > 0 && (
         <>
@@ -63,6 +66,7 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
           <button type="button" className="button" data-tone="valide" onClick={() => update((now) => confirmStep(now, "lieu"))}>{t.keepTrack}</button>
         </>
       )}
+      {children}
       <button type="button" className="button button-quiet button-petit" data-tone="danger" onClick={() => window.confirm(t.dropConfirm) && update(withoutTrack)}>{t.dropTrack}</button>
     </div>
   );

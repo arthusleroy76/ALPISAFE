@@ -453,3 +453,8 @@
 .prep-facts { display: grid; gap: .4rem; margin: 0; overflow-wrap: anywhere; }
 .prep-facts dt { font-size: .8rem; color: var(--as-ink-muted); }
 .prep-facts dd { margin: 0; }
+/* Tracé à la main : la barre tient ses commandes au bas de la carte. */
+.prep-draw-bar { padding: .5rem; gap: .4rem; }
+.prep-draw-bar p { font-size: .82rem; }
+.prep-draw-bar .button { flex: auto; padding-inline: .75rem; }
+.prep-map { scroll-margin-top: var(--header-h); }

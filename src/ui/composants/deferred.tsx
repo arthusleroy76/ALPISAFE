@@ -23,7 +23,7 @@ export function deferred<M>(load: () => Promise<M>, reloadNote: string | null = 
     preload: () => {
       fetchModule().catch((error: unknown) => console.warn("Bloc non chargé d’avance", error));
     },
-    use(wanted: boolean): { module: M | null; status: ReactNode } {
+    use(wanted: boolean): { module: M | null; status: ReactNode; failed: boolean } {
       const [, setArrived] = useState(false);
       const [failed, setFailed] = useState(false);
       const [failures, setFailures] = useState(0);
@@ -79,7 +79,7 @@ export function deferred<M>(load: () => Promise<M>, reloadNote: string | null = 
           </div>
         );
       }
-      return { module: wanted ? loaded : null, status };
+      return { module: wanted ? loaded : null, status, failed: failed && !loaded };
     },
   };
 }

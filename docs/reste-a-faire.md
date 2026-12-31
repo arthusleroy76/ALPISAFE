@@ -339,3 +339,14 @@ Fait : phrases raccourcies ou passées en bulle, actions isolées sans soulignem
 ## Peaufinage, lot F : poids des objets du sac (reporté le 30/12/2026)
 
 Reporté à la demande de la personne : rien n’est en ligne. Écran commencé et 116 références relevées sur la branche locale `sortie/catalogue-du-sac` ; prompt de reprise hors dépôt, `ALPISAFE-prompt-sac.md`. **À décider avant** : les marques dont les conditions demandent un accord écrit.
+
+## Dessiner à la main dans « Préparer » (30/12/2026)
+
+Fait : « Dessiner un tracé » à l'étape Lieu et date, barre de commandes sur téléphone, altitudes du relief et reprise du
+tracé, « tracer » et « dessiner » dans « Aller à » (conception `superpowers/specs/2026-12-30-dessiner-dans-preparer-design.md`).
+Fait aussi (31/12/2026, relecture et avis montagne) : un tracé dessiné est dit « lu sous des lignes droites » aux
+étapes Conditions et Relire ; un lieu gardé qui n'est pas le premier point est signalé ; les altitudes du relief ne
+sont plus dites « du fichier » ; un appui donné avant l'arrivée du code du dessin n'est plus perdu.
+Reste : essai sur un vrai téléphone et sur une vraie trace de montagne ; sans altitude, l'étape Repli ne propose aucun
+point de passage, points nommés du tracé compris ; la question de remplacement cite « heures de départ » alors que
+l'heure du premier jour est gardée.

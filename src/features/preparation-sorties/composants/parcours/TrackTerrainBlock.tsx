@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ASPECT_WORDS } from "@/features/carte/relief/aspect";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { browserDeps, readTrackTerrain } from "@/features/preparation-sorties/donnees/track-terrain";
+import { isDrawnText } from "@/features/preparation-sorties/logique/sortie/drawn";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { readRelief, STEEP_SLOPE, trackKey, withRelief, type BulletinPart, type CrossedGlacier, type SteepPortion, type TrackSpan, type TrackTerrain } from "@/features/preparation-sorties/logique/parcours/terrain";
@@ -184,6 +185,7 @@ function Reading({ text, braAvailable }: { text: string; braAvailable: boolean }
   return (
     <>
       <p className="hint">{t.lead} <More>{t.sent}</More></p>
+      {isDrawnText(text) && <p className="notice notice-warn">{t.drawnLines}</p>}
       {trackFailed && <p role="alert" className="notice notice-warn">{t.trackFailed}</p>}
       {relief && !fresh && <p className="notice notice-warn">{t.stale}</p>}
       <div className="row">

@@ -2,17 +2,13 @@ import type { ParsedGpx, TrackPoint, Waypoint } from "@/shared/gpx/types";
 import { densify, stepFor } from "@/features/carte/relief/dem";
 import { haversineM } from "@/shared/trace/stats";
 import { CHECKPOINT_NAME_MAX } from "./checkpoints";
+import { DRAFT_MAX, DRAWN_FILE, DRAWN_NAME, ELEVATED_NAME, isResumable } from "./drawn";
 import { buildGpx } from "./export-gpx";
 
 /** Un point posé par la personne. Les points sont reliés en ligne droite : ce n'est pas un chemin. */
 export type DraftPoint = { lat: number; lon: number; name: string };
 
-export const DRAFT_MAX = 300;
-export const DRAWN_NAME = "Tracé à la main";
-/** Le même tracé avec les altitudes du modèle de relief : il n'est plus repris point par point. */
-export const ELEVATED_NAME = "Tracé à la main, altitudes du relief";
-/** Nom de fichier qui désigne un tracé fait ici, et qu'on peut donc reprendre. */
-export const DRAWN_FILE = "trace-a-la-main.gpx";
+export { DRAFT_MAX, DRAWN_FILE, DRAWN_NAME, ELEVATED_NAME };
 /** En deçà, un second appui ne pose pas un nouveau point. */
 const SAME_POINT_M = 2;
 
@@ -63,7 +59,6 @@ export function elevateDraft(list: DraftPoint[], sampleAt: (at: { lat: number; l
 
 /** Les points d'une route d'un seul tenant, avec leurs noms, pour la reprendre ; `null` sinon. */
 export function draftFromGpx(gpx: ParsedGpx): DraftPoint[] | null {
-  const [segment, ...others] = gpx.segments;
-  if (!segment || others.length || segment.source !== "route" || segment.name !== DRAWN_NAME || segment.points.length > DRAFT_MAX) return null;
-  return segment.points.map(({ lat, lon }) => ({ lat, lon, name: gpx.waypoints.find((w) => w.lat === lat && w.lon === lon)?.name ?? "" }));
+  if (!isResumable(gpx)) return null;
+  return gpx.segments[0].points.map(({ lat, lon }) => ({ lat, lon, name: gpx.waypoints.find((w) => w.lat === lat && w.lon === lon)?.name ?? "" }));
 }

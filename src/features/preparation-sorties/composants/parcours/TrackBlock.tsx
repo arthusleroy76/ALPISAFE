@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { isDrawn } from "@/features/preparation-sorties/logique/sortie/drawn";
 import { fromRelief } from "@/features/preparation-sorties/logique/sortie/altitude-source";
 import { ElevationProfile } from "@/features/preparation-sorties/composants/trace/ElevationProfile";
 import { TrackNotes, TrackNumbers } from "@/features/preparation-sorties/composants/trace/TrackFigures";
@@ -24,7 +25,8 @@ export function TrackSummary({ gpx, main }: { gpx: ParsedGpx; main: SavedOuting[
     <div className="stack prep-figures">
       {main?.demo && <p className="notice notice-warn">{frAtelier.demoNotice}</p>}
       <TrackNumbers stats={stats} source={sourceOf(fromRelief(gpx, stats))} />
-      <TrackNotes gpx={gpx} stats={stats} />
+      {/* Un tracé dessiné dit déjà, au-dessus, qu'il est fait de lignes droites. */}
+      <TrackNotes gpx={main && isDrawn(main.fileName, gpx) ? { ...gpx, warnings: gpx.warnings.filter((warning) => warning.code !== "route-straight-lines") } : gpx} stats={stats} />
     </div>
   );
 }
