@@ -45,3 +45,13 @@ test("au doigt : le balayage vertical fait défiler, le balayage horizontal tour
   await swipe({ x: 200, y: 520 }, { y: -320 });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(150);
 });
+
+test("sur téléphone couché, la source du relief ne recouvre ni l'accroche ni sa traduction", async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  await openHome(page);
+  const credit = (await page.locator(".hero-credit").boundingBox())!;
+  for (const selector of ["h1", ".traduction"]) {
+    const box = (await page.locator(selector).boundingBox())!;
+    expect(box.y + box.height, selector).toBeLessThanOrEqual(credit.y);
+  }
+});

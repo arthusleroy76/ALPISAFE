@@ -34,8 +34,8 @@
 
 /* Moins d'un écran : la première catégorie se voit dès l'ouverture et invite à défiler. */
 .hero.etage { align-items: flex-end; min-height: calc(72svh - var(--header-h)); padding-block: 4.5rem 2rem; }
-/* Affiche : capitales grasses et serrées, un mot par ligne. Rouge relevé sur l'image fournie le 31/12/2026. */
-.hero h1 { font-size: clamp(2.2rem, 9.6vw, 8.5rem); font-weight: 800; line-height: .86; letter-spacing: -.045em; padding-bottom: .06em; color: #ea2120; }
+/* Affiche : capitales grasses et serrées, un mot par ligne ; téléphone couché, les trois lignes tiennent au-dessus de la source. Rouge relevé sur l'image fournie le 31/12/2026. */
+.hero h1 { font-size: min(clamp(2.2rem, 9.6vw, 8.5rem), 17svh); font-weight: 800; line-height: .86; letter-spacing: -.045em; padding-bottom: .06em; color: #ea2120; }
 /* Traduction : même rouge, grasse, sur un halo noir ; sans lui, elle se perd dans la neige du relief. */
 .hero .traduction { width: fit-content; text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 10px #000, 0 0 18px #000, 0 0 30px #000; margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: #ea2120; }
 
@@ -82,7 +82,7 @@
 }
 
 @media (max-width: 899px) {
-  .hero h1 { font-size: clamp(2.2rem, 12.5vw, 5.5rem); }
+  .hero h1 { font-size: min(clamp(2.2rem, 12.5vw, 5.5rem), 17svh); }
 }
 
 /* Contraste forcé : le système pose un fond derrière chaque ligne ; serrées, elles se couperaient. */
