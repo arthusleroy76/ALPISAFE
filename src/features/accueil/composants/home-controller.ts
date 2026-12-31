@@ -187,7 +187,7 @@ export function mountHome(root: HTMLElement): () => void {
     if (target.closest("a, button")) return;
     if (event.pointerType === "mouse") {
       // À la souris, le texte reste sélectionnable : on ne saisit que le relief.
-      if (target.closest("h1, .limite, .hero-credit")) return;
+      if (target.closest("h1, .traduction, .limite, .hero-credit")) return;
       event.preventDefault();
       root.setPointerCapture(event.pointerId);
     }
