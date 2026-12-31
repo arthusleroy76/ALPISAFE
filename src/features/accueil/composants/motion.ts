@@ -1,8 +1,9 @@
 /**
- * Mouvement de l'accueil : le titre et les catégories apparaissent, les lettres répondent à la souris. Rien de
- * tout cela avec « réduire les animations » ; sans JavaScript, tout est visible.
+ * Mouvement de l'accueil : le titre et les catégories apparaissent, les lettres répondent à la souris, la page
+ * s'arrête sur chaque catégorie. Rien de tout cela avec « réduire les animations » ; sans JavaScript, tout est visible.
  */
 import { letterEase, letterForce } from "@/features/accueil/logique/letters";
+import { mountSnap } from "./snap";
 
 const RADIUS = 160;
 type Glyph = { element: HTMLElement; x: number; y: number; force: number };
@@ -16,6 +17,7 @@ function animate(root: HTMLElement): () => void {
     if (top < window.innerHeight && bottom > 0) element.setAttribute("data-vu", "");
   }
   root.dataset.anime = "";
+  const stopSnap = mountSnap(root);
 
   const seen = new IntersectionObserver(
     (entries) => {
@@ -87,6 +89,7 @@ function animate(root: HTMLElement): () => void {
   void document.fonts.ready.then(measure);
 
   return () => {
+    stopSnap();
     listeners.abort();
     seen.disconnect();
     sizes.disconnect();

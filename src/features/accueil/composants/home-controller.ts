@@ -180,6 +180,13 @@ export function mountHome(root: HTMLElement): () => void {
   root.addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLElement>("[data-tourner]");
     if (button) turnTo(hand.turn + Number(button.dataset.tourner));
+    const next = (event.target as Element).closest<HTMLAnchorElement>("[data-defile]");
+    const category = next && root.querySelector(next.hash);
+    if (!category) return;
+    event.preventDefault();
+    category.scrollIntoView({ block: "center", behavior: reduced.matches ? "auto" : "smooth" });
+    // Le titre, pas son lien : un lien qui prend le focus précharge sa page.
+    category.querySelector("h2")?.focus({ preventScroll: true });
   }, on);
   root.addEventListener("pointerdown", (event) => {
     if (status !== "ready" || event.button !== 0) return;
