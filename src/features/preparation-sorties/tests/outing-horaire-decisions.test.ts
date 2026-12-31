@@ -199,7 +199,7 @@ describe("relire", () => {
 
   it("dit qu'une sortie de plusieurs jours n'a pas d'arrivée estimée", () => {
     const several = withWhen(withContent(outing(), "repli", { details: { days: "2" } }), { date: "2027-01-05" });
-    expect(line(several, "toCheck", "arrivee")).toContain("plusieurs jours");
+    expect(line(several, "toCheck", "arrivee")).toContain("Sortie de 2 jours");
   });
 });
 

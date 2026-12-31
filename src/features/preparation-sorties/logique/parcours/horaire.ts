@@ -1,5 +1,9 @@
 /** L'horaire du parcours : les mêmes calculs que sur la carte, le trajet en plus, et les lignes de « Relire ». */
+import { departure, shiftDay, shownStarts } from "@/features/preparation-sorties/logique/sortie/departs";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
+import { buildStages, stageClock } from "@/features/preparation-sorties/logique/sortie/stages";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frEtapesJour as dayTexts } from "@/shared/i18n/fr-etapes-jour-relire";
 import { checkpointsFromFile, roadbook, type Checkpoint, type RoadbookRow } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { estimate, parseAmount, passageRange, passageTime, type Estimate, type Schedule } from "@/features/preparation-sorties/logique/sortie/schedule";
@@ -138,17 +142,40 @@ export function passageAt(start: string, row: RoadbookRow): string | null {
 
 export type HoraireLine = { id: string; title: string; text: string; check: boolean };
 
+type Add = (id: string, title: string, text: string, check?: boolean) => void;
+
+/** Une ligne par jour quand les nuits découpent la trace ; sinon ce qui manque, sans durée d'un bout à l'autre. */
+function dayLines(outing: SavedOuting, { rows, schedule }: Horaire, add: Add) {
+  const days = parseDays(outing.details.days)!;
+  const stages = buildStages(rows, outing.nights);
+  if (stages.length !== days) return add("arrivee", t.arrival, dayTexts.unsplit(days, outing.nights.length), true);
+  const starts = shownStarts(outing);
+  const { date } = outing.details;
+  for (const stage of stages) {
+    const clock = stageClock(stage, starts[stage.day - 1] ?? "");
+    const text = [
+      dayTexts.leg(stage.from, stage.to),
+      clock.start ? dayTexts.start(clock.start) : dayTexts.noStart,
+      // Départ noté et pas d’arrivée : l’horaire ne se calcule pas.
+      clock.arrival ? dayTexts.arrival(clock.arrival, clock.nextDay) : clock.start && t.invalid,
+    ].filter(Boolean).join(" ");
+    add(`jour-${stage.day}`, dayTexts.day(stage.day), text, !clock.arrival);
+  }
+  if (date && stages.some(({ day, minutes }) => minutes !== null && clockChange(shiftDay(date, day - 1), starts[day - 1] ?? "", minutes))) add("heure", t.arrival, t.clockChange, true);
+  if (schedule) add("calcul", frAtelier.stages.title, `${frAtelier.stages.note} ${ruleLines(schedule.rule, outing.rating.activity, outing.timing.pace)[0]}`);
+}
+
 export function horaireLines(outing: SavedOuting): HoraireLine[] {
   const lines: HoraireLine[] = [];
   const add = (id: string, title: string, text: string, check = false) => void lines.push({ id, title, text, check });
   const read = horaireOf(outing);
   const found = read.status === "ok" ? read : null;
-  const { start } = outing.timing;
+  const start = departure(outing);
 
-  if (found && start) {
-    const { schedule, arrival, severalDays } = found;
-    if (severalDays) add("arrivee", t.arrival, t.severalDays, true);
-    else if (!schedule) add("arrivee", t.arrival, t.invalid, true);
+  if (found?.severalDays) dayLines(outing, found, add);
+  else if (found && start) {
+    const { schedule, arrival } = found;
+    if (!schedule) add("arrivee", t.arrival, t.invalid, true);
     else if (arrival) {
       const rule = ruleLines(schedule.rule, outing.rating.activity, outing.timing.pace)[0];
       add("arrivee", t.arrival, [t.estimated(`${arrival.text}${arrival.nextDays ? t.laterDay : ""}`), oneWayLine(schedule), parseDays(outing.details.days) === null && t.unreadDays, !endsNearStart(found) && t.endAway, outing.prep?.night.planned && t.night, rule].filter(Boolean).join(" "));
@@ -162,7 +189,7 @@ export function horaireLines(outing: SavedOuting): HoraireLine[] {
   const view = viewDecisions(readDecisions(outing.prep?.decisions), found?.rows ?? null, outing.main ? trackStamp(outing.main.text) : "", outing.planB);
   // Une comparaison qui n'a pas lieu se dit : le silence se lirait comme « dans la limite ».
   const limited = [view.turnaround, ...view.points].some((entry) => entry?.limit);
-  if (found && limited && !found.severalDays && (!start || !found.schedule)) add("limites", t.limitsTitle, start ? t.notComparedSchedule : t.notComparedStart, true);
+  if (found && limited && (found.severalDays || !start || !found.schedule)) add("limites", t.limitsTitle, found.severalDays ? dayTexts.noComparison : start ? t.notComparedSchedule : t.notComparedStart, true);
   const linked = (entry: Linked) => {
     const { id, row, decision, limit } = entry;
     const words = [limit && t.atLatest(clockText(limit)), decision?.watch.trim() && t.watched(decision.watch), decision?.otherwise.trim() && t.otherwised(decision.otherwise)].filter(Boolean);

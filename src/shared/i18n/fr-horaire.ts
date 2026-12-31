@@ -6,7 +6,6 @@ export const frHoraire = {
   night: "Tu as noté une nuit en refuge : ces heures comptent la trace d’une seule traite.",
   clockChange: "Changement d’heure pendant cette sortie : les heures estimées ne le comptent pas.",
   endAway: "La trace ne finit pas près de son départ (distance ou altitude) : le retour depuis sa fin n’est pas compté.",
-  severalDays: "Sortie de plusieurs jours : arrivée non estimée et heures limites non comparées.",
   invalid: "Horaire non calculé : une vitesse ou les pauses sont à corriger.",
   home: "Depuis chez toi",
   leave: (clock: string, dayBefore: boolean) => `Départ de la maison à ${clock}${dayBefore ? " (la veille)" : ""}.`,

@@ -9,25 +9,29 @@ import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { CheckpointsSection } from "@/features/preparation-sorties/composants/atelier/CheckpointsSection";
 import { DaylightSection } from "@/features/preparation-sorties/composants/atelier/DaylightSection";
 import { ScheduleSection } from "@/features/preparation-sorties/composants/atelier/ScheduleSection";
+import { StagesSection } from "@/features/preparation-sorties/composants/atelier/StagesSection";
 import { TurnaroundSection } from "@/features/preparation-sorties/composants/atelier/TurnaroundSection";
-import { decisionId, readDecisions, removePoint, setTurnaround, spotOf, viewDecisions, withDecision, withoutDecision, type Decision, type Linked, type Spot } from "@/features/preparation-sorties/logique/parcours/decisions";
+import { decisionId, readDecisions, setTurnaround, spotOf, viewDecisions, withDecision, withoutDecision, type Decision, type Linked, type Spot } from "@/features/preparation-sorties/logique/parcours/decisions";
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { highPassage } from "@/features/preparation-sorties/logique/parcours/high-passage";
 import { clockChange, clockText, endsNearStart, fileCheckpoints, homeTimes, horaireFrom, passageAt, returnHome, TRAVEL_LIMITS, withFileCheckpoints, type Horaire } from "@/features/preparation-sorties/logique/parcours/horaire";
+import { withDayStart, withDeparture, withNight, withoutPoint } from "@/features/preparation-sorties/logique/parcours/nuits";
 import { isDay, NOTE_MAX, prepHref, trackStamp } from "@/features/preparation-sorties/logique/parcours/prep";
 import { dayParts, readTop, topStale } from "@/features/preparation-sorties/logique/parcours/weather-top";
 import { uncoveredDays } from "@/features/preparation-sorties/logique/parcours/weather-top-values";
 import { addCheckpoint } from "@/features/preparation-sorties/logique/sortie/checkpoints";
+import { departure, shiftDay, shownStarts } from "@/features/preparation-sorties/logique/sortie/departs";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { parseAmount } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { daylight, outingDays } from "@/features/preparation-sorties/logique/sortie/soleil";
 import { checkTurnaround } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frNuits } from "@/shared/i18n/fr-etapes-jour";
 import { frHoraireSaisie as t } from "@/shared/i18n/fr-horaire-saisie";
 import { topTexts } from "@/shared/i18n/fr-point-haut";
 import type { Waypoint } from "@/shared/gpx/types";
-import { buildProfile } from "@/shared/trace/profile";
+import { buildProfile, type ProfileSample } from "@/shared/trace/profile";
 import { computeStats } from "@/shared/trace/stats";
 import { useParcours } from "./PrepContext";
 import { useTrackRead } from "./useTrack";
@@ -35,14 +39,12 @@ import "./horaire.css";
 
 type Change = (change: (outing: SavedOuting) => SavedOuting) => void;
 
-const shiftDay = (day: string, offset: number) => new Date(Date.parse(`${day}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
-
 /** Le coucher du soleil est celui du jour du départ ; une arrivée un autre jour a le sien. */
 function Sun({ outing, found }: { outing: SavedOuting; found: Horaire }) {
   // Une date abîmée compte pour aucune date.
   const date = isDay(outing.details.date) ? outing.details.date : "";
   const { rows, samples, schedule, start, arrival } = found;
-  const days = outingDays({ samples, rows, days: parseDays(outing.details.days) ?? 1, nights: outing.nights, starts: outing.dayStarts, start, schedule });
+  const days = outingDays({ samples, rows, days: parseDays(outing.details.days) ?? 1, nights: outing.nights, starts: shownStarts(outing), start, schedule });
   const later = date && arrival?.nextDays ? daylight(shiftDay(date, arrival.nextDays), days.map((day) => ({ ...day, start: "" }))) : null;
   return (
     <div className="stack">
@@ -100,7 +102,8 @@ function Travel({ outing, found, change }: { outing: SavedOuting; found: Horaire
   const value = outing.prep?.travel ?? "";
   const wrong = value.trim() !== "" && parseAmount(value, TRAVEL_LIMITS) === null;
   const back = returnHome(found, outing);
-  const home = homeTimes(outing.timing.start, value, back.walk);
+  const start = departure(outing);
+  const home = homeTimes(start, value, back.walk);
   return (
     <section aria-labelledby="horaire-travel" className="stack">
       <h2 id="horaire-travel">{t.travelTitle}</h2>
@@ -111,7 +114,7 @@ function Travel({ outing, found, change }: { outing: SavedOuting; found: Horaire
         </label>
       </div>
       <p id="travel-help" className={wrong ? "field-error" : "hint"} role={wrong ? "alert" : undefined}>{wrong ? t.travelWrong(...TRAVEL_LIMITS) : t.travelNote}</p>
-      {!wrong && value.trim() && !outing.timing.start && <p>{t.travelNoStart}</p>}
+      {!wrong && value.trim() && !start && <p>{t.travelNoStart}</p>}
       {home && (
         <div data-testid="horaire-home">
           <p>{t.leave(home.leave.clock, home.leave.dayBefore)}</p>
@@ -291,6 +294,43 @@ function FileMarks({ outing, found, waypoints, change }: { outing: SavedOuting; 
   );
 }
 
+/** Les nuits parmi les points de passage juste au-dessus. */
+function Nights({ outing, found, change }: { outing: SavedOuting; found: Horaire; change: Change }) {
+  const days = parseDays(outing.details.days) ?? 1;
+  if (days < 2) return null;
+  return (
+    <StagesSection
+      rows={found.rows} days={days} nights={outing.nights} starts={shownStarts(outing)} prepare={frNuits}
+      onToggle={(id) => change((current) => withNight(current, id))}
+      onStart={(dayIndex, value) => change((current) => withDayStart(current, dayIndex, value))}
+    />
+  );
+}
+
+/** Les points de passage et les nuits qu'ils portent : une nuit retirée avec son point se dit. */
+function Passages({ outing, found, samples, tooFar, change }: { outing: SavedOuting; found: Horaire; samples: ProfileSample[]; tooFar: number; change: Change }) {
+  const [lost, setLost] = useState("");
+  const remove = (id: string) => {
+    const name = outing.nights.includes(id) ? outing.checkpoints.find((point) => point.id === id)!.name : "";
+    flushSync(() => {
+      change((current) => withoutPoint(current, id));
+      setLost(name);
+    });
+    if (name) document.getElementById("night-removed")?.focus();
+  };
+  return (
+    <>
+      <CheckpointsSection
+        samples={samples} rows={found.rows} tooFar={tooFar} start={found.start} cursor={null}
+        onAdd={(index, name) => change((current) => withContent({ ...current, checkpoints: addCheckpoint(current.checkpoints, samples, index, name) }, "repli", {}))}
+        onRemove={remove}
+      />
+      <p id="night-removed" role="status" tabIndex={-1} className={lost ? "notice notice-warn" : undefined}>{lost && frNuits.nightRemoved(lost)}</p>
+      <Nights outing={outing} found={found} change={change} />
+    </>
+  );
+}
+
 function Missing({ text, outing, change }: { text: string; outing: SavedOuting; change: Change }) {
   const { orphans } = viewDecisions(readDecisions(outing.prep?.decisions), null, "", outing.planB);
   const { remove, banner } = useRemoval(change);
@@ -322,13 +362,15 @@ export default function HoraireBlock() {
   const found = horaireFrom(outing, track);
   if (found.status !== "ok") return <Missing text={t.noElevation} outing={outing} change={update} />;
   const { timing, rating, details } = outing;
-  const { rows, samples, schedule, severalDays, start } = found;
+  const { samples, schedule, severalDays, start } = found;
   return (
     <div className="prep-horaire">
       <div className="stack">
         <ScheduleSection
-          gpx={track} stats={stats!} timing={timing} estimate={found.estimate} activity={rating.activity} severalDays={severalDays}
-          onChange={(next) => update((current) => withContent(current, "organisation", { timing: next }))}
+          gpx={track} stats={stats!} timing={{ ...timing, start: departure(outing) }} estimate={found.estimate} activity={rating.activity} severalDays={severalDays}
+          onChange={(next) => update((current) => (next.start === departure(current)
+            ? withContent(current, "organisation", { timing: { ...next, start: current.timing.start } })
+            : withDeparture(current, next.start)))}
         />
         {parseDays(details.days) === null && <p className="notice notice-warn">{t.unreadDays}</p>}
         {found.arrival && !endsNearStart(found) && <p className="notice notice-warn">{t.endAway}</p>}
@@ -339,11 +381,7 @@ export default function HoraireBlock() {
       <Storm outing={outing} found={found} />
       <Travel outing={outing} found={found} change={update} />
       <FileMarks outing={outing} found={found} waypoints={track.waypoints} change={update} />
-      <CheckpointsSection
-        samples={samples} rows={rows} tooFar={tooFar} start={start} cursor={null}
-        onAdd={(index, name) => update((current) => withContent({ ...current, checkpoints: addCheckpoint(current.checkpoints, samples, index, name) }, "repli", {}))}
-        onRemove={(id) => update((current) => withContent(removePoint(current, id), "repli", {}))}
-      />
+      <Passages outing={outing} found={found} samples={samples} tooFar={tooFar} change={update} />
       <Decisions outing={outing} found={found} change={update} />
     </div>
   );

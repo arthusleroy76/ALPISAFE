@@ -185,6 +185,8 @@ function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting
     planB: pickFields(base.planB, mine.planB, stored.planB),
     timing: pickFields(base.timing, mine.timing, stored.timing),
     checklist: mergeRows((row) => row.label.toLocaleLowerCase("fr"), base.checklist, mine.checklist, stored.checklist, mergeItem(details.participants)).slice(0, ITEMS_MAX),
+    // Jour par jour : un départ changé sur chaque écran garde les deux.
+    dayStarts: Object.values(pickFields(base.dayStarts, mine.dayStarts, stored.dayStarts)),
     pack: mergeRows((line) => line.name.toLocaleLowerCase("fr"), base.pack, mine.pack, stored.pack).slice(0, LINES_MAX),
     huts: mergeRows((hut) => String(hut.id), base.huts, mine.huts, stored.huts).slice(0, HUTS_MAX),
     prep: prep && { ...prep, period: dated.prep?.period ?? null },

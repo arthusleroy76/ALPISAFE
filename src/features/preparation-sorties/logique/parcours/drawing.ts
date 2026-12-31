@@ -25,7 +25,7 @@ export function drawingLosses(outing: SavedOuting): string[] {
   return [
     added > 0 && counted(added, "point de passage ajouté", "points de passage ajoutés"),
     outing.nights.length > 0 && "les nuits placées sur la trace",
-    outing.dayStarts.some(Boolean) && "les heures de départ des jours suivants",
+    outing.dayStarts.some((start, i) => start && (i || start !== outing.timing.start)) && "les heures de départ des jours suivants",
     !!outing.variant && "la variante",
     !!outing.planB.checkpoint && "le choix du point de demi-tour",
     decisions > 0 && `l’endroit sur la trace de ${counted(decisions, "point de décision", "points de décision")}`,

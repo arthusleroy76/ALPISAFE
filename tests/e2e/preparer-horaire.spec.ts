@@ -93,7 +93,7 @@ test("repères du fichier repris à la demande, puis plusieurs jours à revoir",
   await expect(step(page, "Repli")).toContainText("À revoir");
   await step(page, "Repli").click();
   await expect(page.getByText("Le nombre de jours de la sortie a changé", { exact: false })).toBeVisible();
-  await expect(page.getByText("Sortie de plusieurs jours : les heures limites ne sont pas comparées à l’horaire.")).toBeVisible();
+  await expect(page.getByText("Sur plusieurs jours, les heures limites ne sont pas comparées à l’horaire.")).toBeVisible();
   await expect(saved(page)).toBeVisible();
 });
 
