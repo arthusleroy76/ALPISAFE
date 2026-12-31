@@ -34,7 +34,10 @@
 
 /* Moins d'un écran : la première catégorie se voit dès l'ouverture et invite à défiler. */
 .hero.etage { align-items: flex-end; min-height: calc(72svh - var(--header-h)); padding-block: 4.5rem 2rem; }
-.hero h1 { max-width: min(100%, 7.2em); font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; text-wrap: balance; }
+/* Affiche : capitales grasses et serrées, un mot par ligne ; téléphone couché, les trois lignes tiennent au-dessus de la source. Rouge relevé sur l'image fournie le 31/12/2026. */
+.hero h1 { font-size: min(clamp(2.2rem, 9.6vw, 8.5rem), 17svh); font-weight: 800; line-height: .86; letter-spacing: -.045em; padding-bottom: .06em; color: #ea2120; }
+/* Traduction : même rouge, grasse, sur un halo noir ; sans lui, elle se perd dans la neige du relief. */
+.hero .traduction { width: fit-content; text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 10px #000, 0 0 18px #000, 0 0 30px #000; margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: #ea2120; }
 
 /* Une catégorie par écran, à gauche puis à droite, sous le point rouge qui reste vers le milieu. */
 .actions { margin: 0; padding: 0; list-style: none; }
@@ -56,16 +59,16 @@
 .tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid transparent; border-radius: 75px; background: rgb(255 255 255 / .12); color: #fff; }
 .hero-credit { position: fixed; right: .5rem; bottom: .5rem; z-index: 4; max-width: calc(100vw - 1rem); padding: .25rem .6rem; border-radius: 75px; background: rgb(0 0 0 / .72); font-size: .66rem; line-height: 1.4; color: rgb(255 255 255 / .75); }
 .accueil[data-scene="ready"] .etage { cursor: grab; }
-.accueil[data-scene="ready"] :is(h1, .limite) { cursor: auto; }
+.accueil[data-scene="ready"] :is(h1, .traduction, .limite) { cursor: auto; }
 .accueil[data-drag] .etage { cursor: grabbing; user-select: none; }
 
 /* Lettres : elles se soulèvent un peu et prennent du poids à l'approche de la souris, sans changer de couleur. */
-.kinetic-mot { display: inline-block; white-space: nowrap; }
+.kinetic-mot { display: block; width: max-content; white-space: nowrap; }
 .lettre {
   --f: 0;
   display: inline-block;
   transform: translateY(calc(var(--f) * -.08em));
-  font-variation-settings: "wght" calc(400 - var(--f) * 120 + var(--f) * var(--f) * 420);
+  font-variation-settings: "wght" calc(800 + var(--f) * 100);
 }
 
 /* Apparitions : uniquement quand le mouvement est permis (`data-anime`). */
@@ -79,7 +82,7 @@
 }
 
 @media (max-width: 899px) {
-  .hero h1 { font-size: clamp(2.9rem, 13vw, 5.5rem); line-height: .9; }
+  .hero h1 { font-size: min(clamp(2.2rem, 12.5vw, 5.5rem), 17svh); }
 }
 
 /* Contraste forcé : le système pose un fond derrière chaque ligne ; serrées, elles se couperaient. */

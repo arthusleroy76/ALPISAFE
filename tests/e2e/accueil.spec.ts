@@ -41,7 +41,8 @@ const inSight = async (page: Page) => {
 
 test("une catégorie par écran, à gauche puis à droite : la trace avance jusqu'à elle, puis finit entière sur la limite", async ({ page }) => {
   await openHome(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Lis la montagne avant d’y aller.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("MOUNTAIN DONT DISCRIMINATE");
+  await expect(page.getByText("La montagne ne discrimine pas.", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(ACTIONS.map(([name]) => name));
   expect(await progress(page)).toBeLessThanOrEqual(0.05);
   let previous = await progress(page);
@@ -155,7 +156,7 @@ test("les lettres du titre répondent à la souris, puis se reposent", async ({ 
   const box = (await letter.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
   await expect.poll(() => force(page, 1)).toBeGreaterThan(0.5);
-  expect(await force(page, 25)).toBeLessThan(0.05);
+  expect(await force(page, 22)).toBeLessThan(0.05);
   await page.mouse.move(1200, 780, { steps: 4 });
   await expect.poll(() => force(page, 1)).toBeLessThan(0.05);
 });
