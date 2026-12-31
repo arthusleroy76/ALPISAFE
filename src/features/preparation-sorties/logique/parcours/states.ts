@@ -74,13 +74,14 @@ function reasonsFor(outing: SavedOuting, step: PrepStepId): string[] {
     }
     case "repli": {
       const written = moved && (prep.triggers.trim() || outing.planB.note.trim() || prep.decisions || outing.planB.limit) ? [place("Repli écrit pour")] : [];
-      // Une heure limite ou un point de décision dépendent aussi du jour et de la trace.
-      if (!basis || !(prep.decisions || outing.planB.limit)) return written;
+      // La trace préparée compte pour tout le repli ; le jour et la durée, pour une heure limite ou un point de décision.
+      const track = basis?.track && basis.track !== (outing.main ? trackStamp(outing.main.text) : "") ? ["La trace a changé depuis que tu as préparé le repli."] : [];
+      if (!basis || !(prep.decisions || outing.planB.limit)) return [...written, ...track];
       return [
         ...written,
+        ...track,
         ...(basis.when && basis.when !== now.when ? [`Heures limites et décisions notées pour ${whenText(basis.when)}. ${nowWhen(now.when)}`] : []),
         ...(basis.days !== undefined && basis.days !== daysKey(outing.details.days) ? ["Le nombre de jours de la sortie a changé depuis tes heures limites et points de décision."] : []),
-        ...(basis.track && basis.track !== (outing.main ? trackStamp(outing.main.text) : "") ? ["La trace a changé depuis tes heures limites et points de décision."] : []),
       ];
     }
     default:

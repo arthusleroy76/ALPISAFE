@@ -23,7 +23,7 @@ function Compared({ value, status, why, gauges }: Cell) {
   );
 }
 
-export function VariantSection({ main, variant, error, timing, severalDays, onFile, onRating, onSwap, onRemove }: {
+export function VariantSection({ main, variant, error, timing, severalDays, onFile, onRating, onSwap, onRemove, embedded }: {
   main: Side;
   variant: LoadedVariant | null;
   error: string | null;
@@ -35,6 +35,8 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
   /** La variante devient le plan principal, et inversement. */
   onSwap: () => void;
   onRemove: () => void;
+  /** Dans « Préparer » : le bloc replié porte déjà le titre, et l'échange peut ne pas être proposé. */
+  embedded?: { intro: string; swap: string; swapHint: string; swapBlocked: string | null };
 }) {
   const thisYear = new Date().getFullYear();
   const side = variant && variantSide(variant, main.rating.activity);
@@ -42,8 +44,8 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
   const rate = ({ scale, grade, source, year }: Rating) => onRating({ scale, grade, source, year });
   return (
     <section aria-labelledby="variant-title" className="stack">
-      <h2 id="variant-title">Variante</h2>
-      <p className="hint">Importe une seconde trace : repli plus court, autre descente… Elle s’affiche en trait mixte et reste sur ton appareil{providers.accounts.enabled && ", sauf si tu demandes la copie de la sortie dans ton compte"}. La trace principale est ton plan : horaire, points de passage et fiche partent d’elle.</p>
+      <h2 id="variant-title" className={embedded && "sr-only"}>Variante</h2>
+      <p className="hint">{embedded?.intro ?? <>Importe une seconde trace : repli plus court, autre descente… Elle s’affiche en trait mixte et reste sur ton appareil{providers.accounts.enabled && ", sauf si tu demandes la copie de la sortie dans ton compte"}. La trace principale est ton plan : horaire, points de passage et fiche partent d’elle.</>}</p>
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
       <label className="button" data-tone={variant ? "moyen" : undefined}>
         <Icon name="upload" />
@@ -94,8 +96,12 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
           </div>
           <GradesReminder origin={variant.gpx.origin} />
           <RatingFields of="variant" rating={side.rating} view={describeRating(side.rating, thisYear)} thisYear={thisYear} onChange={rate} />
-          <button type="button" className="button" data-tone="moyen" onClick={onSwap}>En faire le plan principal</button>
-          <p className="hint">Les deux traces échangent leurs rôles. Chacune garde sa cotation, ses points de passage et son point de demi-tour ; la note du plan B reste.</p>
+          {embedded?.swapBlocked ? <p className="notice">{embedded.swapBlocked}</p> : (
+            <>
+              <button type="button" className="button" data-tone="moyen" onClick={onSwap}>{embedded?.swap ?? "En faire le plan principal"}</button>
+              <p className="hint">{embedded?.swapHint ?? "Les deux traces échangent leurs rôles. Chacune garde sa cotation, ses points de passage et son point de demi-tour ; la note du plan B reste."}</p>
+            </>
+          )}
           <button type="button" className="button button-quiet" data-tone="danger" onClick={onRemove}>Retirer la variante</button>
         </>
       )}

@@ -8,7 +8,7 @@ import { computeStats } from "@/shared/trace/stats";
 import { roadbook, type Checkpoint } from "./checkpoints";
 import { describeRating, EMPTY_TRACK_RATING, OLD_AFTER_YEARS, sourceAge, type ActivityId, type Rating, type TrackRating } from "./rating";
 import { durationRange, estimate, passageRange, type Timing } from "./schedule";
-import { ruleLines } from "./schedule-rules";
+import { oneWayLine, ruleLines } from "./schedule-rules";
 import type { Gauge } from "./scales";
 import type { TrackPrep } from "./swap";
 
@@ -101,6 +101,7 @@ function measure(side: Side, { timing, severalDays, thisYear }: CompareOptions) 
     duration: schedule ? measured(durationRange(schedule.lowTotalMinutes, schedule.totalMinutes), timeDoubts, "estime") : unknown("Non estimée"),
     arrival: arrival ? measured(`${arrival.text.replace(/^vers /, "")}${arrival.nextDays > 0 ? " (jour suivant)" : ""}`, timeDoubts, "estime") : null,
     turn: turnCell(side),
+    oneWay: schedule && oneWayLine(schedule),
   };
 }
 
@@ -135,12 +136,15 @@ export function compareRoutes(main: Side, variant: Side, options: CompareOptions
     warnings: texts(
       flatSides.length > 0 && frAtelier.compare.noElevation(flatSides.length > 1 ? "both" : (flatSides[0] as "main" | "variant")),
       frAtelier.compare.slope,
+      frAtelier.compare.sameRoute,
     ),
   };
 
   const activity = main.rating.activity;
   const reference = estimate(main.gpx.segments, options.timing, activity);
   const missing: Cell = unknown("Non estimée");
+  // La règle de l'horaire dit « Aucune descente … : » ; ici, la trace concernée est nommée devant.
+  const oneWay = (who: string, line: string | null) => line && `${who} : ${line.charAt(0).toLowerCase()}${line.slice(1).replace(" :", ",")}`;
   const time: ComparisonGroup = {
     title: "Horaire et demi-tour",
     rows: [
@@ -149,6 +153,8 @@ export function compareRoutes(main: Side, variant: Side, options: CompareOptions
       row("Demi-tour noté", (s) => s.turn),
     ],
     warnings: texts(
+      oneWay("La trace principale", a.oneWay),
+      oneWay("La variante", b.oneWay),
       ...(reference.status === "ok" ? ruleLines(reference.schedule.rule, activity, options.timing.pace) : []),
       options.severalDays && frAtelier.schedule.severalDays,
       reference.status === "invalid" && fr.sheet.invalidTiming,

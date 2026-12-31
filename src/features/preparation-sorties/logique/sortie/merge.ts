@@ -149,6 +149,27 @@ function underOneStamp(base: SavedOuting, mine: SavedOuting, stored: SavedOuting
   return all.map((outing) => restamp(outing, text)) as typeof all;
 }
 
+/** Un côté a échangé les deux traces, l'autre écrit encore pour l'ancienne principale. */
+const swappedAway = (base: SavedOuting, side: SavedOuting, other: SavedOuting) =>
+  !!base.main && !!side.variant && dropReliefBlock(side.variant.text) === positions(base)!.text && sameValue(positions(other), positions(base));
+
+/** Ce que l'autre côté a saisi (cotation, demi-tour) suit cette trace, devenue variante. */
+function keptForVariant(base: SavedOuting, side: SavedOuting, other: SavedOuting, variant: NonNullable<SavedOuting["variant"]>): Partial<SavedOuting> {
+  const out: Partial<SavedOuting> = {};
+  let next = variant;
+  if (!sameValue(base.rating, other.rating)) {
+    const { scale, grade, source, year } = other.rating;
+    next = { ...next, rating: { scale, grade, source, year } };
+    out.rating = side.rating;
+  }
+  const turn = (outing: SavedOuting) => ({ checkpoint: outing.planB.checkpoint, limit: outing.planB.limit });
+  if (!sameValue(turn(base), turn(other))) {
+    next = { ...next, prep: { checkpoints: other.checkpoints, tooFar: other.tooFar, turn: turn(other) } };
+    out.planB = { ...pickFields(base.planB, side.planB, other.planB), ...turn(side) };
+  }
+  return { ...out, variant: next };
+}
+
 function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting, savedAt: string): SavedOuting {
   const details = pickFields(base.details, mine.details, stored.details);
   // La date et la période s'excluent : elles viennent du même côté.
@@ -174,6 +195,8 @@ function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting
   if (side) {
     const { main, variant, checkpoints, tooFar, nights, dayStarts } = side;
     Object.assign(merged, { main, variant, checkpoints, tooFar, nights, dayStarts, planB: { ...merged.planB, checkpoint: side.planB.checkpoint } });
+    const other = side === mine ? stored : mine;
+    if (swappedAway(base, side, other)) Object.assign(merged, keptForVariant(base, side, other, variant!));
   }
   merged.nights = readNights(merged.nights, merged.checkpoints);
   // Les réponses d'un prénom que la fusion ne garde pas s'effacent.
