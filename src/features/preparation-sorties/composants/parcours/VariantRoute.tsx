@@ -1,6 +1,7 @@
 "use client";
 
 /** Poser un itinéraire trouvé en ligne à côté de la trace jointe, à l'étape Lieu et date. */
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
 import { stillBeside, variantLosses } from "@/features/preparation-sorties/logique/parcours/variant";
@@ -18,7 +19,18 @@ type Details = Parameters<typeof routeToGpx>[0];
 /** `name` à `null` : rien n'a été posé, `said` dit pourquoi ou reste vide. */
 export type Posed = { said: string; name: string | null; /** Les deux traces, à montrer une fois. */ bounds?: Bounds };
 
+/** La dernière réponse amenée à l'écran : le choix change de place selon la liste, sans la ramener à nouveau. */
+let shown: Posed | null = null;
+
 export function VariantChoice({ value, onChange, posed, id }: { value: boolean; onChange: (asVariant: boolean) => void; posed: Posed | null; id: string }) {
+  const status = useRef<HTMLParagraphElement>(null);
+  // La ligne touchée peut être loin sous la réponse.
+  useEffect(() => {
+    if (!posed?.said || posed === shown) return;
+    shown = posed;
+    status.current?.focus({ preventScroll: true });
+    status.current?.scrollIntoView({ block: "center" });
+  }, [posed]);
   return (
     <div className="stack">
       <p className="hint" aria-hidden="true">{t.asLegend}</p>
@@ -26,7 +38,7 @@ export function VariantChoice({ value, onChange, posed, id }: { value: boolean; 
         legend={t.asLegend} value={value ? "variant" : "main"}
         options={[{ value: "main", label: t.asMain }, { value: "variant", label: t.asVariant }]} onChange={(next) => onChange(next === "variant")}
       />
-      <p role="status" className={posed?.said ? "notice" : "sr-only"}>{posed?.said}</p>
+      <p ref={status} role="status" tabIndex={-1} className={posed?.said ? "notice" : "sr-only"}>{posed?.said}</p>
       {posed?.name && <p><Link className="link-action" href={prepHref("organisation", id)}>{t.compare}</Link></p>}
     </div>
   );

@@ -214,7 +214,11 @@ test("un itinéraire en ligne se pose en variante, avec sa source, sans toucher 
 
   await withGeometry(page);
   await row(page, /Pointe Gravelotte/).click();
-  await expect(page.getByText(/est posé en variante\. Ta trace principale ne change pas\./)).toBeVisible({ timeout: 30_000 });
+  const posed = page.getByText(/est posé en variante\. Ta trace principale ne change pas\./);
+  await expect(posed).toBeVisible({ timeout: 30_000 });
+  // La ligne touchée est loin sous le message : il revient à l'écran.
+  await expect(posed).toBeInViewport({ ratio: 1 });
+  await expect(posed).toBeFocused();
   await expect.poll(async () => (await kept(page)).variant?.fileName).toMatch(/\.gpx$/);
   expect((await kept(page)).main?.text).toBe(MAIN);
   await expect(map(page)).toHaveAttribute("data-variant", /\d/);
