@@ -141,6 +141,31 @@ test("un second cran pendant le trajet compte pour une catégorie de plus", asyn
   await expectStopOn(page, 2);
 });
 
+test("un cran attend une image affichée : une carte graphique débordée ne l'use pas en relances", async ({ page }) => {
+  await openHome(page);
+  await expect(scene(page)).toHaveAttribute("data-anime", "");
+  // Plus aucune image, et une page qui ne bouge pas : l'état d'une carte graphique occupée ailleurs.
+  await page.evaluate(() => {
+    const w = window as unknown as { asked: number; free: () => void };
+    const { requestAnimationFrame: next, scrollTo: go } = window;
+    const held: FrameRequestCallback[] = [];
+    w.asked = 0;
+    window.requestAnimationFrame = (callback) => held.push(callback);
+    window.scrollTo = () => { w.asked += 1; };
+    w.free = () => {
+      window.requestAnimationFrame = next;
+      window.scrollTo = go;
+      for (const callback of held) next(callback);
+    };
+  });
+  await page.mouse.move(900, 400);
+  await page.mouse.wheel(0, 100);
+  await page.waitForTimeout(2000);
+  expect(await page.evaluate(() => (window as unknown as { asked: number }).asked), "relances sans image").toBeLessThanOrEqual(1);
+  await page.evaluate(() => (window as unknown as { free: () => void }).free());
+  await expectStopOn(page, 1);
+});
+
 test("une touche pendant le trajet de la molette l'emporte", async ({ page }) => {
   await openHome(page);
   await expect.poll(() => snapType(page)).toBe("y mandatory");
@@ -225,6 +250,18 @@ for (const [width, height] of [[375, 553], [360, 560], [640, 400], [1280, 620]])
     }
   });
 }
+
+test("sur un écran bas, la catégorie précédente reste entière au-dessus de la suivante", async ({ page }) => {
+  for (const [width, height] of [[360, 640], [390, 664], [1280, 585], [1366, 625]]) {
+    await page.setViewportSize({ width, height });
+    await openHome(page);
+    for (let nth = 1; nth < ACTIONS.length; nth++) {
+      await page.locator(".actions li").nth(nth).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expectStopOn(page, nth);
+      await expect(action(page, ACTIONS[nth - 1][0]), `« ${ACTIONS[nth - 1][0]} » à ${width} × ${height}`).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
 
 for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]]) {
   test(`l'invitation à défiler tient sur le premier écran et mène à la deuxième catégorie (${width} px)`, async ({ page }) => {

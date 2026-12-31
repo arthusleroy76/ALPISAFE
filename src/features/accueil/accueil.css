@@ -39,9 +39,10 @@
 .traduction { margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.2; letter-spacing: -.02em; }
 
 /* Les catégories se suivent à un demi-écran l'une de l'autre, à gauche puis à droite, sous le point rouge qui reste vers
-   le milieu : la précédente se voit encore en haut. */
+   le milieu : la précédente se voit encore en haut. Sur un écran bas, elles se rapprochent pour qu'elle y reste entière. */
 .actions { margin: 0; padding: 0; list-style: none; }
-.actions li { min-height: 50svh; align-items: flex-end; padding-block: 1rem 5svh; }
+.actions li { min-height: min(50svh, 100svh - 2 * (var(--avant, 5svh) + 2 * var(--cat) + .5rem)); align-items: flex-end; padding-block: 1rem 5svh; }
+.actions li:nth-child(2) { --avant: var(--sous-cat); }
 .actions li:nth-child(even) { justify-content: flex-end; }
 .actions li:first-child { min-height: max(28svh, var(--premiere)); padding-block: 1rem var(--sous-cat); }
 .actions h2 { margin: 0; font-size: var(--cat); font-weight: 300; letter-spacing: -.045em; line-height: 1; }
@@ -53,7 +54,7 @@
 .defile { position: absolute; z-index: 1; right: var(--gutter); bottom: var(--sous-cat); display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
 .defile-fleche { display: grid; overflow: hidden; }
 /* La deuxième catégorie est apparue : l'invitation a servi. */
-.actions:has(li:nth-child(2) > [data-vu]) .defile { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
+.actions:has(li:nth-child(2) > [data-vu]) .defile:not(:focus-visible) { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
 
 .fin.etage { align-items: flex-end; padding-bottom: max(5rem, 12vh); }
 .limite { max-width: 40rem; font-size: clamp(1.25rem, 2.3vw, 1.9rem); font-weight: 300; line-height: 1.4; color: rgb(255 255 255 / .9); }
