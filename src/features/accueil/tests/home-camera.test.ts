@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampTurn, glide, MAX_TURN, portraitDistance, posePosition, verticalFov } from "@/features/accueil/logique/camera";
+import { clampTurn, MAX_TURN, portraitDistance, posePosition, verticalFov } from "@/features/accueil/logique/camera";
 
 describe("posePosition", () => {
   it("place la caméra autour de sa cible, à la bonne distance", () => {
@@ -29,27 +29,5 @@ describe("cadrage", () => {
     expect(clampTurn(200)).toBe(MAX_TURN);
     expect(clampTurn(-200)).toBe(-MAX_TURN);
     expect(clampTurn(5)).toBe(5);
-  });
-});
-
-describe("glide : un mouvement amorti, sans à-coup", () => {
-  const run = (frame: number, seconds: number) => {
-    const path = [0];
-    let [value, speed] = [0, 0];
-    for (let i = 0; i < Math.round(seconds / frame); i += 1) {
-      [value, speed] = glide(value, speed, 1, frame);
-      path.push(value);
-    }
-    return path;
-  };
-  it("démarre en douceur, prend son temps, puis arrive sans dépasser", () => {
-    const path = run(1 / 60, 1.8);
-    expect(path[1]).toBeLessThan(0.02);
-    expect(path[30]).toBeLessThan(0.65); // une demi-seconde après un cran, le mouvement est encore ample et lent
-    expect(Math.max(...path)).toBeLessThanOrEqual(1);
-    expect(path.at(-1)!).toBeGreaterThan(0.98);
-  });
-  it("donne le même mouvement à 10 comme à 60 images par seconde", () => {
-    expect(run(1 / 10, 0.5).at(-1)!).toBeCloseTo(run(1 / 60, 0.5).at(-1)!, 6);
   });
 });

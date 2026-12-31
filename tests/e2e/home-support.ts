@@ -4,6 +4,8 @@ import { expect } from "./support";
 
 export const scene = (page: Page) => page.locator(".accueil");
 export const turn = async (page: Page) => Number(await scene(page).getAttribute("data-turn"));
+/** Avancée du point rouge le long du fil, de 0 (sommet) à 1 (bout du fil). */
+export const progress = async (page: Page) => Number(await scene(page).getAttribute("data-progress"));
 /** Les fonctions de l'accueil, dans l'ordre : libellé et page. La première est mise en avant. */
 export const ACTIONS = [
   ["Préparer une sortie", "/fr/preparer"],

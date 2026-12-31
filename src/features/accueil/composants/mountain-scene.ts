@@ -8,7 +8,8 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { stopCamera, verticalFov, type Stop } from "@/features/accueil/logique/camera";
+import { stopCamera, verticalFov } from "@/features/accueil/logique/camera";
+import type { Stop } from "@/features/accueil/logique/journey";
 import { isSoftwareRenderer } from "@/features/accueil/logique/quality";
 import { groundHit, toWorld, type Relief } from "@/features/accueil/logique/relief";
 import { bakedTrail, cameraTrack, drapedRoute, EXAGGERATION, THREAD_LIFT } from "@/features/accueil/logique/route";
@@ -670,8 +671,10 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       camera.aspect = aspect;
       camera.position.set(...position);
       camera.lookAt(look);
-      // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des boutons.
-      camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, aspect < 0.85 ? height * 0.2 : 0, width, height);
+      // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des boutons, sauf
+      // en haut de page où le massif se montre sous l'accroche.
+      const lift = 0.2 - 0.24 * Math.max(0, 1 - along / 0.2);
+      camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, aspect < 0.85 ? height * lift : 0, width, height);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
 
@@ -740,7 +743,9 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       // Le soleil suit un arc : il sort de derrière les crêtes, culmine, puis redescend, sans passer sur les textes.
       // Grand écran : à gauche du texte. Écran étroit : le texte prend la largeur, l'arc se serre dans la marge de droite.
       const [east, west, base, rise] = aspect > 1.1 ? [-0.95, 0.12, 0.3, 0.52] : [0.76, 0.98, 0.22, 0.46];
-      const sunHeight = weather.sunHeight;
+      // Au défilement, la caméra descend dans le massif : le soleil s'enfonce derrière les crêtes (la voûte est cachée par le relief).
+      const dip = clamp01((along - 0.03) / 0.27);
+      const sunHeight = weather.sunHeight - 1.15 * dip * dip * (3 - 2 * dip);
       sunDir.set(east + (west - east) * weather.sunAlong, base + rise * sunHeight, 0.5).unproject(camera).sub(camera.position).normalize();
       const warm = 1 - clamp01((sunHeight - 0.2) / 0.65);
       // Sa lumière tourne avec lui : d'abord les versants de gauche, enfin ceux de droite.

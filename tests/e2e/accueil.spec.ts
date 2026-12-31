@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Page } from "@playwright/test";
-import { ACTIONS, background, drawCalls, openHome, pixels, scene, scrollTo, turn, watchDraws, withoutWebgl } from "./home-support";
+import { ACTIONS, background, drawCalls, openHome, pixels, progress, scene, scrollTo, turn, watchDraws, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
@@ -30,7 +30,7 @@ test("le relief 3D s'affiche en plein écran avec sa source, sa mise en garde, l
   await expect(credit).toContainText("pas un itinéraire");
   await expect(credit.getByRole("link", { name: /Mapterhorn/ })).toHaveAttribute("href", "https://mapterhorn.com/attribution");
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-  await expect(page.getByRole("link", { name: "Explorer la carte" })).toBeInViewport();
+  await expect(page.locator(".actions").getByRole("link", { name: "Préparer une sortie" })).toBeInViewport({ ratio: 1 });
 });
 
 const action = (page: Page, name: string) => page.locator(".actions").getByRole("link", { name, exact: true });
@@ -39,18 +39,50 @@ const inSight = async (page: Page) => {
   return x > 0 && x < 1 && y > 0 && y < 1;
 };
 
-test("la page tient sur un écran : accroche, fonctions et limite ; la trace est entière et son point visible", async ({ page }) => {
+test("une catégorie par écran, à gauche puis à droite : la trace avance jusqu'à elle, puis finit entière sur la limite", async ({ page }) => {
   await openHome(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Lis la montagne avant d’y aller.");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(ACTIONS.map(([name]) => name));
-  for (const [name, href] of ACTIONS) {
-    await expect(action(page, name)).toHaveAttribute("href", href);
-    await expect(action(page, name)).toBeInViewport({ ratio: 1 });
+  expect(await progress(page)).toBeLessThanOrEqual(0.05);
+  let previous = await progress(page);
+  for (const [i, [name, href]] of ACTIONS.entries()) {
+    const link = action(page, name);
+    await expect(link).toHaveAttribute("href", href);
+    await page.locator(".actions li").nth(i).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".actions .revele").nth(i)).toHaveCSS("opacity", "1");
+    await expect.poll(() => progress(page), { message: `avancée sur « ${name} »` }).toBeGreaterThan(previous);
+    previous = await progress(page);
+    const box = (await link.boundingBox())!;
+    const { width, height } = page.viewportSize()!;
+    await expect.poll(async () => {
+      const [x, y] = await dot(page);
+      const covered = x * width > box.x && x * width < box.x + box.width && y * height > box.y && y * height < box.y + box.height;
+      return (await inSight(page)) && !covered;
+    }, { message: `point visible, à côté de « ${name} »` }).toBe(true);
+    const middle = width / 2;
+    if (i % 2) expect(box.x + box.width / 2, name).toBeGreaterThan(middle);
+    else expect(box.x + box.width / 2, name).toBeLessThan(middle);
   }
+  await page.locator(".fin").evaluate((el) => el.scrollIntoView({ block: "end" }));
+  await expect.poll(() => progress(page)).toBeGreaterThan(0.99);
   const limit = page.getByText("Une carte ne dit pas si tu peux y aller.");
-  await expect(limit).toBeInViewport();
   await expect(limit.getByRole("link")).toHaveAttribute("href", "/fr/securite");
-  await expect.poll(() => inSight(page)).toBe(true);
+  await scrollTo(page, "top");
+  await expect.poll(() => progress(page)).toBeLessThanOrEqual(0.05);
+});
+
+test("le point rouge avance à chaque cran de molette", async ({ page }) => {
+  await openHome(page);
+  await page.mouse.move(900, 400);
+  let previous = await progress(page);
+  for (let i = 0; i < 6; i += 1) {
+    const before = await scrollTop(page);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(before);
+    await expect.poll(() => progress(page)).toBeGreaterThan(previous);
+    previous = await progress(page);
+  }
 });
 
 test("plus de gabarit : ni phrase d'appui, ni badge, ni cartes d'étapes, ni quatre lignes, ni bandes", async ({ page }) => {
@@ -145,6 +177,7 @@ test("« réduire les animations » : scène fixe, fil complet, aucune lettre an
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/fr");
   await expect(scene(page)).toHaveAttribute("data-scene", "static", { timeout: 30_000 });
+  await expect.poll(() => progress(page)).toBe(1);
   await expect(scene(page)).not.toHaveAttribute("data-anime");
   await expect(page.getByRole("button", { name: /Tourner le relief/ })).toHaveCount(0);
   await expect.poll(() => drawCalls(page)).toBeGreaterThan(0);
@@ -154,11 +187,12 @@ test("« réduire les animations » : scène fixe, fil complet, aucune lettre an
   const box = (await page.locator("h1 .lettre").nth(1).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
   await page.mouse.wheel(0, 900);
-  await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(600);
   await page.waitForTimeout(600);
   expect(await force(page, 1)).toBe(0);
   expect(await drawCalls(page)).toBe(drawn);
   await expect(page.locator("h1 .lettre").nth(1)).toHaveCSS("opacity", "1");
+  await expect(page.locator(".actions .revele").nth(3)).toHaveCSS("opacity", "1");
 });
 
 test("sans WebGL : courbes de niveau, fil fixe et tout le contenu", async ({ page }) => {
@@ -170,7 +204,7 @@ test("sans WebGL : courbes de niveau, fil fixe et tout le contenu", async ({ pag
   await expect(page.locator(".scene-3d canvas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Tourner le relief/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-  await expect(page.getByRole("link", { name: "Explorer la carte" })).toBeInViewport();
+  await expect(page.locator(".actions").getByRole("link", { name: "Préparer une sortie" })).toBeInViewport({ ratio: 1 });
   for (const [name] of ACTIONS) await expect(action(page, name)).toBeVisible();
 });
 

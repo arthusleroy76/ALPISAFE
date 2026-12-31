@@ -1,14 +1,18 @@
 /**
- * Relie la page d'accueil à la scène 3D : la souris éclaire le relief, les gestes le tournent, et le rendu s'arrête
- * quand l'onglet est masqué.
+ * Relie la page d'accueil à la scène 3D : le défilement natif (jamais détourné) avance le point rouge et la
+ * caméra, la souris éclaire le relief, les gestes le tournent, et le rendu s'arrête quand l'onglet est masqué.
  */
-import { clampTurn, glide, HOME_VIEW } from "@/features/accueil/logique/camera";
+import { clampTurn } from "@/features/accueil/logique/camera";
+import { glide, homeJourney, journeyAt, stopAnchors, stopAt, type Stop } from "@/features/accueil/logique/journey";
 import { decodeRelief, type ReliefData } from "@/features/accueil/logique/relief";
 import { createFrameQueue } from "./frame-queue";
 import type { MountainScene } from "./mountain-scene";
 import { sceneColors } from "./scene-colors";
 
 type Status = "pending" | "loading" | "ready" | "static" | "fallback";
+
+/** « Réduire les animations » : une seule image, tout le fil visible, le massif à droite du titre. */
+const STILL: Stop = { along: 1, follow: 0.15, azimuth: 92, elevation: 44, distance: 34, shift: 0.18 };
 
 function supportsWebgl2() {
   const context = document.createElement("canvas").getContext("webgl2");
@@ -18,6 +22,7 @@ function supportsWebgl2() {
 
 export function mountHome(root: HTMLElement): () => void {
   const host = root.querySelector<HTMLElement>(".scene-3d")!;
+  const sections = [...root.querySelectorAll<HTMLElement>("[data-etage]")];
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listeners = new AbortController();
   const queue = createFrameQueue({ request: (run) => requestAnimationFrame(run), cancel: (id) => cancelAnimationFrame(id) });
@@ -29,6 +34,10 @@ export function mountHome(root: HTMLElement): () => void {
   let loop = 0;
   let lastTick = 0;
   let lastDraw = 0;
+  let anchors = sections.map(() => 0);
+  const journey = homeJourney(sections.length);
+  let goal: Stop = journey[0];
+  const now: Stop = { ...goal };
   const hand = { turn: 0, parallax: 0, tilt: 0 };
   const eased = { ...hand };
   const speeds = new Map<string, number>();
@@ -44,7 +53,7 @@ export function mountHome(root: HTMLElement): () => void {
     if (!scene) return;
     const still = status === "static";
     scene.render({
-      stop: HOME_VIEW,
+      stop: still ? STILL : now,
       turn: still ? 0 : eased.turn + eased.parallax,
       tilt: still ? 0 : eased.tilt,
       pointer: still ? null : pointer,
@@ -72,7 +81,7 @@ export function mountHome(root: HTMLElement): () => void {
     loop = 0;
     const seconds = Math.min(100, Math.max(0, time - lastTick)) / 1000;
     lastTick = time;
-    const moving = approach(eased, hand, seconds);
+    const moving = [approach(now, goal, seconds), approach(eased, hand, seconds)].some(Boolean);
     // Au repos, trente images par seconde suffisent à la neige, aux étoiles et à l'onde du point (quatre sans carte graphique).
     if (moving || time - lastDraw >= (scene?.light ? 250 : 32)) {
       draw(time);
@@ -91,8 +100,18 @@ export function mountHome(root: HTMLElement): () => void {
     }
   }
 
+  /** Tout ce qui dépend du défilement. */
+  function follow() {
+    const { index, t } = journeyAt(window.scrollY, anchors);
+    goal = status === "static" ? STILL : stopAt(journey, index, t);
+    root.dataset.progress = goal.along.toFixed(3);
+  }
+
   function measure() {
+    const rects = sections.map((section) => ({ top: section.getBoundingClientRect().top + window.scrollY, height: section.offsetHeight }));
+    anchors = stopAnchors(rects, window.innerHeight, document.documentElement.scrollHeight);
     scene?.resize(host.clientWidth, host.clientHeight, window.devicePixelRatio);
+    follow();
     // Redimensionner efface la toile : on redessine tout de suite.
     if (scene && document.visibilityState !== "hidden") draw(performance.now());
     syncLoop();
@@ -134,6 +153,10 @@ export function mountHome(root: HTMLElement): () => void {
       host.append(canvas);
       scene = createMountainScene(canvas, decodeRelief(data.default as ReliefData), sceneColors());
       canvas.addEventListener("webglcontextlost", fallBack);
+      // Arrivée en cours de page : la caméra part directement du bon endroit.
+      measure();
+      Object.assign(now, goal);
+      speeds.clear();
       applyMotion();
     } catch (error) {
       console.warn("Relief 3D indisponible", error);
@@ -152,6 +175,7 @@ export function mountHome(root: HTMLElement): () => void {
   }
 
   const on = { signal: listeners.signal };
+  window.addEventListener("scroll", () => queue.add(follow), { ...on, passive: true });
   window.addEventListener("resize", () => queue.add(measure), on);
   document.addEventListener("visibilitychange", syncLoop, on);
   reduced.addEventListener("change", applyMotion, on);

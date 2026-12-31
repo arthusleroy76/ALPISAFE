@@ -1,6 +1,6 @@
 /**
- * Mouvement de l'accueil : le titre apparaît et ses lettres répondent à la souris. Rien de tout cela avec
- * « réduire les animations » ; sans JavaScript, tout est visible.
+ * Mouvement de l'accueil : le titre et les catégories apparaissent, les lettres répondent à la souris. Rien de
+ * tout cela avec « réduire les animations » ; sans JavaScript, tout est visible.
  */
 import { letterEase, letterForce } from "@/features/accueil/logique/letters";
 
@@ -22,7 +22,7 @@ function animate(root: HTMLElement): () => void {
     },
     { threshold: 0.15 },
   );
-  for (const element of root.querySelectorAll(".kinetic")) seen.observe(element);
+  for (const element of root.querySelectorAll(".kinetic, .revele")) seen.observe(element);
 
   const glyphs: Glyph[] = [...root.querySelectorAll<HTMLElement>(".lettre")].map((element) => ({ element, x: 0, y: 0, force: 0 }));
   let mouse: { x: number; y: number } | null = null;
