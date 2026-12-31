@@ -22,6 +22,7 @@ Base de travail : `main` et les PR 200 (BERA), 204 (suivre une sortie) et 205 (c
 ## 2. Accueil et menu
 
 - Bloc principal : « Lis la montagne avant d'y aller. », mot pour mot, puis les fonctions en sous-titres courts, chacun un lien direct. Seules les pages allumées apparaissent.
+- **Changé le 31/12/2026, à la demande de la personne** : les fonctions ne sont plus groupées sous l'accroche. Elles se suivent le long de la page, une par écran, à gauche puis à droite, et la trace rouge avance au défilement jusqu'à chacune (`homeJourney`, une vue par section). La limite vient en dernier, devant la trace entière. Les textes, cartes, badge et bandes retirés le 30/12 ne reviennent pas.
 - Une ligne de limite reste visible, avec le lien vers la page Sécurité.
 - Le point du menu saute d'une entrée à l'autre et se pose au-dessus de l'entrée courante. La référence annoncée n'était pas jointe : le mouvement suit la description écrite.
 

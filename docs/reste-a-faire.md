@@ -310,7 +310,7 @@ Reste : validation du rendu par la personne ; décision sur l'accueil ; essai su
 
 ## Peaufinage, lot A : accueil, point du menu, boutons (30/12/2026)
 
-Fait : accueil sur un écran, point au-dessus de l'entrée courante, boutons sans contour, soulignement réservé aux phrases et aux sources. Reste : validation du rendu par la personne ; essai sur Safari, Firefox et de vrais appareils ; les textes des autres écrans relèvent du lot E.
+Fait : accueil allégé (sur un écran le 30/12 ; depuis le 31/12, une fonction par écran et la trace rouge qui avance au défilement), point au-dessus de l'entrée courante, boutons sans contour, soulignement réservé aux phrases et aux sources. Reste : validation du rendu par la personne ; essai sur Safari, Firefox et de vrais appareils ; les textes des autres écrans relèvent du lot E.
 
 ## Cadre des cartes et « Options de carte » (30/12/2026)
 

@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: "#000000" };
 
 type Action = { label: string; href: string };
 
-/** Une fonction par bouton, et seulement celles qui mènent quelque part sur cette installation. */
+/** Une catégorie par écran, et seulement celles qui mènent quelque part sur cette installation. */
 function actions(): Action[] {
   const weather = providers.weather.enabled;
   return [
@@ -34,26 +34,40 @@ function actions(): Action[] {
   ];
 }
 
-/** L'accroche, les fonctions, la limite : la page tient sur un écran. */
+/** L'accroche, posée sur la scène. */
 function Hero() {
   return (
-    <section className="hero" aria-labelledby="accroche">
+    <section className="hero etage" data-etage="" aria-labelledby="accroche">
       <div className="tourner" role="group" aria-label="Rotation du relief">
         <button type="button" data-tourner="-15" aria-label="Tourner le relief vers la gauche"><Icon name="rotateLeft" /></button>
         <button type="button" data-tourner="15" aria-label="Tourner le relief vers la droite"><Icon name="rotateRight" /></button>
       </div>
       <KineticText id="accroche" text="Lis la montagne avant d’y aller." />
-      <ul className="actions">
-        {actions().map(({ label, href }, i) => (
-          <li key={href}>
-            <h2>
-              <IntentLink href={href} className={i ? "button" : "button button-primary"} data-tone={i ? undefined : "valide"}>{label}</IntentLink>
-            </h2>
-          </li>
-        ))}
-      </ul>
-      <p className="limite">Une carte ne dit pas si tu peux y aller. <IntentLink href="/fr/securite">Lire la page Sécurité</IntentLink></p>
     </section>
+  );
+}
+
+/** Les catégories le long de la page : le point rouge descend la trace de l'une à l'autre. */
+function Categories() {
+  return (
+    <ul className="actions">
+      {actions().map(({ label, href }, i) => (
+        <li key={href} className="etage" data-etage="">
+          <h2 className="revele">
+            <IntentLink href={href} className={i ? "button" : "button button-primary"} data-tone={i ? undefined : "valide"}>{label}</IntentLink>
+          </h2>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Dernière vue : la trace entière, et ce que la carte ne dit pas. */
+function Limit() {
+  return (
+    <div className="etage fin" data-etage="">
+      <p className="limite">Une carte ne dit pas si tu peux y aller. <IntentLink href="/fr/securite">Lire la page Sécurité</IntentLink></p>
+    </div>
   );
 }
 
@@ -63,6 +77,8 @@ export default function HomePage() {
       <JsonLd data={websiteJsonLd(DESCRIPTION)} />
       <HomeExperience backdrop={<ContourArt className="hero-art" />}>
         <Hero />
+        <Categories />
+        <Limit />
       </HomeExperience>
       <SiteFooter prefetch={false} />
     </>
