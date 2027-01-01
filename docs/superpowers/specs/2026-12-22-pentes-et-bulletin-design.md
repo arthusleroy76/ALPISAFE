@@ -12,7 +12,7 @@ Lot 12 du suivi du questionnaire : les pratiquants veulent voir où leur trace p
 - Altitude : bornes numériques `elevationRange` ajoutées au type `Problem` (SLF et Euregio), à côté du texte publié. « treeline » : borne non évaluée (dit). Sans altitude : orientation seule (dit).
 - Pas de bulletin valable sur la trace, ou aucune orientation citée, ou relief illisible : un message, rien n'est mis en évidence. Une trace sans portion n'est pas une trace sans danger, le texte le dit.
 - Jamais de degré, de score, de couleur de danger ni de verdict. Le halo prend la couleur d'encre neutre.
-- Bulletin français : non croisé (orientations et altitudes en texte libre), le texte le dit.
+- Bulletin français : non croisé au départ ; ajouté le 22/12 (massif choisi à la main), et croisé aussi à l'étape Conditions de « Préparer » avec l'altitude du degré le plus élevé.
 - Aucune source ni adresse ajoutée, `csp.ts` inchangé.
 
 ## Source sans réponse (correctif du 23/12/2026)

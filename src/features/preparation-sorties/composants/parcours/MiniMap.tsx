@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { MapFrame } from "@/features/carte/composants/MapFrame";
 import type { MapShown } from "@/features/carte/composants/useMapSize";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
@@ -12,6 +12,7 @@ import { variantLegend } from "@/shared/i18n/fr-variante-carte";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { useParcours } from "./PrepContext";
 import type { LngLat } from "@/features/domaines-skiables/logique/areas";
+import type { TrackSegment } from "@/shared/gpx/types";
 import type { Bounds } from "@/shared/trace/stats";
 import { usePrepMap, type MapMark } from "./usePrepMap";
 
@@ -37,7 +38,9 @@ function parseChoice(raw: string | null): Choice {
   }
 }
 
-type Layer = { pistes?: LngLat[][]; frame?: Bounds | null };
+/** Portions élargies sous la trace, et ce qui s'en lit sous la carte. */
+export type MapHalo = { cut: (segments: TrackSegment[]) => LngLat[][]; legend: (lines: LngLat[][]) => ReactNode };
+type Layer = { pistes?: LngLat[][]; frame?: Bounds | null; halo?: MapHalo };
 
 /**
  * La carte hors de la page Lieu : ouverte d'office, redimensionnable, masquable. Une fois montée elle le reste :
@@ -49,11 +52,11 @@ export function MiniMap({ step, ...shown }: { step: PrepStepId; mark?: MapMark |
   return <Mini key={step} outing={outing} {...shown} />;
 }
 
-function Mini({ outing, mark = null, onUnmark, pistes, frame = null }: { outing: SavedOuting; mark?: MapMark | null; onUnmark?: () => void } & Layer) {
+function Mini({ outing, mark = null, onUnmark, pistes, frame = null, halo }: { outing: SavedOuting; mark?: MapMark | null; onUnmark?: () => void } & Layer) {
   const [choice, setChoice] = useStoredValue("alpisafe:prep-carte", parseChoice);
   const [large, setLarge] = useState(false);
   const size: MapShown = large ? "large" : choice.open ? "normal" : "hidden";
-  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief } = usePrepMap(outing, 0, mark, pistes, frame);
+  const { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked, home, relief } = usePrepMap(outing, 0, mark, pistes, frame, halo?.cut);
   const [mounted, setMounted] = useState(choice.open);
   if (choice.open && !mounted) setMounted(true);
   const drag = useRef<{ y: number; height: number } | null>(null);
@@ -103,7 +106,7 @@ function Mini({ outing, mark = null, onUnmark, pistes, frame = null }: { outing:
       >
         {mounted && (
           <>
-            <div className="prep-map" style={{ height: choice.height }} data-pistes={pistes?.length} data-variant={styleInput.variant.length || undefined}>
+            <div className="prep-map" style={{ height: choice.height }} data-pistes={pistes?.length} data-variant={styleInput.variant.length || undefined} data-bulletin-match={styleInput.bulletinMatch?.length}>
               {status === "no-webgl" ? (
                 <p className="prep-map-fallback">{t.noWebgl}</p>
               ) : (
@@ -115,6 +118,7 @@ function Mini({ outing, mark = null, onUnmark, pistes, frame = null }: { outing:
               )}
             </div>
             {styleInput.variant.length > 0 && <p className="hint">{variantLegend}</p>}
+            {styleInput.bulletinMatch && status !== "no-webgl" && halo?.legend(styleInput.bulletinMatch)}
             <div
               className="prep-handle" role="separator" tabIndex={0} aria-orientation="horizontal" aria-label={t.resize}
               aria-valuemin={LOW} aria-valuemax={HIGH} aria-valuenow={choice.height} aria-valuetext={t.pixels(choice.height)}

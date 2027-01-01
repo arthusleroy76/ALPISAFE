@@ -257,11 +257,15 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     // Aperçu d'un itinéraire en ligne : pointillés gris, sous la variante. Un tracé à regarder, pas un chemin vérifié.
     { id: "route-preview-casing", type: "line", source: "route-preview", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6], [14, 8], [17, 11]]) } },
     { id: "route-preview-line", type: "line", source: "route-preview", paint: { "line-color": palette.map.inkMuted, "line-width": width([[8, 3], [14, 4.5], [17, 6]]), "line-dasharray": [2, 2] } },
+    // Portions citées par le bulletin : bande à l'encre, sous la variante et la trace pour ne rien leur cacher.
+    // Les bouts ronds gardent une portion de quelques mètres repérable quand toute la trace est cadrée ; le filet détache
+    // la bande du relief.
+    { id: "bulletin-match-edge", type: "line", source: "bulletin-match", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 22], [14, 27], [17, 34]]) } },
+    { id: "bulletin-match-halo", type: "line", source: "bulletin-match", layout: round, paint: { "line-color": palette.map.ink, "line-width": width([[8, 18], [14, 23], [17, 30]]) } },
     // Variante : trait mixte à l'encre, sous la trace principale. Aucune couleur qui ressemblerait à une cotation.
     { id: "gpx-variant-casing", type: "line", source: "gpx-variant", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
     { id: "gpx-variant-line", type: "line", source: "gpx-variant", paint: { "line-color": palette.map.ink, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [4, 2, 1, 2] } },
     // Trace épaisse au zoom de rando, sur un liseré clair qui la détache du relief et des noms.
-    { id: "bulletin-match-halo", type: "line", source: "bulletin-match", layout: round, paint: { "line-color": palette.map.ink, "line-width": width([[8, 12], [14, 18], [17, 24]]), "line-opacity": 0.45 } },
     { id: "gpx-casing", type: "line", source: "gpx-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6.5], [14, 9.5], [17, 13]]) } },
     { id: "gpx-line", type: "line", source: "gpx-track", filter: isTrack, layout: round, paint: { "line-color": palette.trace, "line-width": width([[8, 3.5], [14, 5.5], [17, 8]]) } },
     // Pointillés : points planifiés reliés en ligne droite, pas un chemin vérifié.

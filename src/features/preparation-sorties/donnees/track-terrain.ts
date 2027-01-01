@@ -21,15 +21,15 @@ import { zonedTime } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { localZones, traceZones, type Branched, type MassifRead } from "@/features/preparation-sorties/donnees/bulletin-zones";
 import type { ZoneEntry } from "@/features/preparation-sorties/logique/parcours/zones";
 import { findAreas } from "@/features/preparation-sorties/donnees/elsewhere-contour";
+import { FRENCH_BULLETIN_SOURCE } from "@/features/preparation-sorties/logique/parcours/bulletin-halo";
 import type { BulletinService } from "@/features/preparation-sorties/logique/parcours/bulletin";
 import { LIST_KEPT, STEEP_KEPT, type BulletinPart, type GlacierSourceId, type TrackTerrain } from "@/features/preparation-sorties/logique/parcours/terrain";
 import {
-  glacierCrossings, glaciersUrl, GLACIER_PAGE, markedSpans, parseIgnGlaciers, sampleTrack, steepPortions, terrainCoverage, terrainStep,
+  glacierCrossings, glaciersUrl, GLACIER_PAGE, markedSpans, measureTrack, parseIgnGlaciers, sampleTrack, steepPortions, terrainCoverage,
   type GlacierShape, type LatLon, type SampleAt, type TrackPoint,
 } from "@/features/preparation-sorties/logique/sortie/track-terrain";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { providers } from "@/shared/providers";
-import { haversineM } from "@/shared/trace/stats";
 
 /** Au-delà, la réponse de l'IGN est dite tronquée. */
 const MAX_PAGES = 5;
@@ -37,7 +37,6 @@ const MAX_PAGES = 5;
 const COARSE_M = 250;
 const SLF = "SLF (Suisse)";
 const EUREGIO = "Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie";
-const FRANCE = "Météo-France";
 const AINEVA = "AINEVA";
 const ARAN = "Val d’Aran";
 
@@ -151,7 +150,7 @@ async function crossDay(
   const silent = [
     slf?.status === "failed" && SLF,
     euregio?.status === "failed" && EUREGIO,
-    massifs.some((item) => item === null || "failedId" in item) && FRANCE,
+    massifs.some((item) => item === null || "failedId" in item) && FRENCH_BULLETIN_SOURCE,
     aineva.some(([, answer]) => answer?.status === "failed") && AINEVA,
     aran?.status === "failed" && ARAN,
   ].filter((name) => typeof name === "string");
@@ -164,7 +163,7 @@ async function crossDay(
   const sources: BulletinSource[] = [
     { name: SLF, bulletins: slf?.status === "ok" ? slf.bulletins : [] },
     { name: EUREGIO, bulletins: euregio?.status === "ok" ? euregio.bulletins : [] },
-    { name: FRANCE, bulletins: massifs.filter((item): item is Bulletin => item !== null && "id" in item) },
+    { name: FRENCH_BULLETIN_SOURCE, bulletins: massifs.filter((item): item is Bulletin => item !== null && "id" in item) },
     ...south.flatMap(([name, answer]) => (answer?.status === "ok" ? [{ name, bulletins: answer.bulletins, skip }] : [])),
   ];
   // Midi à Paris le jour de la sortie : les bulletins valent d'une fin d'après-midi à la suivante.
@@ -236,9 +235,7 @@ export async function readTrackTerrain(
   deps: TerrainDeps,
 ): Promise<TerrainRead> {
   const readAt = deps.now();
-  const lines = gpx.segments.map((segment) => segment.points.map(({ lat, lon }) => ({ lat, lon }))).filter((line) => line.length > 1);
-  const total = lines.reduce((sum, line) => sum + line.slice(1).reduce((m, point, i) => m + haversineM(line[i], point), 0), 0);
-  const stepM = terrainStep(total);
+  const { lines, stepM } = measureTrack(gpx.segments);
   const points = sampleTrack(lines, stepM);
   const coarse = coarsePoints(points);
 

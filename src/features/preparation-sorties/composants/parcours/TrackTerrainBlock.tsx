@@ -6,10 +6,12 @@ import { ASPECT_WORDS } from "@/features/carte/relief/aspect";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { browserDeps, readTrackTerrain } from "@/features/preparation-sorties/donnees/track-terrain";
 import { isDrawnText } from "@/features/preparation-sorties/logique/sortie/drawn";
+import { FRENCH_BULLETIN_SOURCE } from "@/features/preparation-sorties/logique/parcours/bulletin-halo";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { readRelief, STEEP_SLOPE, trackKey, withRelief, type BulletinPart, type CrossedGlacier, type SteepPortion, type TrackSpan, type TrackTerrain } from "@/features/preparation-sorties/logique/parcours/terrain";
 import { frTerrain as t } from "@/shared/i18n/fr-terrain";
+import { frPortions } from "@/shared/i18n/fr-terrain-portions";
 import { zoneTexts as z } from "@/shared/i18n/fr-point-haut";
 import { Zones } from "@/features/preparation-sorties/composants/relecture/ReviewBulletins";
 import { keptZones, withZones } from "@/features/preparation-sorties/logique/parcours/zones";
@@ -126,19 +128,21 @@ function Bulletin({ part, day }: { part: BulletinPart | null; day: string }) {
   return (
     <>
       {part.used.map((used, i) => <p key={i}>{t.cited(used.source, used.regions.join(", "), moment(used.validFrom), moment(used.validTo))}</p>)}
+      {part.used.some(({ source }) => source === FRENCH_BULLETIN_SOURCE) && <p className="notice notice-warn">{frPortions.frenchAltitude}</p>}
+      {part.status === "ok" && part.portionsTotal === 0 && <p className="notice">{frPortions.noMatch}</p>}
       {part.portions.length > 0 && (
         <>
           <p>{t.matched}</p>
           <ul>
             {part.portions.map((portion, i) => <li key={i}>{t.matchedPortion(capital(where(portion)), portion.problems.join(", "))}</li>)}
           </ul>
-          {part.portionsTotal > part.portions.length && <p className="notice notice-warn">{t.cut(part.portionsTotal - part.portions.length, t.cutSpans[0], t.cutSpans[1])}</p>}
         </>
       )}
+      {part.portionsTotal > part.portions.length && <p className="notice notice-warn">{t.cut(part.portionsTotal - part.portions.length, t.cutSpans[0], t.cutSpans[1])}</p>}
       {part.status === "no-aspect" && <p className="notice">{t.noAspect}</p>}
       {part.used.length > 0 && <p className="notice notice-warn">{t.readAll}</p>}
       {part.uncomparedM >= 1 && <p className="notice notice-warn">{t.uncompared(some(part.uncompared, part.uncomparedTotal))}</p>}
-      {part.treeline && <p className="notice notice-warn">{t.treeline}</p>}
+      {part.treeline && <p className="notice notice-warn">{frPortions.treeline}</p>}
       {part.altitudeMissing && <p className="hint">{t.altitudeMissing}</p>}
       {part.outside.map((item, i) => <p key={i} className="notice notice-warn">{t.outside(item.source, moment(item.validFrom), moment(item.validTo), longDate(part.day))}</p>)}
       {part.silent.length > 0 && <p className="notice notice-warn">{t.silent(part.silent.join(", "))}</p>}
