@@ -7,7 +7,6 @@ import { isLate, LINES_MAX, lineName, lineText, passagesKey, passagesNeed, readP
 import { buildPassages, nearestLevel, passageHours } from "@/features/preparation-sorties/logique/parcours/weather-passages";
 import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { passageTime } from "@/features/preparation-sorties/logique/sortie/schedule";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const HOUR = 3600;
@@ -69,6 +68,16 @@ describe("plages de passage", () => {
   });
 });
 
+describe("fuseaux non entiers", () => {
+  /** Les heures de la prévision sont des heures locales : à Katmandou, elles tombent au quart d'heure UTC. */
+  it.each([["Asia/Kathmandu", "+05:45"], ["Asia/Kolkata", "+05:30"]])("%s : les plages suivent les heures de la prévision", (zone, offset) => {
+    const data = { ...forecast(() => calm, `2027-01-11T00:00:00${offset}`), timezone: zone };
+    const found = built(outing({ start: "08:20" }), data);
+    expect(found.lines.every((line) => line.values !== null && !line.gap)).toBe(true);
+    expect(found.lines[0]).toMatchObject({ from: at(`${day}T08:00:00${offset}`), to: at(`${day}T09:00:00${offset}`) });
+  });
+});
+
 describe("valeurs sur la plage", () => {
   const data = forecast((time, role) => {
     const hour = (time - at("2027-01-12T00:00:00+01:00")) / HOUR;
@@ -79,7 +88,7 @@ describe("valeurs sur la plage", () => {
     expect(start).toMatchObject({ name: "Départ", day: 1, a: at("2027-01-12T08:00:00+01:00"), from: at("2027-01-12T08:00:00+01:00"), to: at("2027-01-12T08:00:00+01:00") });
     // L'heure notée 8 h porte la pluie et l'orage de 7 à 8 h : ils ne sont pas lus.
     expect(start.values).toEqual({ tMin: 8, tMax: 8, wind: 16, gust: 27, rain: 1.5, snow: 1.2, storm: 0 });
-    expect(start.holes).toEqual({ t: 0, w: 0, g: 0, p: 0, c: 0 });
+    expect(start.holes).toEqual({ t: 0, w: 0, g: 0, p: 0, s: 0, c: 0 });
   });
   it("le plus fort en une heure, jamais une somme", () => {
     const wet = built(outing(), forecast(() => ({ ...calm, precipitation: 2, snowfall: 0.5 })));
@@ -90,11 +99,11 @@ describe("valeurs sur la plage", () => {
   it("les trous sont comptés, l'orage non fourni reste non fourni", () => {
     const holes = built(outing(), forecast(() => ({ temperature: -1 }))).lines[0];
     expect(holes.values).toMatchObject({ wind: null, gust: null, rain: null, snow: null, storm: null });
-    expect(holes.holes).toEqual({ t: 0, w: 1, g: 1, p: 1, c: 1 });
+    expect(holes.holes).toEqual({ t: 0, w: 1, g: 1, p: 1, s: 1, c: 1 });
   });
   it("orage, et orage avec grêle", () => {
     const storm = (code: number) => built(outing(), forecast(() => ({ ...calm, code }))).lines[0].values!.storm;
-    expect([storm(95), storm(96), storm(99), storm(3)]).toEqual([95, 96, 96, 0]);
+    expect([storm(95), storm(96), storm(97), storm(99), storm(3)]).toEqual([95, 96, 95, 96, 0]);
   });
   it("hors de la prévision, même en partie : aucune valeur", () => {
     const short = built(outing(), forecast(() => calm, "2027-01-11T00:00:00+01:00", 24 + 10));
@@ -134,10 +143,10 @@ describe("heures", () => {
       expect(passage.when).toContain(clock(high.a));
     }
   });
-  it("arrondit à 5 minutes comme l'horaire", () => {
-    const of = outing({ start: "08:02" });
-    expect(built(of).lines[0].a).toBe(at(`${day}T08:00:00+01:00`));
-    expect(passageTime("08:02", 0)!.clock).toBe("8 h 00");
+  it("garde le départ noté, et arrondit les passages à 5 minutes comme l'horaire", () => {
+    const [start, ...others] = built(outing({ start: "08:02" })).lines;
+    expect(start.a).toBe(at(`${day}T08:02:00+01:00`));
+    expect(others.every((line) => line.a % 300 === 0 && line.b % 300 === 0)).toBe(true);
   });
   it.each([
     ["mars", "2027-03-28", "2027-03-28T01:00:00+01:00"],
@@ -188,6 +197,12 @@ describe("ce qui manque", () => {
     expect(passagesNeed(outing({ start: "" }))).toBe("no-start");
     expect(passagesNeed(outing({ days: "zz" }))).toBe("no-days");
     expect(buildPassages(outing({ pause: "abc" }), forecast()).status).toBe("no-schedule");
+  });
+  it("une allure ou une pause impossibles se voient sans relire la trace", () => {
+    const base = outing();
+    expect(passagesNeed(outing({ pause: "abc" }))).toBe("no-schedule");
+    expect(passagesNeed({ ...base, timing: { ...base.timing, pace: { ...base.timing.pace, ascentMH: "9" } } })).toBe("no-schedule");
+    expect(passagesNeed(outing({ date: "2027-13-01" }))).toBe("no-date");
   });
   it("sans point intermédiaire : départ et arrivée", () => {
     expect(names(built(outing({ points: [] })))).toEqual(["Départ", "Arrivée"]);
@@ -243,13 +258,34 @@ describe("copie gardée", () => {
   });
   it.each([
     ["sans trous comptés", { holes: undefined }],
-    ["un compte de trous absent", { holes: { t: 0, w: 0, g: 0, p: 0 } }],
+    ["un compte de trous de neige absent", { holes: { t: 0, w: 0, g: 0, p: 0, c: 0 } }],
     ["une valeur absente", { values: { tMin: 1, tMax: 2, wind: 3, gust: 4, rain: 0, snow: 0 } }],
     ["une heure abîmée", { a: "9 h" }],
     ["sans étage lu", { level: null }],
     ["un code d'orage inconnu", { values: { tMin: 1, tMax: 2, wind: 3, gust: 4, rain: 0, snow: 0, storm: 42 } }],
   ])("%s : rien n'est montré", (_, patch) => {
     expect(stored({ ...kept, lines: [{ ...kept.lines[0], ...patch }, ...kept.lines.slice(1)] })).toBeUndefined();
+  });
+  const first = (patch: object) => ({ ...kept, lines: [{ ...kept.lines[0], ...patch }, ...kept.lines.slice(1)] });
+  it.each([
+    ["une date qui n'existe pas", { ...kept, date: "2027-13-01" }],
+    ["un nombre de jours énorme", { ...kept, days: 1e10 }],
+    ["zéro jour", { ...kept, days: 0, lines: [], unstarted: [] }],
+    ["des jours non entiers", { ...kept, days: 1.5 }],
+    ["plus de jours que permis", { ...kept, days: 31, unstarted: Array.from({ length: 30 }, (_, i) => i + 2) }],
+    ["aucune ligne et aucun jour sans départ", { ...kept, lines: [], unstarted: [] }],
+    ["un jour sans ligne ni départ manquant", { ...kept, unstarted: [] }],
+    ["un jour de ligne énorme", first({ day: 1e12 })],
+    ["un jour de ligne hors de la sortie", first({ day: 3 })],
+    ["un jour sans départ hors de la sortie", { ...kept, unstarted: [2, 7] }],
+    ["une heure énorme", first({ a: 1e20, b: 1e20, from: 1e20, to: 1e20 })],
+    ["des heures dans le désordre", first({ a: kept.lines[0].to + 7200 })],
+    ["une prévision qui finit avant de commencer", first({ to: kept.lines[0].from - 3600 })],
+  ])("%s : rien n'est montré", (_, value) => {
+    expect(stored(value)).toBeUndefined();
+  });
+  it("une copie bornée se relit, même si un jour n'y a plus de ligne", () => {
+    expect(stored({ ...kept, days: 3, unstarted: [2], more: 4 })).toBeDefined();
   });
   it("trop de lignes, ou sans signature : rien", () => {
     expect(stored({ ...kept, lines: Array.from({ length: LINES_MAX + 1 }, () => kept.lines[0]) })).toBeUndefined();
@@ -269,51 +305,80 @@ describe("copie gardée", () => {
 describe("phrases d'un point", () => {
   const base = built(outing());
   const line = (patch: Partial<PassageLine> = {}): PassageLine => ({ ...base.lines[0], ...patch });
-  const text = (patch: Partial<PassageLine> = {}) => lineText(line(patch), base);
+  /** Les espaces insécables rendus ordinaires, pour lire les phrases. */
+  const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
+  const text = (patch: Partial<PassageLine> = {}) => {
+    const { time, note, values, detail } = lineText(line(patch), base);
+    return { time: plain(time), note: note && plain(note), values: Object.fromEntries(values.map((row) => [row.label, plain(row.value)])), labels: values.map((row) => row.label), detail: plain(detail) };
+  };
+  const hours = { from: base.lines[0].from, to: base.lines[0].from + 3 * HOUR };
 
-  it("dans l'ordre : passage, prévision, altitude lue, température, vent, précipitations, orage", () => {
-    expect(text()).toEqual([
-      "Passage estimé vers 8 h.",
-      "Prévision de 8 h à 9 h.",
-      "Lue au point bas de ta trace, à 1\u202f500\u00a0m. Ce point est à 1\u202f500\u00a0m.",
-      "Température : à −5 °C",
-      "Vent : jusqu’à 20 km/h, rafales jusqu’à 40 km/h",
-      "Précipitations : jusqu’à 0 mm en une heure",
-      "Aucun orage annoncé par ce modèle sur ces heures. Cela ne dit pas qu’il n’y en aura pas.",
-    ]);
+  it("l'heure, les valeurs dans l'ordre, puis d'où elles sont lues", () => {
+    expect(text()).toMatchObject({
+      time: "Départ noté : 8 h.",
+      note: undefined,
+      labels: ["Température", "Vent", "Rafales", "Précipitations", "Orage"],
+      values: {
+        Température: "à −5 °C",
+        Vent: "jusqu’à 20 km/h",
+        Rafales: "jusqu’à 40 km/h",
+        Précipitations: "jusqu’à 0 mm en une heure",
+        Orage: "Aucun orage annoncé par ce modèle sur ces heures.",
+      },
+      detail: "Prévision de 8 h à 9 h. Lue au point bas de ta trace, à 1 500 m, la même altitude que ce point.",
+    });
+  });
+  it("hors du départ, le passage est dit estimé", () => {
+    expect(text({ base: "", b: base.lines[0].a + 600, to: base.lines[0].a + HOUR }).time).toBe("Passage estimé entre 8 h et 8 h 10.");
+    expect(text({ base: "Arrivée" }).time).toBe("Passage estimé vers 8 h.");
   });
   it("à 300 m la température et la neige sont montrées, à 301 m non", () => {
     const values = { ...base.lines[0].values!, snow: 1.5, rain: 2 };
     const near = text({ alt: 1800, values });
-    expect(near).toContain("Température : à −5 °C");
-    expect(near).toContain("Précipitations : jusqu’à 2 mm en une heure, dont neige fraîche jusqu’à 1,5 cm en une heure");
-    expect(near[2]).toContain("300\u00a0m plus haut.");
+    expect(near.values).toMatchObject({ Température: "à −5 °C", Précipitations: "jusqu’à 2 mm en une heure", "Neige fraîche": "jusqu’à 1,5 cm en une heure" });
+    expect(near.detail).toContain("Ce point est à 1 800 m : 300 m plus haut.");
     const far = text({ alt: 1199, values });
-    expect(far).toContain("Température : non montrée, l’altitude lue est trop différente (plus de 300 m).");
-    expect(far).toContain("Précipitations : jusqu’à 2 mm en une heure");
-    expect(far[2]).toContain("301\u00a0m plus bas.");
-    expect(far.join(" ")).toContain("rafales jusqu’à 40 km/h");
+    expect(far.values.Température).toBe("non montrée, l’altitude lue est trop différente (plus de 300 m).");
+    expect(far.labels).not.toContain("Neige fraîche");
+    expect(far.detail).toContain("301 m plus bas.");
+    expect(far.values.Rafales).toBe("jusqu’à 40 km/h");
+  });
+  it("la neige : ses trous sont comptés, et son absence dite", () => {
+    const values = base.lines[0].values!;
+    const holes = { t: 0, w: 0, g: 0, p: 0, s: 2, c: 0 };
+    expect(text({ ...hours, values: { ...values, snow: null }, holes: { ...holes, s: 3 } }).values["Neige fraîche"]).toBe("non fournie");
+    expect(text({ ...hours, values: { ...values, snow: 0 }, holes }).values["Neige fraîche"]).toBe("jusqu’à 0 cm en une heure (2 h sans valeur sur 3)");
+    expect(text({ ...hours, values: { ...values, snow: 1 }, holes }).values["Neige fraîche"]).toBe("jusqu’à 1 cm en une heure (2 h sans valeur sur 3)");
+    expect(text({ values: { ...values, snow: 0 } }).labels).not.toContain("Neige fraîche");
+    expect(text({ alt: 1199, values: { ...values, snow: null } }).labels).not.toContain("Neige fraîche");
   });
   it("la distance s'écrit dès 2 km", () => {
-    expect(text({ away: 1999 }).join(" ")).not.toContain("vol d’oiseau");
-    expect(text({ away: 2000 })).toContain("Lue à 2 km de ce point, à vol d’oiseau.");
+    expect(text({ away: 1999 }).detail).not.toContain("vol d’oiseau");
+    expect(text({ away: 2000 }).detail).toContain("Lue à 2 km de ce point, à vol d’oiseau.");
   });
-  it("trous comptés, valeurs non fournies", () => {
-    const found = text({ from: base.lines[0].from, to: base.lines[0].from + 3 * HOUR, values: { tMin: -6, tMax: -2, wind: 30, gust: null, rain: null, snow: null, storm: null }, holes: { t: 1, w: 0, g: 3, p: 3, c: 3 } });
-    expect(found).toContain("Température : de −6 à −2 °C (1 h sans valeur sur 4)");
-    expect(found).toContain("Vent : jusqu’à 30 km/h, rafales : non fourni");
-    expect(found).toContain("Précipitations : non fourni");
-    expect(found).toContain("Orage : non fourni.");
+  it("trous comptés, valeurs non fournies avec leurs accords", () => {
+    const found = text({ ...hours, values: { tMin: -6, tMax: -2, wind: 30, gust: null, rain: null, snow: 0, storm: null }, holes: { t: 1, w: 0, g: 3, p: 3, s: 0, c: 3 } });
+    expect(found.values).toMatchObject({ Température: "de −6 à −2 °C (1 h sans valeur sur 4)", Vent: "jusqu’à 30 km/h", Rafales: "non fournies", Précipitations: "non fournies", Orage: "non fourni" });
+    const none = text({ values: { tMin: null, tMax: null, wind: null, gust: 1, rain: 0, snow: 0, storm: 0 } });
+    expect(none.values).toMatchObject({ Température: "non fournie", Vent: "non fourni" });
   });
-  it("orage, grêle, hors prévision, sans altitude", () => {
-    const values = base.lines[0].values!;
-    expect(text({ values: { ...values, storm: 95 } })).toContain("Orage annoncé par ce modèle.");
-    expect(text({ values: { ...values, storm: 96 } })).toContain("Orage avec grêle annoncé par ce modèle.");
-    expect(text({ gap: "hors", values: null })).toEqual(["Passage estimé vers 8 h.", "Hors de la prévision."]);
-    expect(text({ gap: "altitude", alt: null })).toEqual(["Passage estimé vers 8 h.", "Ce point n’a pas d’altitude : aucune valeur."]);
+  it("orage et grêle en gras, sans plus", () => {
+    const storm = (code: 95 | 96 | 0) => lineText(line({ values: { ...base.lines[0].values!, storm: code } }), base).values.at(-1)!;
+    expect(storm(95)).toMatchObject({ value: "Orage annoncé par ce modèle.", strong: true });
+    expect(storm(96)).toMatchObject({ value: "Orage avec grêle annoncé par ce modèle.", strong: true });
+    expect(storm(0).strong).toBeFalsy();
+  });
+  it("hors prévision, sans altitude : aucune valeur", () => {
+    expect(text({ gap: "hors", values: null })).toMatchObject({ note: "Hors de la prévision.", labels: [], detail: "" });
+    expect(text({ gap: "altitude", alt: null })).toMatchObject({ note: "Ce point n’a pas d’altitude : aucune valeur.", labels: [] });
+  });
+  it("aucun nombre ne se sépare de son unité", () => {
+    const parts = lineText(line({ alt: 1900, away: 4200, values: { ...base.lines[0].values!, snow: 1 }, ...hours, holes: { t: 1, w: 1, g: 1, p: 1, s: 1, c: 1 }, a: base.lines[0].a + 600, b: base.lines[0].a + 900 }), base);
+    const all = [parts.time, ...parts.values.map((row) => row.value), parts.detail].join(" | ");
+    expect(all).not.toMatch(/\d (m|km|h|°C|mm|cm|km\/h)\b|\d (°C)| h \d/);
   });
   it("une heure d'un autre jour porte sa date", () => {
-    expect(text({ b: at("2027-01-13T00:20:00+01:00") })[0]).toBe("Passage estimé entre 8 h et 0 h 20 le mercredi 13 janvier.");
+    expect(text({ base: "", b: at("2027-01-13T00:20:00+01:00") }).time).toBe("Passage estimé entre 8 h et 0 h 20 le mercredi 13 janvier.");
   });
   it("lointain au-delà de 78 h après la lecture", () => {
     const read = (line().b - 78 * HOUR) * 1000;

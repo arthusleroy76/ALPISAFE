@@ -17,10 +17,13 @@ import { STORM_CODES } from "./weather-top";
 
 const HOUR = 3600;
 
-/** Instants de `from` à `to` ; cumuls, rafales et codes, donnés pour l'heure écoulée, de `from` + 1 h à `end`. */
-export function passageHours(a: number, b: number) {
-  const from = Math.floor(a / HOUR) * HOUR;
-  const to = Math.ceil(b / HOUR) * HOUR;
+/**
+ * Instants de `from` à `to` ; cumuls, rafales et codes, donnés pour l'heure écoulée, de `from` + 1 h à `end`.
+ * `origin` : une heure de la prévision. Ses heures sont celles du lieu, qui ne tombent pas toujours sur une heure UTC.
+ */
+export function passageHours(a: number, b: number, origin = 0) {
+  const from = origin + Math.floor((a - origin) / HOUR) * HOUR;
+  const to = origin + Math.ceil((b - origin) / HOUR) * HOUR;
   return { from, to, end: Math.max(to, from + HOUR) };
 }
 
@@ -36,10 +39,10 @@ const most = (found: number[]) => (found.length ? Math.max(...found) : null);
 type Stop = { row: RoadbookRow; base: PassageLine["base"]; low: number; high: number };
 
 function lineOf({ row, base, low, high }: Stop, day: number, departureAt: number, samples: ProfileSample[], forecast: LevelsForecast): PassageLine {
-  // Au pas de l'horaire, comme l'heure affichée partout ailleurs.
-  const instant = (minutes: number) => roundToStep(departureAt / 60 + minutes) * 60;
+  // Le départ noté tel quel ; les passages au pas de l'horaire, comme l'heure affichée partout ailleurs.
+  const instant = (minutes: number) => (minutes === 0 ? departureAt : roundToStep(departureAt / 60 + minutes) * 60);
   const [a, b] = [instant(low), instant(high)];
-  const { from, to, end } = passageHours(a, b);
+  const { from, to, end } = passageHours(a, b, forecast.times[0]);
   const ids = row.checkpoints.map((point) => point.id);
   const name = base && ids.length ? [base, ...row.checkpoints.map((point) => point.name)].join(" · ") : base || row.name;
   const line = { day, base, ids, name, a, b, from, to, alt: row.ele };
@@ -70,13 +73,14 @@ function lineOf({ row, base, low, high }: Stop, day: number, departureAt: number
       gust: most(known(sums, "gusts")),
       rain: most(known(sums, "precipitation")),
       snow: most(known(sums, "snowfall")),
-      storm: storms.some((code) => code >= 96) ? 96 : storms.length ? 95 : codes.length ? 0 : null,
+      storm: storms.some((code) => code === 96 || code === 99) ? 96 : storms.length ? 95 : codes.length ? 0 : null,
     },
     holes: {
       t: instants.length - temperatures.length,
       w: instants.length - known(instants, "wind").length,
       g: sums.length - known(sums, "gusts").length,
       p: sums.length - known(sums, "precipitation").length,
+      s: sums.length - known(sums, "snowfall").length,
       c: sums.length - codes.length,
     },
   };

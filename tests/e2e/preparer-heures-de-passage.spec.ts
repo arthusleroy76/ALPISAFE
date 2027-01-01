@@ -39,11 +39,15 @@ test("une journée : chaque point à son heure, puis Relire et le papier, sans d
   const lines = passages(page).getByRole("listitem");
   await expect(lines).toHaveCount(4);
   await expect(lines.first()).toContainText("Départ");
-  await expect(lines.first()).toContainText("Passage estimé vers 8 h.");
+  await expect(lines.first()).toContainText("Départ noté : 8 h.");
   await expect(lines.first()).toContainText("Prévision de 8 h à 9 h.");
-  await expect(lines.first()).toContainText("Lue au point bas de ta trace, à 1 500 m.");
-  await expect(lines.first()).toContainText("Température : à −15 °C");
-  await expect(lines.nth(2)).toContainText("Lue au point haut de ta trace, à 3 336 m.");
+  await expect(lines.first()).toContainText("Lue au point bas de ta trace, à 1 500 m, la même altitude que ce point.");
+  await expect(lines.first().getByRole("definition").first()).toHaveText("à −15 °C");
+  await expect(lines.first().getByRole("term")).toHaveText(["Température", "Vent", "Rafales", "Précipitations", "Neige fraîche", "Orage"]);
+  await expect(passages(page)).toContainText("Seules les heures de chaque passage sont lues, pas le temps entre deux points.");
+  await expect(passages(page).getByText("cela ne dit pas qu’il n’y en aura pas")).toHaveCount(1);
+  await expect(passages(page)).toContainText("Prévision lue ");
+  await expect(lines.nth(2)).toContainText("Lue au point haut de ta trace, à 3 336 m, la même altitude que ce point.");
   await expect(passages(page)).toContainText("Heures estimées par AlpiSafe. Valeurs prévues par un modèle, pas mesurées.");
   await expect(passages(page)).toContainText("pas pour une crête, un couloir ou un versant");
   await expect(passages(page)).not.toContainText(/\bsûre?s?\b|feu vert|favorable|beau temps|au pire|CAPE/i);
@@ -74,8 +78,9 @@ test("trois jours : un titre par jour, la nuit en deux lignes, le départ non no
   await expect(block.getByRole("heading", { level: 5 })).toHaveText([/^Jour 1, /, /^Jour 2, /, /^Jour 3, /]);
   await expect(block.getByRole("listitem")).toHaveCount(4);
   await expect(block.getByRole("listitem").nth(2)).toContainText("Départ · Cabane fictive");
-  await expect(block.getByRole("listitem").nth(2)).toContainText("Passage estimé vers 6 h.");
+  await expect(block.getByRole("listitem").nth(2)).toContainText("Départ noté : 6 h.");
   await expect(block).toContainText("Départ du jour 3 non noté : aucune heure pour ce jour.");
+  await expect(block.getByRole("link", { name: "Noter le départ à l’étape « Repli »" })).toBeVisible();
 });
 
 test("départ modifié : les heures gardées sont à relire, dans Météo et dans Relire, puis suivent la nouvelle lecture", async ({ page, network }) => {
@@ -85,18 +90,18 @@ test("départ modifié : les heures gardées sont à relire, dans Météo et dan
   await page.getByLabel("Heure de départ", { exact: true }).fill("09:00");
   await expect.poll(async () => (await stored(page) as unknown as { timing: { start: string } }[])[0].timing.start).toBe("09:00");
   await step(page, "Relire").click();
-  await expect(passages(page)).toContainText("ces heures sont à relire");
+  await expect(passages(page)).toContainText("les heures de passage ne sont plus montrées");
   await expect(passages(page).getByRole("listitem")).toHaveCount(0);
   // La réponse est encore en mémoire : les heures suivent tout de suite, et le bloc dit de relire pour les garder.
   await step(page, "Météo").click();
-  await expect(passages(page)).toContainText("Relis la prévision pour garder ces heures avec la sortie.");
-  await expect(passages(page).getByRole("listitem").first()).toContainText("Passage estimé vers 9 h.");
+  await expect(passages(page)).toContainText("Touche « Relire aux altitudes » pour garder ces passages avec la sortie.");
+  await expect(passages(page).getByRole("listitem").first()).toContainText("Départ noté : 9 h.");
   // Sans elle, la copie d’un autre départ n’est plus montrée.
   await page.reload();
-  await expect(passages(page)).toContainText("ces heures sont à relire");
+  await expect(passages(page)).toContainText("les heures de passage ne sont plus montrées");
   await expect(passages(page).getByRole("listitem")).toHaveCount(0);
   await page.getByRole("button", { name: "Relire aux altitudes" }).click();
-  await expect(passages(page).getByRole("listitem").first()).toContainText("Passage estimé vers 9 h.");
+  await expect(passages(page).getByRole("listitem").first()).toContainText("Départ noté : 9 h.");
   expect(grouped(network)).toHaveLength(2);
 });
 
@@ -108,6 +113,31 @@ test("départ manquant : ce qui manque est dit, avec le lien vers l'étape", asy
   await expect(passages(page).getByRole("listitem")).toHaveCount(0);
   await passages(page).getByRole("link", { name: "Noter le départ à l’étape « Repli »" }).click();
   await expect(page).toHaveURL(/\/fr\/preparer\/repli\?sortie=h1/);
+});
+
+test("pause impossible : « pas d’horaire » se dit aussi après rechargement et sur Relire", async ({ page }) => {
+  await read(page);
+  await expect(saved(page)).toBeVisible();
+  await step(page, "Repli").click();
+  await page.getByLabel("Pauses en tout (minutes)").fill("9999");
+  await expect.poll(async () => (await stored(page) as unknown as { timing: { pause: string } }[])[0].timing.pause).toBe("9999");
+  for (const path of ["meteo", "relire"]) {
+    await page.goto(`/fr/preparer/${path}?sortie=h1`);
+    await expect(passages(page)).toContainText("Pas d’horaire estimé : aucune heure de passage.");
+    await expect(passages(page).getByRole("listitem")).toHaveCount(0);
+  }
+});
+
+test("copie abîmée : Relire s’ouvre, sans les lignes", async ({ page }) => {
+  await read(page);
+  await expect(saved(page)).toBeVisible();
+  const [copy] = await stored(page) as unknown as { prep: { top: { passages: { days: number } } } }[];
+  copy.prep.top.passages.days = 1e10;
+  await page.goto("/fr/sources");
+  await seed(page, [copy]);
+  await page.goto("/fr/preparer/relire?sortie=h1");
+  await expect(passages(page)).toContainText("Pour voir les valeurs aux heures de passage, relis la prévision à l’étape Météo.");
+  await expect(passages(page).getByRole("listitem")).toHaveCount(0);
 });
 
 test("sans réseau, Relire montre les mêmes lignes", async ({ page, context }) => {

@@ -6,9 +6,11 @@
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatWhole, isTimezone, number, record } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { departure, shiftDay, shownStarts } from "@/features/preparation-sorties/logique/sortie/departs";
-import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
+import { DAYS_MAX, parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { PACE_LIMITS, parseAmount, PAUSE_LIMITS, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { frPassages as t } from "@/shared/i18n/fr-passages";
+import { isDay } from "./prep";
 import { trackKey } from "./terrain";
 
 /** Les points de passage n'ont pas de limite à eux : celle-ci borne la copie, et l'arrivée reste montrée. */
@@ -25,8 +27,8 @@ export type PassageValues = {
   /** 0 : aucun code d'orage ; 96 : avec grêle ; `null` : aucun code fourni. */
   storm: 0 | 95 | 96 | null;
 };
-/** Heures sans valeur : température, vent, rafales, précipitations, code météo. */
-export type PassageHoles = { t: number; w: number; g: number; p: number; c: number };
+/** Heures sans valeur : température, vent, rafales, précipitations, neige, code météo. */
+export type PassageHoles = { t: number; w: number; g: number; p: number; s: number; c: number };
 export type PassageLine = {
   day: number;
   base: "Départ" | "Arrivée" | "";
@@ -59,7 +61,6 @@ export type Need = "no-date" | "no-days" | "no-start" | "no-nights" | "no-schedu
 
 type Planned = Pick<SavedOuting, "details" | "timing" | "dayStarts" | "rating" | "checkpoints" | "nights">;
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 const nightsOf = ({ checkpoints, nights }: Planned) => checkpoints.map((point) => point.id).filter((id) => nights.includes(id));
 
@@ -75,12 +76,18 @@ export function passagesKey(outing: Planned): string {
   ]));
 }
 
+/** Une allure ou une pause hors bornes : aucun horaire, quelle que soit la trace. */
+const timed = ({ pace, pause }: Timing) =>
+  (["flatKmH", "ascentMH", "descentMH"] as const).every((key) => parseAmount(pace[key], PACE_LIMITS[key]) !== null)
+  && (pause.trim() === "" || parseAmount(pause, PAUSE_LIMITS) !== null);
+
 /** Ce qui manque et se voit sans lire la trace. */
 export function passagesNeed(outing: Planned): Need | null {
   const { date } = outing.details;
-  if (!DAY.test(date)) return "no-date";
+  if (!isDay(date)) return "no-date";
   const days = parseDays(outing.details.days);
   if (days === null) return "no-days";
+  if (!timed(outing.timing)) return "no-schedule";
   if (days === 1) return CLOCK.test(departure(outing)) ? null : "no-start";
   return nightsOf(outing).length === days - 1 ? null : "no-nights";
 }
@@ -88,11 +95,16 @@ export function passagesNeed(outing: Planned): Need | null {
 /* Lecture défensive : une ligne abîmée n'est jamais montrée comme complète, tout le bloc est alors à relire. */
 const isText = (value: unknown): value is string => typeof value === "string";
 const maybe = (value: unknown) => value === null || number(value) !== null;
+const within = (value: unknown, min: number, max: number) => Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+/** En 2100 : au-delà, ou dans le désordre, une heure ne se met plus en toutes lettres. */
+const TIME_MAX = 4_102_444_800;
 
-function readLine(value: unknown): boolean {
+function readLine(value: unknown, days: number): boolean {
   const line = record(value);
-  if (!line || !Number.isInteger(line.day) || !["Départ", "Arrivée", ""].includes(line.base as string) || !isText(line.name)) return false;
-  if (!Array.isArray(line.ids) || !line.ids.every(isText) || ![line.a, line.b, line.from, line.to].every((x) => number(x) !== null) || !maybe(line.alt)) return false;
+  if (!line || !within(line.day, 1, days) || !["Départ", "Arrivée", ""].includes(line.base as string) || !isText(line.name)) return false;
+  const order = [line.from, line.a, line.b, line.to].map(number);
+  if (!order.every((at, i) => at !== null && at > 0 && at < TIME_MAX && (i === 0 || at >= order[i - 1]!))) return false;
+  if (!Array.isArray(line.ids) || !line.ids.every(isText) || !maybe(line.alt)) return false;
   if (line.gap === "altitude") return line.alt === null;
   const level = record(line.level);
   if (line.alt === null || !level || !["low", "mid", "high"].includes(level.role as string) || number(level.elevation) === null || number(line.away) === null) return false;
@@ -101,15 +113,19 @@ function readLine(value: unknown): boolean {
   const holes = record(line.holes);
   return line.gap === undefined && !!values && !!holes
     && [values.tMin, values.tMax, values.wind, values.gust, values.rain, values.snow].every(maybe) && [0, 95, 96, null].includes(values.storm as number | null)
-    && [holes.t, holes.w, holes.g, holes.p, holes.c].every((x) => number(x) !== null);
+    && [holes.t, holes.w, holes.g, holes.p, holes.s, holes.c].every((x) => number(x) !== null);
 }
 
 export function readPassages(value: unknown): Passages | undefined {
   const data = record(value);
-  if (!data || !isText(data.key) || !isTimezone(data.timezone) || !isText(data.date) || !DAY.test(data.date)) return undefined;
-  const { lines, unstarted } = data;
-  if (number(data.days) === null || number(data.more) === null || !Array.isArray(unstarted) || !unstarted.every(Number.isInteger)) return undefined;
-  return Array.isArray(lines) && lines.length <= LINES_MAX && lines.every(readLine) ? (data as unknown as Passages) : undefined;
+  if (!data || !isText(data.key) || !isTimezone(data.timezone) || !isDay(data.date) || !within(data.days, 1, DAYS_MAX) || number(data.more) === null) return undefined;
+  const days = data.days as number;
+  const { lines, unstarted, more } = data;
+  if (!Array.isArray(unstarted) || !unstarted.every((day) => within(day, 1, days))) return undefined;
+  if (!Array.isArray(lines) || lines.length > LINES_MAX || !lines.every((line) => readLine(line, days))) return undefined;
+  /* Un jour sans ligne ni départ manquant passerait pour un jour sans rien à dire ; la borne des lignes, elle, peut en vider. */
+  const covered = new Set([...unstarted, ...lines.map((line) => (line as PassageLine).day)]);
+  return covered.size === days || (more as number) > 0 ? (data as unknown as Passages) : undefined;
 }
 
 /** Le nom des points d'aujourd'hui ; le nom gardé si l'un d'eux n'y est plus. */
@@ -125,36 +141,53 @@ export const isLate = (line: PassageLine, askedAt: number) => line.b > askedAt /
 
 const decimal = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
-/** Les phrases d'un point : les heures, où la prévision est lue, puis température, vent, précipitations et orage. */
-export function lineText(line: PassageLine, { timezone, date }: Passages): string[] {
+export type PassageRow = { label: string; value: string; strong?: boolean };
+/** Un point : son heure, ses valeurs ou la raison de leur absence, puis d'où elles sont lues. */
+export type LineText = { time: string; note?: string; values: PassageRow[]; detail: string };
+
+export function lineText(line: PassageLine, { timezone, date }: Passages): LineText {
   const local = (at: number) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at * 1000);
   /* Une heure d'un autre jour que celui de la ligne porte sa date. */
   const own = shiftDay(date, line.day - 1);
   const clock = (at: number) => {
     const [hour, minute] = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "numeric", minute: "2-digit", hourCycle: "h23" }).format(at * 1000).split(":");
-    return `${Number(hour)} h${minute === "00" ? "" : ` ${minute}`}${local(at) === own ? "" : ` le ${longDate(local(at))}`}`;
+    return `${Number(hour)}\u00a0h${minute === "00" ? "" : `\u00a0${minute}`}${local(at) === own ? "" : ` le ${longDate(local(at))}`}`;
   };
-  const { a, b, from, to, alt, level, away, values, holes, gap } = line;
-  const passage = a === b ? t.around(clock(a)) : t.between(clock(a), clock(b));
-  if (gap === "altitude") return [passage, t.noAltitude];
-  if (gap === "hors") return [passage, t.outside];
+  const { base, a, b, from, to, alt, level, away, values, holes, gap } = line;
+  const time = a !== b ? t.between(clock(a), clock(b)) : base === "Départ" ? t.noted(clock(a)) : t.around(clock(a));
+  if (gap) return { time, note: gap === "altitude" ? t.noAltitude : t.outside, values: [], detail: "" };
   const end = Math.max(to, from + 3600);
   const difference = Math.round(alt!) - Math.round(level!.elevation);
   const far = Math.abs(difference) > FAR_M;
   const [role, read, point] = [t.roles[level!.role], formatWhole(level!.elevation), formatWhole(alt!)];
   const instants = (to - from) / 3600 + 1;
   const sums = (end - from) / 3600;
-  const missing = (count: number, total: number) => (count > 0 && count < total ? t.holes(count, total) : "");
+  /* Une valeur, ses trous comptés à côté ; sans elle, « non fourni » avec son accord. */
+  const row = (found: number | null, write: (value: number) => string, missing: number, total: number, absent: string) =>
+    (found === null ? absent : `${write(found)}${missing > 0 && missing < total ? t.holes(missing, total) : ""}`);
   const { tMin, tMax, wind, gust, rain, snow, storm } = values!;
-  const kmh = (value: number | null) => (value === null ? null : t.kmh(formatWhole(value)));
-  return [
-    passage,
-    t.hours(clock(from), clock(end)),
-    difference === 0 ? t.readAtSame(role, read, point) : t.readAt(role, read, point, formatWhole(Math.abs(difference)), difference > 0),
-    ...(away! >= AWAY_M ? [t.away(decimal(away! / 1000))] : []),
-    far ? t.temperatureFar : t.temperature(tMin === null || tMax === null ? "non fourni" : `${t.range(formatWhole(tMin), formatWhole(tMax))}${missing(holes!.t, instants)}`),
-    t.wind(wind === null ? null : `${kmh(wind)}${missing(holes!.w, instants)}`, gust === null ? null : `${kmh(gust)}${missing(holes!.g, sums)}`),
-    `${t.rain(rain === null ? null : decimal(rain))}${!far && snow !== null && snow > 0 ? t.snow(decimal(snow)) : ""}${rain === null ? "" : missing(holes!.p, sums)}`,
-    storm === null ? t.stormMissing : `${storm === 96 ? t.hail : storm ? t.storm : t.noStorm}${missing(holes!.c, sums)}`,
+  const speed = (value: number) => t.upTo(t.kmh(formatWhole(value)));
+  const temperature = far ? t.temperatureFar
+    : row(tMin === null || tMax === null ? null : 0, () => t.range(formatWhole(tMin!), formatWhole(tMax!)), holes!.t, instants, t.missingF);
+  const rows: PassageRow[] = [
+    { label: t.labels.temperature, value: temperature },
+    { label: t.labels.wind, value: row(wind, speed, holes!.w, instants, t.missingM) },
+    { label: t.labels.gust, value: row(gust, speed, holes!.g, sums, t.missingFp) },
+    { label: t.labels.rain, value: row(rain, (value) => t.rain(decimal(value)), holes!.p, sums, t.missingFp) },
   ];
+  /* Au-delà de l'écart d'altitude, la neige n'est pas dite ; sans neige ni trou, la ligne n'a rien à ajouter. */
+  if (!far && (snow !== 0 || holes!.s > 0)) rows.push({ label: t.labels.snow, value: row(snow, (value) => t.snow(decimal(value)), holes!.s, sums, t.missingF) });
+  rows.push({
+    label: t.labels.storm,
+    value: row(storm, (value) => (value === 96 ? t.hail : value ? t.storm : t.noStorm), holes!.c, sums, t.missingM),
+    ...(storm ? { strong: true } : {}),
+  });
+  return {
+    time, values: rows,
+    detail: [
+      t.hours(clock(from), clock(end)),
+      difference === 0 ? t.readAtSame(role, read) : t.readAt(role, read, point, formatWhole(Math.abs(difference)), difference > 0),
+      ...(away! >= AWAY_M ? [t.away(decimal(away! / 1000))] : []),
+    ].join(" "),
+  };
 }
