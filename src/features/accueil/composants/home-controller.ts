@@ -8,6 +8,7 @@ import { decodeRelief, type ReliefData } from "@/features/accueil/logique/relief
 import { createFrameQueue } from "./frame-queue";
 import type { MountainScene } from "./mountain-scene";
 import { sceneColors } from "./scene-colors";
+import { createTitleHorizon } from "./title-horizon";
 
 type Status = "pending" | "loading" | "ready" | "static" | "fallback";
 
@@ -19,6 +20,8 @@ function supportsWebgl2() {
 
 export function mountHome(root: HTMLElement): () => void {
   const host = root.querySelector<HTMLElement>(".scene-3d")!;
+  const title = createTitleHorizon(root);
+  let rising = false;
   const sections = [...root.querySelectorAll<HTMLElement>("[data-etage]")];
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listeners = new AbortController();
@@ -49,16 +52,20 @@ export function mountHome(root: HTMLElement): () => void {
   function draw(time: number) {
     if (!scene) return;
     const still = status === "static";
+    const turn = still ? 0 : eased.turn + eased.parallax;
+    const tilt = still ? 0 : eased.tilt;
     scene.render({
       stop: still ? STILL : now,
-      turn: still ? 0 : eased.turn + eased.parallax,
-      tilt: still ? 0 : eased.tilt,
+      turn,
+      tilt,
       pointer: still ? null : pointer,
       time: time / 1000,
       animate: !still,
     });
     const { x, y } = scene.dot();
     root.dataset.dot = `${x.toFixed(3)},${y.toFixed(3)}`;
+    // Le titre suit la crête de l'image qu'on vient de dessiner.
+    if (status === "ready") rising = title.draw(scene, now, [...Object.values(now), turn, tilt].map((value) => value.toFixed(4)).join(" "), time);
   }
 
   /** Fait glisser chaque valeur vers son but, sans à-coup ; dit si elle bouge encore. */
@@ -80,7 +87,7 @@ export function mountHome(root: HTMLElement): () => void {
     lastTick = time;
     const moving = [approach(now, goal, seconds), approach(eased, hand, seconds)].some(Boolean);
     // Au repos, trente images par seconde suffisent à la neige, aux étoiles et à l'onde du point (quatre sans carte graphique).
-    if (moving || time - lastDraw >= (scene?.light ? 250 : 32)) {
+    if (moving || rising || time - lastDraw >= (scene?.light ? 250 : 32)) {
       draw(time);
       lastDraw = time;
     }
@@ -105,9 +112,11 @@ export function mountHome(root: HTMLElement): () => void {
   }
 
   function measure() {
+    scene?.resize(host.clientWidth, host.clientHeight, window.devicePixelRatio);
+    // Avant les sections : le titre fixe ne tient plus la hauteur de la sienne, cette mesure la lui rend.
+    if (scene && status === "ready") title.measure(scene, journey[0], host.clientHeight);
     const rects = sections.map((section) => ({ top: section.getBoundingClientRect().top + window.scrollY, height: section.offsetHeight }));
     anchors = stopAnchors(rects, window.innerHeight, document.documentElement.scrollHeight);
-    scene?.resize(host.clientWidth, host.clientHeight, window.devicePixelRatio);
     follow();
     // Redimensionner efface la toile : on redessine tout de suite.
     if (scene && document.visibilityState !== "hidden") draw(performance.now());
@@ -115,6 +124,7 @@ export function mountHome(root: HTMLElement): () => void {
   }
 
   function removeScene() {
+    title.clear();
     canvas?.removeEventListener("webglcontextlost", fallBack);
     scene?.dispose();
     canvas?.remove();
@@ -137,6 +147,14 @@ export function mountHome(root: HTMLElement): () => void {
       root.dataset.turn = "0";
     }
     setStatus(reduced.matches ? "static" : "ready");
+    if (reduced.matches) {
+      title.clear();
+      scene.shiftOpening(0);
+    }
+    // La page a pu défiler sans que la caméra suive (chargement, animations réduites) : elle repart du bon endroit.
+    follow();
+    Object.assign(now, goal);
+    speeds.clear();
     measure();
   }
 
@@ -150,10 +168,9 @@ export function mountHome(root: HTMLElement): () => void {
       host.append(canvas);
       scene = createMountainScene(canvas, decodeRelief(data.default as ReliefData), sceneColors());
       canvas.addEventListener("webglcontextlost", fallBack);
-      // Arrivée en cours de page : la caméra part directement du bon endroit.
+      // La place des lettres n'est juste qu'avec la police chargée.
+      void document.fonts.ready.then(() => !disposed && queue.add(measure));
       measure();
-      Object.assign(now, goal);
-      speeds.clear();
       applyMotion();
     } catch (error) {
       console.warn("Relief 3D indisponible", error);

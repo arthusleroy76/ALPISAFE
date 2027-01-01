@@ -32,20 +32,26 @@ function animate(root: HTMLElement): () => void {
   for (const element of root.querySelectorAll(".kinetic, .revele")) seen.observe(element);
 
   const glyphs: Glyph[] = [...root.querySelectorAll<HTMLElement>(".lettre")].map((element) => ({ element, x: 0, y: 0, force: 0 }));
+  const title = root.querySelector<HTMLElement>("h1");
   let mouse: { x: number; y: number } | null = null;
   let loop = 0;
   let last = 0;
 
-  /** Centres en coordonnées de page, d'après la mise en page seule : les transformations ne comptent pas. */
+  /** Centres relatifs au titre, d'après la mise en page seule : les transformations des lettres ne comptent pas. */
   function measure() {
-    for (const glyph of glyphs) {
-      let x = glyph.element.offsetWidth / 2;
-      let y = glyph.element.offsetHeight / 2;
-      for (let node: HTMLElement | null = glyph.element; node; node = node.offsetParent as HTMLElement | null) {
+    const place = (element: HTMLElement) => {
+      let [x, y] = [0, 0];
+      for (let node: HTMLElement | null = element; node; node = node.offsetParent as HTMLElement | null) {
         x += node.offsetLeft;
         y += node.offsetTop;
       }
-      Object.assign(glyph, { x, y });
+      return [x, y];
+    };
+    if (!title) return;
+    const [left, top] = place(title);
+    for (const glyph of glyphs) {
+      const [x, y] = place(glyph.element);
+      Object.assign(glyph, { x: x - left + glyph.element.offsetWidth / 2, y: y - top + glyph.element.offsetHeight / 2 });
     }
   }
 
@@ -53,7 +59,9 @@ function animate(root: HTMLElement): () => void {
     loop = 0;
     const ease = letterEase(last ? time - last : 16);
     let moving = false;
-    const at = mouse && { x: mouse.x + window.scrollX, y: mouse.y + window.scrollY };
+    // Le titre peut être fixe ou descendre : sa place se lit à chaque image.
+    const box = mouse && title?.getBoundingClientRect();
+    const at = mouse && box && { x: mouse.x - box.left, y: mouse.y - box.top };
     for (const glyph of glyphs) {
       const dx = at ? at.x - glyph.x : 0;
       const dy = at ? at.y - glyph.y : 0;
