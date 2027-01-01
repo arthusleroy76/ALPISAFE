@@ -12,6 +12,8 @@
 .prep-list.prep-keptlist a.prep-fiche { padding-inline: 0; white-space: normal; }
 .prep-hutsnotes > .prep-huts { margin-top: 1rem; }
 .prep-hutsnotes .recherche, .prep-hutsnotes .recherche-resultats { justify-self: stretch; margin: 0; padding: 0; list-style: none; }
+/* Le contour du champ actif ne coupe pas son libellé. */
+.prep-hutsnotes .recherche .field { display: grid; gap: .5rem; }
 .prep-hutsnotes .recherche-resultats button { background: var(--as-surface); }
 .prep-around li .prep-links > :is(.button, .prep-noted):last-child { margin-bottom: .5rem; }
 .prep-huts-edit { font-size: .85rem; }
