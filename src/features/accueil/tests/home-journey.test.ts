@@ -56,8 +56,8 @@ describe.each(COUNTS)("parcours de l'accueil en %i vues", (count) => {
     expect(journey.at(-1)!.along).toBe(1);
     for (let i = 1; i < count; i += 1) expect(journey[i].along).toBeGreaterThan(journey[i - 1].along);
   });
-  it("laisse la place au texte : la scène alterne de côté d'une catégorie à l'autre", () => {
-    journey.slice(1, -1).forEach(({ shift }, i) => expect(shift).toBe(i % 2 ? -0.11 : 0.11));
+  it("laisse la place au texte : la scène alterne de côté, centrée à la deuxième catégorie où le titre se couche", () => {
+    journey.slice(1, -1).forEach(({ shift }, i) => expect(shift).toBe([-0.11, 0, -0.11, 0.11, -0.11, 0.11][i]));
   });
   it("change peu de hauteur et d'angle d'une vue à la suivante", () => {
     for (let i = 1; i < count - 1; i += 1) {

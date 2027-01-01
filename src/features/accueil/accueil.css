@@ -50,20 +50,20 @@
 .hero h1 { max-width: min(100%, 7.2em); font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; text-wrap: balance; }
 .traduction { margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.2; letter-spacing: -.02em; }
 
-/* Les catégories se suivent à un demi-écran l'une de l'autre, à gauche puis à droite, sous le point rouge qui reste vers
+/* Les catégories se suivent à un demi-écran l'une de l'autre, à droite puis à gauche, sous le point rouge qui reste vers
    le milieu : la précédente se voit encore en haut. Sur un écran bas, elles se rapprochent pour qu'elle y reste entière. */
 .actions { margin: 0; padding: 0; list-style: none; }
 .actions li { min-height: min(50svh, 100svh - 2 * (var(--avant, 5svh) + 2 * var(--cat) + .5rem)); align-items: flex-end; padding-block: 1rem 5svh; }
 .actions li:nth-child(2) { --avant: var(--sous-cat); }
-.actions li:nth-child(even) { justify-content: flex-end; }
+.actions li:nth-child(odd) { justify-content: flex-end; }
 .actions li:first-child { min-height: max(28svh, var(--premiere)); padding-block: 1rem var(--sous-cat); }
 .actions h2 { margin: 0; font-size: var(--cat); font-weight: 300; letter-spacing: -.045em; line-height: 1; }
 /* Fond presque opaque : lisible sur la neige éclairée comme sur le ciel noir. */
 .actions .button { --bouton-fond: color-mix(in srgb, var(--as-ink) 14%, rgb(6 8 10 / .84)); min-height: 56px; padding: .5em .8em; font: inherit; text-align: left; }
 .actions .button-primary { --bouton-fond: var(--ton-fond); font-weight: 500; }
 
-/* Invitation à défiler, en bas du premier écran : la flèche descend, sort et revient par le haut. */
-.defile { position: absolute; z-index: 1; right: var(--bord); bottom: var(--sous-cat); display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
+/* Invitation à défiler, en bas du premier écran, en face de la première catégorie : la flèche descend, sort et revient par le haut. */
+.defile { position: absolute; z-index: 1; left: var(--bord); bottom: var(--sous-cat); display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
 .defile-fleche { display: grid; overflow: hidden; }
 /* La deuxième catégorie est apparue : l'invitation a servi. */
 .actions:has(li:nth-child(2) > [data-vu]) .defile:not(:focus-visible) { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
@@ -114,7 +114,7 @@
 @media (max-width: 47.99em) {
   /* Le logo de l’en-tête est à .5rem du bord. */
   .accueil { --bord: .5rem; --sous-cat: 7.5rem; }
-  .defile { right: 50%; bottom: 3.75rem; translate: 50% 0; min-height: 48px; }
+  .defile { left: 50%; bottom: 3.75rem; translate: -50% 0; min-height: 48px; }
 }
 /* Fenêtre large et basse, téléphone court : l'accroche se serre pour garder l'invitation à l'écran. */
 @media (min-width: 900px) and (max-height: 44em), (min-width: 22.5em) and (max-width: 47.99em) and (max-height: 37.5em) and (orientation: portrait) {

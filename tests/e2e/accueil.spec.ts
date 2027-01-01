@@ -60,7 +60,7 @@ const inSight = async (page: Page) => {
   return x > 0 && x < 1 && y > 0 && y < 1;
 };
 
-test("les catégories se suivent à un demi-écran, à gauche puis à droite : la trace avance jusqu'à chacune, puis finit entière sur la limite", async ({ page }) => {
+test("les catégories se suivent à un demi-écran, à droite puis à gauche : la trace avance jusqu'à chacune, puis finit entière sur la limite", async ({ page }) => {
   await openHome(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Mountains make no distinctions.");
   await expect(page.getByText("La montagne ne fait pas de distinction.", { exact: true })).toBeInViewport({ ratio: 1 });
@@ -97,8 +97,8 @@ test("les catégories se suivent à un demi-écran, à gauche puis à droite : l
       return (await inSight(page)) && !covered;
     }, { message: `point visible, à côté de « ${name} »` }).toBe(true);
     const middle = width / 2;
-    if (i % 2) expect(box.x + box.width / 2, name).toBeGreaterThan(middle);
-    else expect(box.x + box.width / 2, name).toBeLessThan(middle);
+    if (i % 2) expect(box.x + box.width / 2, name).toBeLessThan(middle);
+    else expect(box.x + box.width / 2, name).toBeGreaterThan(middle);
   }
   await page.locator(".fin").evaluate((el) => el.scrollIntoView({ block: "end" }));
   await expect.poll(() => progress(page)).toBeGreaterThan(0.99);
@@ -573,14 +573,14 @@ for (const [width, height] of [[1920, 1080], [1280, 800], [768, 1024], [412, 915
       return {
         left: parseFloat(style.paddingLeft),
         right: header.clientWidth - parseFloat(style.paddingRight),
-        odd: box(".actions li:nth-child(1) .button").left,
-        even: box(".actions li:nth-child(2) .button").right,
+        odd: box(".actions li:nth-child(1) .button").right,
+        even: box(".actions li:nth-child(2) .button").left,
         turn: box(".tourner").right,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
-    expect(Math.abs(edges.odd - edges.left)).toBeLessThanOrEqual(1);
-    expect(Math.abs(edges.even - edges.right)).toBeLessThanOrEqual(1);
+    expect(Math.abs(edges.odd - edges.right)).toBeLessThanOrEqual(1);
+    expect(Math.abs(edges.even - edges.left)).toBeLessThanOrEqual(1);
     expect(Math.abs(edges.turn - edges.right)).toBeLessThanOrEqual(1);
     expect(edges.overflow).toBe(0);
   });
