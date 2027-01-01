@@ -32,10 +32,14 @@
 .etage { position: relative; display: flex; align-items: center; width: 100%; max-width: calc(1078px + 2 * var(--gutter)); min-height: 100svh; margin: 0 auto; padding: 5rem var(--gutter); }
 .etage :is(h1, p) { text-shadow: var(--ombre); }
 
+/* Accroche, catégories et boutons de rotation s'alignent sur les bords de l'en-tête. */
+.accueil { --bord: var(--gutter); }
+.actions .etage { max-width: none; padding-inline: var(--bord); }
+
 /* L'accroche et la première catégorie tiennent ensemble sur le premier écran : l'accroche cède la place qu'il faut. */
 .accueil { --cat: clamp(1.9rem, 5vw, 4.25rem); --sous-cat: 2.25rem; --premiere: calc(2 * var(--cat) + 3.75rem + var(--sous-cat)); }
 /* Le titre se pose dans le ciel, en haut à gauche, aligné sur le logo ; la hauteur de la section ne dépend pas de sa place. */
-.hero.etage { --bord: var(--gutter); align-items: flex-start; max-width: none; min-height: min(72svh - var(--header-h), 100svh - var(--header-h) - var(--premiere)); padding: 1.25rem var(--bord) 5.25rem; }
+.hero.etage { align-items: flex-start; max-width: none; min-height: min(72svh - var(--header-h), 100svh - var(--header-h) - var(--premiere)); padding: 1.25rem var(--bord) 5.25rem; }
 .hero-place { width: 100%; }
 /* 3D en mouvement : le titre reste à l'écran et `title-horizon.ts` le découpe selon la crête. Fenêtre très basse ou
    très agrandie : il défile avec la page, sinon sa fin serait hors d'atteinte. */
@@ -59,7 +63,7 @@
 .actions .button-primary { --bouton-fond: var(--ton-fond); font-weight: 500; }
 
 /* Invitation à défiler, en bas du premier écran : la flèche descend, sort et revient par le haut. */
-.defile { position: absolute; z-index: 1; right: var(--gutter); bottom: var(--sous-cat); display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
+.defile { position: absolute; z-index: 1; right: var(--bord); bottom: var(--sous-cat); display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
 .defile-fleche { display: grid; overflow: hidden; }
 /* La deuxième catégorie est apparue : l'invitation a servi. */
 .actions:has(li:nth-child(2) > [data-vu]) .defile:not(:focus-visible) { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
@@ -69,7 +73,7 @@
 .limite a { display: inline-block; padding-block: .6rem; color: inherit; text-decoration: underline; }
 
 /* Commandes de rotation (seulement avec la 3D en mouvement), discrètes en haut à droite, et source du relief. */
-.tourner { position: absolute; z-index: 1; top: 1rem; right: max(var(--gutter), (100% - 1078px) / 2); display: flex; gap: .4rem; }
+.tourner { position: absolute; z-index: 1; top: 1rem; right: var(--bord); display: flex; gap: .4rem; }
 .accueil:not([data-scene="ready"]) .tourner { display: none; }
 .tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid transparent; border-radius: 75px; background: rgb(255 255 255 / .12); color: #fff; }
 .hero-credit { position: fixed; right: .5rem; bottom: .5rem; z-index: 4; max-width: calc(100vw - 1rem); padding: .25rem .6rem; border-radius: 75px; background: rgb(0 0 0 / .72); font-size: .66rem; line-height: 1.4; color: rgb(255 255 255 / .75); }
@@ -108,10 +112,9 @@
 
 /* Téléphone : l'invitation passe sous le bouton, au-dessus de la source du relief. */
 @media (max-width: 47.99em) {
-  .accueil { --sous-cat: 7.5rem; }
-  .defile { right: 50%; bottom: 3.75rem; translate: 50% 0; min-height: 48px; }
   /* Le logo de l’en-tête est à .5rem du bord. */
-  .hero.etage { --bord: .5rem; }
+  .accueil { --bord: .5rem; --sous-cat: 7.5rem; }
+  .defile { right: 50%; bottom: 3.75rem; translate: 50% 0; min-height: 48px; }
 }
 /* Fenêtre large et basse, téléphone court : l'accroche se serre pour garder l'invitation à l'écran. */
 @media (min-width: 900px) and (max-height: 44em), (min-width: 22.5em) and (max-width: 47.99em) and (max-height: 37.5em) and (orientation: portrait) {
