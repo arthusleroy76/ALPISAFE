@@ -386,5 +386,11 @@ Relire, hors ligne et à l'impression (conception `superpowers/specs/2027-01-01-
 
 Reste : essai sur de vrais téléphones, Safari, Firefox et une vraie imprimante ; essai avec une vraie réponse
 d'Open-Meteo pendant un orage ; les seuils de 300 m et 2 km sont des choix d'AlpiSafe à revoir avec une personne formée ;
-« orage à 15 h » du point haut porte en fait sur 14 h à 15 h ; la fiche HTML téléchargeable ne porte pas ces lignes ; la
-page hors ligne n'a plus qu'environ 0,7 Ko de marge de JavaScript.
+la fiche HTML téléchargeable ne porte pas ces lignes ; la page hors ligne a très peu de marge de JavaScript.
+
+Hors du lot, à reprendre :
+
+- La nuit d'un changement d'heure, « Passage estimé au point haut » (`high-passage.ts`) peut différer d'une heure du
+  bloc pour un départ d'avant 2 h ou 3 h. Le bloc a raison.
+- « Orage à 15 h » du point haut (`weather-top-values.ts`) porte en fait sur 14 h à 15 h.
+- Code 97 et grêle dans les valeurs du point haut (`TopValues`) : à vérifier.
