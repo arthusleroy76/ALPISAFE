@@ -6,5 +6,6 @@
 .prep-horaire section > fieldset { margin-top: 1.5rem; }
 .prep-horaire legend { margin-bottom: .25rem; padding: 0; font-weight: 600; overflow-wrap: anywhere; }
 .prep-horaire textarea { width: 100%; }
-.prep-horaire .day-starts .field span { margin-right: .5rem; }
+.prep-horaire .day-starts { margin-top: 1rem; }
+.prep-horaire .day-starts label { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; }
 .prep-horaire .button { justify-self: start; }

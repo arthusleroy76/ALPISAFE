@@ -26,7 +26,9 @@ export function withDeparture(outing: SavedOuting, value: string): SavedOuting {
   if (value === departure(outing) && value === outing.timing.start) return outing;
   const several = (parseDays(outing.details.days) ?? 1) > 1;
   const [first, ...rest] = outing.dayStarts;
-  const next = withContent(several || first ? { ...outing, dayStarts: [value, ...rest] } : outing, "organisation", { timing: { start: value } });
+  const written = withContent(several || first ? { ...outing, dayStarts: [value, ...rest] } : outing, "organisation", { timing: { start: value } });
+  // Ancienne sortie aux deux heures différentes : l'heure affichée peut changer sans que l'empreinte bouge.
+  const next = value === departure(outing) ? written : uncheckStep(written, "organisation");
   return several ? toReview(next) : next;
 }
 

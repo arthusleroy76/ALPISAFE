@@ -37,7 +37,7 @@ describe("export GPX", () => {
     expect(html).toContain("Marche estimée");
     expect(html).toContain("Départ noté");
     expect(html).toContain("Arrivée estimée");
-    expect(buildSheet({ ...input, details: { ...input.details, days: "2" } })).toContain("sont calculées");
+    expect(buildSheet({ ...input, details: { ...input.details, days: "2" } })).toContain("La trace n’est pas découpée par jour");
     expect(buildSheet(input)).not.toContain("Étapes par jour");
   });
   it("écrit l'heure de départ de chaque jour et l'arrivée qui en découle, ou dit qu'elles manquent", () => {
@@ -315,8 +315,8 @@ describe("fiche de préparation", () => {
     const text = read(buildSheet({ ...input, details: { ...EMPTY_DETAILS, days: "2" } }));
     expect(text).toContain("pas d’heures de passage");
     expect(text).not.toContain("vers 9 h 15");
-    // Une arrivée n'existe que depuis l'heure de départ notée pour le jour : sans elle, aucune heure.
-    expect(text).toContain("non noté");
+    // Sans les nuits, la trace n'est pas découpée par jour.
+    expect(text).toContain("ni durée ni arrivée par journée");
     expect(text).not.toMatch(/Arrivée estimée.*\d+ h \d\d/);
     expect(text).not.toContain("atteint ou dépasse ta limite");
   });

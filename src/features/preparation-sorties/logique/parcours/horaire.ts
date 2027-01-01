@@ -158,7 +158,7 @@ function dayLines(outing: SavedOuting, { rows, schedule }: Horaire, add: Add) {
       clock.start ? dayTexts.start(clock.start) : dayTexts.noStart,
       // Départ noté et pas d’arrivée : l’horaire ne se calcule pas.
       clock.arrival ? dayTexts.arrival(clock.arrival, clock.nextDay) : clock.start && t.invalid,
-    ].filter(Boolean).join(" ");
+    ].filter(Boolean).join(" ").replace(/ h /g, "\u00a0h\u00a0");
     add(`jour-${stage.day}`, dayTexts.day(stage.day), text, !clock.arrival);
   }
   if (date && stages.some(({ day, minutes }) => minutes !== null && clockChange(shiftDay(date, day - 1), starts[day - 1] ?? "", minutes))) add("heure", t.arrival, t.clockChange, true);
@@ -189,7 +189,8 @@ export function horaireLines(outing: SavedOuting): HoraireLine[] {
   const view = viewDecisions(readDecisions(outing.prep?.decisions), found?.rows ?? null, outing.main ? trackStamp(outing.main.text) : "", outing.planB);
   // Une comparaison qui n'a pas lieu se dit : le silence se lirait comme « dans la limite ».
   const limited = [view.turnaround, ...view.points].some((entry) => entry?.limit);
-  if (found && limited && (found.severalDays || !start || !found.schedule)) add("limites", t.limitsTitle, found.severalDays ? dayTexts.noComparison : start ? t.notComparedSchedule : t.notComparedStart, true);
+  const several = (parseDays(outing.details.days) ?? 1) > 1;
+  if (several ? limited || outing.planB.limit : found && limited && (!start || !found.schedule)) add("limites", t.limitsTitle, several ? dayTexts.noComparison : start ? t.notComparedSchedule : t.notComparedStart, true);
   const linked = (entry: Linked) => {
     const { id, row, decision, limit } = entry;
     const words = [limit && t.atLatest(clockText(limit)), decision?.watch.trim() && t.watched(decision.watch), decision?.otherwise.trim() && t.otherwised(decision.otherwise)].filter(Boolean);

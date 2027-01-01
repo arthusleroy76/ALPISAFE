@@ -40,9 +40,11 @@ const step = (page: Page, name: string) => page.getByRole("navigation", { name: 
 
 test("cocher les nuits, noter les départs, soleil qui suit, puis recharger et Relire", async ({ page }) => {
   await open(page, outing());
-  await expect(stages(page)).toContainText("Un point de passage n’est pas forcément un refuge ouvert");
+  await expect(stages(page)).toContainText("AlpiSafe ne sait pas si on peut y dormir");
   await expect(stages(page)).toContainText("3 jours notés, 0 nuit choisie : il en faut 2");
   await expect(rows(page)).toHaveCount(0);
+  await expect(stages(page).getByRole("status")).toContainText("il en faut 2");
+  await expect(page.getByLabel("Heure limite", { exact: true })).toHaveAccessibleDescription("Sur plusieurs jours, cette heure n’est pas comparée à l’horaire.");
   await expect(sun(page)).not.toContainText("au point Cabane fictive");
 
   await night(page, "Cabane fictive").focus();
@@ -106,8 +108,11 @@ test("un départ du jour 1, lu et écrit des deux côtés ; l'ancienne heure n'e
 
 test("trop de nuits pour les jours : la phrase le dit, et rien n'est perdu", async ({ page }) => {
   await open(page, outing({ days: "2", nights: ["ajout-1", "ajout-2"] }));
-  await expect(stages(page)).toContainText("Tu as noté 2 jours et choisi 2 nuits");
+  await expect(stages(page).getByRole("status")).toContainText("2 jours notés, 2 nuits choisies : il en faut 1");
   await expect(stages(page)).not.toContainText("décoches-en");
+  await expect(rows(page)).toHaveCount(0);
+  await expect(stages(page).getByRole("listitem")).toHaveCount(2);
+  await expect(stages(page).getByRole("listitem").first()).toContainText("Arrivée : départ non noté");
   await night(page, "Replat fictif").uncheck();
   await expect(rows(page)).toHaveCount(2);
   await expect(stages(page)).toContainText("1 nuit choisie : décoches-en une");

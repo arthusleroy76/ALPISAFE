@@ -8,6 +8,8 @@ import { withGroup, type Group } from "@/features/preparation-sorties/logique/gr
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { EMPTY_PREP, PREP_STEPS, TERRAIN_MAX, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
 import { ITEMS_MAX, type Item } from "./checklist";
+import { departure } from "./departs";
+import { parseDays } from "./details";
 import { rescueField } from "@/features/preparation-sorties/logique/secours/contact";
 import { HUTS_MAX } from "./huts";
 import { mergeChecks } from "./party-check";
@@ -78,6 +80,9 @@ function mergePrep(base: Prep | null, mine: Prep | null, stored: Prep | null): P
   delete fields.dangerNotes;
   delete fields.decisions;
   delete fields.group;
+  // Champ par champ, pour qu'un écran ne récrive pas le choix de l'autre ; retirée d'un côté, elle ne revient pas.
+  delete fields.decision;
+  const decision = m.decision && s.decision ? pickFields<object>(b.decision ?? {}, m.decision, s.decision) as Prep["decision"] : b.decision ? undefined : (m.decision ?? s.decision);
   // Point de décision par point de décision, pour la même raison.
   const points = (prep: Prep) => (prep.decisions ?? {}) as Record<string, object>;
   const decisions = pickFields(points(b), points(m), points(s));
@@ -106,6 +111,7 @@ function mergePrep(base: Prep | null, mine: Prep | null, stored: Prep | null): P
     // Une note par danger : chacune vient de l'écran qui l'a changée.
     ...dangerNotesField(pickFields<Record<string, string>>(b.dangerNotes ?? {}, m.dangerNotes ?? {}, s.dangerNotes ?? {})),
     ...(Object.keys(decisions).length > 0 && { decisions }),
+    ...(decision && { decision }),
   };
 }
 
@@ -170,6 +176,21 @@ function keptForVariant(base: SavedOuting, side: SavedOuting, other: SavedOuting
   return { ...out, variant: next };
 }
 
+/** Les journées telles qu'un écran les montrait. */
+const journeys = (outing: SavedOuting) => [[...outing.nights].sort(), departure(outing), outing.dayStarts.slice(1).join().replace(/,+$/, "")];
+
+/** Une coche Repli ou une décision posée sans avoir vu les nuits ou les départs de l'autre écran ne tient pas. */
+function dropUnseenDays(base: SavedOuting, mine: SavedOuting, stored: SavedOuting, merged: SavedOuting) {
+  const { prep } = merged;
+  if (!prep || (parseDays(merged.details.days) ?? 1) < 2) return;
+  const unseen = (of: (prep: Prep | null) => unknown) => !sameValue(journeys(sameValue(of(base.prep), of(mine.prep)) ? stored : mine), journeys(merged));
+  if (unseen((p) => p?.checked.repli)) {
+    delete prep.checked.repli;
+    delete prep.checkedFor.repli;
+  }
+  if (prep.decision && unseen((p) => p?.decision?.at)) prep.decision = { ...prep.decision, seen: "" };
+}
+
 function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting, savedAt: string): SavedOuting {
   const details = pickFields(base.details, mine.details, stored.details);
   // La date et la période s'excluent : elles viennent du même côté.
@@ -186,7 +207,7 @@ function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting
     timing: pickFields(base.timing, mine.timing, stored.timing),
     checklist: mergeRows((row) => row.label.toLocaleLowerCase("fr"), base.checklist, mine.checklist, stored.checklist, mergeItem(details.participants)).slice(0, ITEMS_MAX),
     // Jour par jour : un départ changé sur chaque écran garde les deux.
-    dayStarts: Object.values(pickFields(base.dayStarts, mine.dayStarts, stored.dayStarts)),
+    dayStarts: Array.from({ length: Math.max(mine.dayStarts.length, stored.dayStarts.length) }, (_, i) => pick(base.dayStarts[i] ?? "", mine.dayStarts[i] ?? "", stored.dayStarts[i] ?? "")),
     pack: mergeRows((line) => line.name.toLocaleLowerCase("fr"), base.pack, mine.pack, stored.pack).slice(0, LINES_MAX),
     huts: mergeRows((hut) => String(hut.id), base.huts, mine.huts, stored.huts).slice(0, HUTS_MAX),
     prep: prep && { ...prep, period: dated.prep?.period ?? null },
@@ -201,6 +222,7 @@ function mergeVersions(base: SavedOuting, mine: SavedOuting, stored: SavedOuting
     if (swappedAway(base, side, other)) Object.assign(merged, keptForVariant(base, side, other, variant!));
   }
   merged.nights = readNights(merged.nights, merged.checkpoints);
+  dropUnseenDays(base, mine, stored, merged);
   // Les réponses d'un prénom que la fusion ne garde pas s'effacent.
   const grouped = withGroup(merged);
   // « Relire » n'a ni contenu ni base : cet appel ne fait que retirer les coches qui ne valent plus.

@@ -4,6 +4,7 @@ import type { TrackStats } from "@/shared/trace/stats";
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frEtapesJour } from "@/shared/i18n/fr-etapes-jour-relire";
 import type { GlacierChanges } from "@/features/climat-glaciers/glacier-zones";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
@@ -239,6 +240,7 @@ export function buildSheet(input: SheetInput): string {
     "Plan B",
     turn ? p(`Point de demi-tour : ${turn.name}.`) : p("Aucun point de demi-tour choisi."),
     planB.limit ? p(`Heure limite à ce point : ${planB.limit.replace(":", " h ")}.`) : "",
+    planB.limit && severalDays ? p(frEtapesJour.noComparison, "warn") : "",
     status === "late" ? p(frAtelier.turnaround.late, "warn") + p(frAtelier.turnaround.longest, "small") : status === "before-start" ? p(frAtelier.turnaround.beforeStart, "warn") : "",
     planB.note.trim() ? p(planB.note.trim(), "note") : "",
   );
@@ -301,8 +303,11 @@ export function buildSheet(input: SheetInput): string {
     days > 1 && rows.length > 1
       ? buildStages(rows, input.nights)
       : [];
-  const stagesSection = stages.length
-    ? section(
+  const stagesSection = !stages.length
+    ? ""
+    : stages.length !== days
+    ? section(frAtelier.stages.title, p(frEtapesJour.sheetUnsplit(days, input.nights.length), "warn"))
+    : section(
         frAtelier.stages.title,
         `<table><thead><tr><th scope="col">Jour</th><th scope="col">De</th><th scope="col">À</th><th scope="col">Distance</th><th scope="col">Montée</th><th scope="col">Descente</th><th scope="col">Durée estimée</th><th scope="col">Départ noté</th><th scope="col">Arrivée estimée</th></tr></thead><tbody>${stages
           .map((s) => {
@@ -311,10 +316,8 @@ export function buildSheet(input: SheetInput): string {
             return `<tr><td>${s.day}</td><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${formatDistance(s.distanceM)}</td><td>${climb(s.ascentM)}</td><td>${climb(s.descentM)}</td><td>${s.minutes === null ? "non estimée" : durationRange(s.minutesLow ?? s.minutes, s.minutes)}</td><td>${clock.start ?? "non noté"}</td><td>${arrival}</td></tr>`;
           })
           .join("")}</tbody></table>`,
-        stages.length !== days ? p(frAtelier.stages.mismatch(stages.length, days), "warn") : "",
         p(frAtelier.stages.note, "note"),
-      )
-    : "";
+      );
   const huts = input.huts.length
     ? section(
         fr.refuges.keptTitle,
