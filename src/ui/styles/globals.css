@@ -38,10 +38,11 @@ a.link-action.link-row { flex-wrap: wrap; column-gap: .5rem; border-radius: .75r
 .wordmark { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; padding-right: .5rem; font-family: var(--as-font-display); font-size: 1rem; font-weight: 500; letter-spacing: -.01em; text-transform: lowercase; color: var(--as-ink); text-decoration: none; }
 .site-header ul { display: flex; list-style: none; margin: 0; padding: 0; }
 .site-header nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .65rem; color: var(--as-ink); text-decoration: none; font-size: .875rem; font-weight: 400; white-space: nowrap; }
-/* L'entrée courante : un trait de texte en plus (la graisse, sans décaler ses voisines) et le point au-dessus. */
+/* L'entrée courante : un trait de texte en plus (la graisse) et le point à sa gauche, dont la place est gardée devant le libellé. */
 .site-header nav a[aria-current="page"] { -webkit-text-stroke: .35px currentColor; }
+.site-header nav a[aria-current="page"]::before { content: ""; flex: none; width: 13px; }
 /* Posé en (0, 0) puis déplacé par `transform` seulement (`NavDot.tsx`). */
-.nav-dot { position: absolute; top: -3.5px; left: -3.5px; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--as-icon); pointer-events: none; }
+.nav-dot { position: absolute; top: -4px; left: -4px; z-index: 1; width: 8px; height: 8px; border-radius: 50%; background: var(--as-icon); pointer-events: none; }
 @media (forced-colors: active) { .nav-dot { forced-color-adjust: none; background: CanvasText; } }
 @media print { .nav-dot { display: none; } }
 .site-header .nav-info a { color: var(--as-ink-muted); }
@@ -836,6 +837,8 @@ a.link-action.link-row { flex-wrap: wrap; column-gap: .5rem; border-radius: .75r
   .nav-main li { flex: 1 0 auto; }
   .nav-main li a { width: 100%; }
 }
+/* Très petit écran : la place du point se prend sur les marges du menu, pour qu'aucun libellé ne soit coupé. */
+@media (max-width: 359px) { .site-header { padding: 0 .25rem; } .site-header nav a { padding: 0 .15rem; } }
 /* Téléphone et tablette : sur deux lignes, le trait de la page courante barrait le libellé. Le libellé court tient sur une. */
 @media (max-width: 899px) {
   .nav-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
