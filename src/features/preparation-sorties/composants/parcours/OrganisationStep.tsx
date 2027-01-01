@@ -38,7 +38,7 @@ import type { MapMark } from "./usePrepMap";
 import { useTrackRead } from "./useTrack";
 
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
-const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
+const CorridorHuts = dynamic(() => import("./CorridorKeep"));
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
 const MissingBlock = () => <p role="alert" className="notice notice-warn">{organisationTexts.parkingsMissing}</p>;
 /** À la demande : la fiche et la recherche du catalogue ne pèsent que si une nuit est prévue. */
@@ -185,12 +185,24 @@ function Kit({ outing }: { outing: SavedOuting }) {
 
 function HutNotes({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
   const [opened, setOpened] = useState(false);
+  /** Ce qui arrive pendant que le bloc est refermé : dedans, ce ne serait pas lu. */
+  const [said, setSaid] = useState("");
   useEffect(() => void loadHuts().catch(() => {}), []);
   return (
-    <details className="prep-hutsnotes" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
-      <summary><span>{fr.refuges.keptTitle}</span> <span className="hint">{t.hutsCount(outing.huts.length)}</span></summary>
-      {opened && <HutsBody outing={outing} area={area} />}
-    </details>
+    <>
+      <details
+        className="prep-hutsnotes"
+        onToggle={(event) => {
+          if (!event.currentTarget.open) return;
+          setOpened(true);
+          setSaid("");
+        }}
+      >
+        <summary><span>{fr.refuges.keptTitle}</span> <span className="hint">{t.hutsCount(outing.huts.length)}</span></summary>
+        {opened && <HutsBody outing={outing} area={area} announce={setSaid} />}
+      </details>
+      <p role="status" className="sr-only">{said}</p>
+    </>
   );
 }
 

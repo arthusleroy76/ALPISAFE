@@ -61,6 +61,20 @@ describe("export GPX", () => {
     expect(html).not.toContain("<a ");
     expect(buildSheet(input)).not.toContain("Refuges et abris notés");
   });
+  it("crédite chaque source présente dans les refuges notés, et elles seules, toujours sans lien", () => {
+    const place = { id: "r00000000000a", name: "Cabane fictive", kind: "Cabane", altitude: 2100, places: 12, state: null, link: null, keptOn: "2026-12-01" };
+    const hut = { id: 7, name: "Refuge fictif", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: null, keptOn: "2026-12-01" };
+    const alone = buildSheet({ ...input, huts: [place] });
+    expect(read(alone)).toMatch(/Cabane fictive : Cabane · 2.100 m · 12 places indiquées \(copié le/);
+    expect(alone).toContain("© les contributeurs d’OpenStreetMap, licence ODbL 1.0");
+    expect(alone).toContain("opendatacommons.org/licenses/odbl/1-0/");
+    expect(alone).not.toMatch(/Refuges\.info|CC BY-SA 2\.0/);
+    expect(alone).not.toContain("<a ");
+    const both = buildSheet({ ...input, huts: [hut, place] });
+    expect(both).toContain("Fiches refuges.info : faits copiés, © Les contributeurs de Refuges.info, licence CC BY-SA 2.0");
+    expect(both).toContain("licence ODbL 1.0");
+    expect(buildSheet({ ...input, huts: [hut] })).not.toContain("ODbL 1.0");
+  });
   it("fiche imprimable d'un sentier public : attribution, licence et sens de la date", () => {
     const origin = {
       source: "off" as const, id: 200000001, name: "Sentier", pageUrl: "https://data.haute-garonne.fr/x#200000001",

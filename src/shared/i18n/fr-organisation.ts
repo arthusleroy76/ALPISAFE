@@ -75,4 +75,10 @@ export const organisationTexts = {
   keptIntro: "Faits copiés le jour où tu notes chaque refuge : ils peuvent avoir changé depuis.",
   keptNone: "Aucun refuge noté.",
   removed: (name: string) => `Retiré de ta sortie : ${name}.`,
+  byName: "Chercher un lieu par son nom",
+  nameLabel: "Nom du refuge ou de l’abri",
+  keepNamed: (full: string) => `Noter dans ma sortie : ${full}`,
+  notKept: (name: string) => `${name} n’est pas noté.`,
+  sheetReading: "Lecture de la fiche…",
+  sheetUnread: "La fiche n’a pas pu être lue : rien n’est noté. Réessaie.",
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Point } from "@/features/refuges/logique/catalogue/points";
 import { searchByName } from "@/features/refuges/logique/catalogue/recherche-nom";
 import { parisDay } from "@/features/refuges/logique/paris-day";
@@ -21,12 +21,14 @@ export type StructureSearchProps = {
   texts: { none: string; found: (count: number) => string; more: (count: number) => string; picked: (name: string) => string };
   /** La classe du champ, propre à chaque écran. */
   fieldClass: string;
+  /** Sous les résultats, dès qu'il y en a : le crédit de la source. */
+  footer?: ReactNode;
 };
 
 const RESULTS = 8;
 
 /** Recherche par nom dans le catalogue ; chaque résultat dit altitude, pays et massif pour départager les homonymes. */
-export function StructureSearch({ catalogue, label, action, onPick, texts, fieldClass }: StructureSearchProps) {
+export function StructureSearch({ catalogue, label, action, onPick, texts, fieldClass, footer }: StructureSearchProps) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(RESULTS);
   /** Rang du premier résultat découvert par « Voir plus » : le clavier y va, le bouton pouvant disparaître. */
@@ -78,6 +80,7 @@ export function StructureSearch({ catalogue, label, action, onPick, texts, field
           {texts.more(found.length - shown)}
         </button>
       )}
+      {found.length > 0 && footer}
     </div>
   );
 }

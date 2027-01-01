@@ -1,17 +1,16 @@
 "use client";
 
-import { useId, type MouseEvent } from "react";
-import { flushSync } from "react-dom";
+import { useId } from "react";
 import { useRefuges } from "@/features/refuges/composants/useRefuges";
-import type { HutArea, NearHut } from "@/features/refuges/logique/refuges";
-import { HUTS_MAX, keepHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import type { HutArea } from "@/features/refuges/logique/refuges";
+import { HUTS_MAX } from "@/features/preparation-sorties/logique/sortie/huts";
 import { HUT_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
-import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { providers } from "@/shared/providers";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
+import { KeepHut } from "./KeepHut";
 import { useParcours } from "./PrepContext";
 import "./huts.css";
 
@@ -23,20 +22,13 @@ const SHOWN = 8;
  * remplit le refuge de la nuit. `area` à `null` : la trace jointe n’est pas encore lue.
  */
 export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (name: string) => void }) {
-  const { outing, update } = useParcours();
+  const { outing } = useParcours();
   const { search, find } = useRefuges();
   const prefix = useId();
   if (!providers.refuges.enabled || !outing) return null;
   // Les distances se disent d'après la zone de la réponse, pas d'après celle de l'écran.
   const along = search.step === "found" && search.area.kind === "track";
-  const isKept = (hut: NearHut) => outing.huts.some((kept) => kept.id === hut.id);
   const full = outing.huts.length >= HUTS_MAX;
-  const note = (event: MouseEvent<HTMLButtonElement>, hut: NearHut) => {
-    const row = event.currentTarget.closest("li");
-    flushSync(() => update((now) => ({ ...now, huts: keepHut(now.huts, hut, localDay(new Date())) })));
-    // Le bouton actionné vient de disparaître : la mention qui le remplace est lue avec le nom.
-    row?.querySelector<HTMLElement>(".prep-noted")?.focus();
-  };
   return (
     <div className="prep-huts">
       <button type="button" className="button" disabled={!area || search.step === "asking"} onClick={() => area && void find(area)}>{t.find}</button>
@@ -63,13 +55,7 @@ export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (na
                       <span>{line}</span>
                     </p>
                   )}
-                  {isKept(hut) ? (
-                    <p className="hint prep-noted" tabIndex={-1}>{fr.refuges.kept}<span className="sr-only"> : {hut.name}</span></p>
-                  ) : !full && (
-                    <button type="button" className="button button-quiet button-petit" data-tone="valide" onClick={(event) => note(event, hut)}>
-                      {fr.refuges.keep}<span className="sr-only"> : {hut.name}</span>
-                    </button>
-                  )}
+                  <KeepHut hut={hut} />
                 </li>
               );
             })}

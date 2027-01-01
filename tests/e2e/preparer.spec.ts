@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, c2cTrace, osmTrace, goToStep, openMap } from "./support";
 import { outing as carnetOuting, seed as seedCarnet } from "./carnet-support";
+import { packPoints } from "../../src/features/refuges/logique/catalogue/points";
+import type { Structure } from "../../src/features/refuges/logique/catalogue/structure";
 
 const day = (offset: number) => {
   const date = new Date();
@@ -764,7 +766,7 @@ test("zone : le code du filtre n'est demandé qu'après la recherche", async ({ 
 });
 
 /** Une sortie posée dans le navigateur : les états que les données des parcours ne donnent pas à heure fixe. */
-async function seed(page: Page, prep: Record<string, unknown>, main: Record<string, unknown> | null = null) {
+async function seed(page: Page, prep: Record<string, unknown>, main: Record<string, unknown> | null = null, extra: Record<string, unknown> = {}) {
   await page.goto("/fr/preparer");
   await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
   await page.evaluate((outing) => new Promise<void>((resolve, reject) => {
@@ -776,7 +778,7 @@ async function seed(page: Page, prep: Record<string, unknown>, main: Record<stri
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     };
-  }), { version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep, ...(main && { main }) });
+  }), { version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep, ...(main && { main }), ...extra });
 }
 const fictivePlace = { kind: "lieu", name: "Col Fictif", where: "", lat: 45.38, lng: 6.83, zoom: 11, source: "ign", url: null };
 
@@ -1002,12 +1004,14 @@ const fiche = (id: string, name: string | null, lat: number, lng: number, part: 
   id, name, otherNames: [], category: "refuge", lat, lng, altitude: 1900, countries: ["FR"], region: null, massif: null, references: [], claims: [], missingSince: null, ...part,
 });
 const keeper = () => ({ field: "gardiennage", value: "garde", source: "osm", sourceDate: day(-1), collectedOn: day(-1), confirmedOn: day(-1), author: null, level: "declare", validDays: null });
-async function catalogueWith(page: Page, structures: unknown[], { cell = "N45E006", broken = (): boolean => false } = {}) {
+async function catalogueWith(page: Page, structures: unknown[], { cell = "N45E006", broken = (() => false) as (file: string) => boolean, hold = (() => undefined) as (file: string) => Promise<void> | undefined } = {}) {
   const asked: string[] = [];
-  await page.route("**/data/refuges/**", (route) => {
+  await page.route("**/data/refuges/**", async (route) => {
     const file = new URL(route.request().url()).pathname.split("/").pop()!;
     asked.push(file);
-    if (broken()) return route.fulfill({ status: 500, body: "" });
+    await hold(file);
+    if (broken(file)) return route.fulfill({ status: 500, body: "" });
+    if (file === "points.json") return route.fulfill({ json: packPoints(structures as Structure[]) });
     return route.fulfill({ json: file === "index.json" ? { cells: { [cell]: structures.length }, dataDate: "2026-12-23" } : { structures } });
   });
   return asked;
@@ -1280,4 +1284,235 @@ test("un refuge noté dans Préparer se lit dans l’ancienne carte", async ({ p
   const kept = page.getByRole("region", { name: "Refuges et abris notés" });
   await expect(kept.getByRole("listitem")).toContainText("Gîte Imaginaire");
   await expect(kept).toContainText("© Les contributeurs de Refuges.info");
+});
+
+/* Noter un lieu du catalogue : les identifiants ont la forme de ceux des fichiers publiés. */
+const catalogueId = (n: number) => `r${String(n).padStart(12, "0")}`;
+const capacity = () => ({ field: "capacite", value: "12", source: "osm", sourceDate: day(-1), collectedOn: day(-1), confirmedOn: day(-1), author: null, level: "declare", validDays: null });
+const inRefugesInfo = { references: [{ source: "refuges.info", ref: "1", url: "https://www.refuges.info/point/1", sourceDate: null, collectedOn: "2026-12-28" }] };
+const hut2100 = fiche(catalogueId(2), "Cabane du Col", 45.381, 6.83, { category: "cabane", claims: [capacity()] });
+const keptEntry = (id: number | string, name: string, part: Record<string, unknown> = {}) => ({ id, name, kind: "Cabane", altitude: 2100, places: null, state: null, link: null, keptOn: "2026-11-01", ...part });
+const odbl = "https://opendatacommons.org/licenses/odbl/1-0/";
+/** L’adresse complète : sur papier, elle se lit avec le nom du site. */
+const sheetAddress = (n: number) => new RegExp(`^https?://[^/]+/fr/refuges\\?fiche=${catalogueId(n)}$`);
+const held = () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  return { release, hold: (file: string) => (file === "N45E006.json" ? gate : undefined) };
+};
+const twins = () => [fiche(catalogueId(6), "Cabane du Col", 45.381, 6.83, { category: "cabane" }), fiche(catalogueId(7), "Cabane du Lac", 45.382, 6.83, { category: "cabane" })];
+/** Massif sans trace, recherche par nom ouverte, fiche retenue par le serveur. */
+async function pickHeld(page: Page, structures = [hut2100]) {
+  const slow = held();
+  await catalogueWith(page, structures, { hold: slow.hold });
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  await openHuts(page);
+  await searchByName(page, "cabane du col");
+  await result(page, "Cabane du Col").click();
+  await expect(hutsFold(page)).toContainText("Lecture de la fiche…");
+  return slow.release;
+}
+const announced = (page: Page) => page.getByRole("status").filter({ hasText: "Noté dans ma sortie : Cabane du Col" });
+const pointsAsked = (asked: string[]) => asked.filter((file) => file === "points.json");
+const searchByName = async (page: Page, query: string) => {
+  await hutsFold(page).getByRole("button", { name: "Chercher un lieu par son nom" }).click();
+  await hutsFold(page).getByRole("searchbox", { name: "Nom du refuge ou de l’abri" }).fill(query);
+};
+const result = (page: Page, name: string) => hutsFold(page).getByRole("button", { name: new RegExp(`^Noter dans ma sortie : ${name}`) });
+
+test("un lieu sans nom du catalogue se note autour du tracé sans nuit prévue, se relit avec son seul crédit, puis se retire", async ({ page }) => {
+  const asked = await catalogueWith(page, [fiche(catalogueId(1), null, 45.9275, 6.8751, { category: "abri", claims: [capacity()] })]);
+  await importTrack(page);
+  await around(page).getByRole("button", { name: "Noter dans ma sortie : Abri sans nom" }).click();
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Abri sans nom");
+  await expect(around(page).getByRole("button", { name: "Noter dans ma sortie : Abri sans nom" })).toHaveCount(0);
+  await expect(around(page).getByRole("button", { name: /^Noter dans ma sortie/ })).toHaveCount(0);
+  await expect(around(page).getByRole("button", { name: /^Choisir/ })).toHaveCount(0);
+  await expect(hutsFold(page).locator("summary")).toContainText("1 noté");
+  await expect(saved(page)).toBeVisible();
+
+  await page.reload();
+  await openHuts(page);
+  const hut = keptHuts(page);
+  await expect(hut).toContainText(/Abri · 1\s900\sm · 12 places indiquées/);
+  await expect(hut).not.toContainText(/ouvert|fermé|État/i);
+  await expect(hut.getByRole("link", { name: /^Voir la fiche/ })).toHaveAttribute("href", sheetAddress(1));
+  await expect(hutsFold(page)).toContainText("© les contributeurs d’OpenStreetMap");
+  await expect(hutsFold(page).getByRole("link", { name: "ODbL 1.0" })).toHaveAttribute("href", odbl);
+  await expect(hutsFold(page)).not.toContainText("© Les contributeurs de Refuges.info");
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations).toEqual([]);
+  expect(pointsAsked(asked)).toEqual([]);
+
+  await openStep(page, "Relire");
+  const part = page.getByRole("region", { name: "Refuges et abris notés" });
+  await expect(part).toContainText("Abri sans nom");
+  await page.emulateMedia({ media: "print" });
+  const printed = await part.getByRole("link", { name: /^Voir la fiche/ }).evaluate((a) => getComputedStyle(a, "::after").content);
+  // Ce qui s’imprime après le lien : l’adresse complète.
+  expect(printed).toMatch(/\(https?:\/\/[^/]+\/fr\/refuges\?fiche=r000000000001\)/);
+  await expect(part.getByRole("link", { name: /^Voir la fiche/ })).toHaveAttribute("href", /^https?:\/\/[^/]+\/fr\/refuges\?fiche=/);
+  await page.emulateMedia({ media: null });
+  await expect(part.getByRole("link", { name: "ODbL 1.0" })).toBeVisible();
+  await expect(part).not.toContainText("Refuges.info");
+
+  await openStep(page, "Organisation");
+  await hut.getByRole("button", { name: "Retirer Abri sans nom" }).click();
+  await expect(keptHuts(page)).toHaveCount(0);
+  await expect(around(page).getByRole("button", { name: "Noter dans ma sortie : Abri sans nom" })).toBeVisible();
+});
+
+test("depuis un massif sans trace, la recherche par nom note un lieu et ne lit les points qu’à son ouverture", async ({ page }) => {
+  const asked = await catalogueWith(page, [hut2100]);
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  await openHuts(page);
+  expect(asked).toEqual([]);
+  await searchByName(page, "cabane du col");
+  expect(pointsAsked(asked)).toHaveLength(1);
+  await result(page, "Cabane du Col").click();
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Cabane du Col");
+  await expect(keptHuts(page)).toContainText(/Cabane · 1\s900\sm · 12 places indiquées/);
+  await hutsFold(page).getByRole("searchbox").fill("cabane du col");
+  await result(page, "Cabane du Col").click();
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Cabane du Col");
+  await expect(keptHuts(page)).toHaveCount(1);
+});
+
+test("un lieu déjà noté par une source l’est aussi pour l’autre, dans les deux sens", async ({ page }) => {
+  await catalogueWith(page, [fiche(catalogueId(3), "Gîte du catalogue", 45.381, 6.83, inRefugesInfo)]);
+  await seed(page, { place: fictivePlace });
+  await page.goto("/fr/preparer/organisation?sortie=posee");
+  const noteHere = around(page).getByRole("button", { name: "Noter dans ma sortie : Gîte du catalogue" });
+  await expect(noteHere).toBeVisible();
+  await openHuts(page);
+  await hutsFold(page).getByRole("button", { name: "Lister les refuges proches" }).click();
+  await noteImaginary(page).click();
+  await expect(noteHere).toHaveCount(0);
+  await expect(around(page).getByRole("listitem")).toContainText("Noté dans ma sortie");
+  await searchByName(page, "gîte du catalogue");
+  await result(page, "Gîte du catalogue").click();
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Gîte du catalogue");
+  await expect(keptHuts(page)).toHaveCount(1);
+
+  await keptHuts(page).getByRole("button", { name: "Retirer Gîte Imaginaire" }).click();
+  await noteHere.click();
+  await expect(noteImaginary(page)).toHaveCount(0);
+  await expect(hutsFold(page).locator(".prep-huts .prep-noted").filter({ hasText: "Gîte Imaginaire" })).toHaveCount(1);
+  await expect(keptHuts(page)).toHaveCount(1);
+});
+
+test("liste pleine : aucun bouton autour du lieu, la recherche le dit et n’ajoute rien", async ({ page }) => {
+  await catalogueWith(page, [hut2100]);
+  await seed(page, { place: fictivePlace }, null, { huts: Array.from({ length: 20 }, (_, i) => keptEntry(100 + i, `Refuge fictif ${i}`)) });
+  await page.goto("/fr/preparer/organisation?sortie=posee");
+  await expect(around(page).getByText("Cabane du Col")).toBeVisible();
+  await expect(around(page).getByRole("button", { name: /^Noter/ })).toHaveCount(0);
+  await expect(around(page)).toContainText("Ta sortie compte déjà 20 refuges notés");
+  await openHuts(page);
+  await searchByName(page, "cabane du col");
+  await result(page, "Cabane du Col").click();
+  await expect(hutsFold(page).getByRole("alert")).toContainText("Cabane du Col n’est pas noté. Ta sortie compte déjà 20 refuges notés");
+  await expect(hutsFold(page)).not.toContainText("Lieu choisi");
+  await expect(keptHuts(page)).toHaveCount(20);
+});
+
+test("fiche illisible : la page le dit et ne note rien ; un nouvel essai réussit", async ({ page }) => {
+  let broken = true;
+  await catalogueWith(page, [hut2100], { broken: (file) => broken && file === "N45E006.json" });
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  await openHuts(page);
+  await searchByName(page, "cabane du col");
+  await result(page, "Cabane du Col").click();
+  await expect(hutsFold(page).getByRole("alert")).toContainText("rien n’est noté");
+  await expect(keptHuts(page)).toHaveCount(0);
+  broken = false;
+  await hutsFold(page).getByRole("searchbox").fill("cabane du col");
+  await result(page, "Cabane du Col").click();
+  await expect(keptHuts(page)).toHaveCount(1);
+  await expect(hutsFold(page).getByRole("alert")).toHaveCount(0);
+});
+
+test("une sortie des deux sources : un crédit chacune, et ni état ni lien venus du fichier pour le catalogue", async ({ page }) => {
+  await catalogueWith(page, []);
+  await seed(page, { place: fictivePlace }, null, { huts: [
+    keptEntry(1, "Gîte ancien", { kind: "gîte d'étape", state: "Fermée", link: "https://www.refuges.info/point/1/fictif/" }),
+    keptEntry(catalogueId(4), "Cabane falsifiée", { state: "Ouvert", link: "https://www.refuges.info/point/9/" }),
+    keptEntry("../compte", "Entrée inconnue"),
+  ] });
+  for (const path of ["organisation", "relire"]) {
+    await page.goto(`/fr/preparer/${path}?sortie=posee`);
+    if (path === "organisation") await openHuts(page);
+    const list = page.getByRole("list", { name: "Refuges et abris notés" }).filter({ visible: true });
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(list.getByRole("listitem").first()).toContainText("État indiqué : Fermée");
+    const forged = list.getByRole("listitem").filter({ hasText: "Cabane falsifiée" });
+    await expect(forged).not.toContainText("Ouvert");
+    await expect(forged.getByRole("link")).toHaveAttribute("href", sheetAddress(4));
+    await expect(page.getByRole("link", { name: "CC BY-SA 2.0" }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "ODbL 1.0" }).filter({ visible: true }).first()).toHaveAttribute("href", odbl);
+  }
+});
+
+test("deux choix pendant que les fiches tardent : les deux lieux sont notés, le message suit le dernier", async ({ page }) => {
+  const release = await pickHeld(page, twins());
+  await hutsFold(page).getByRole("searchbox").fill("cabane du lac");
+  await result(page, "Cabane du Lac").click();
+  release();
+  await expect(keptHuts(page)).toHaveCount(2);
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Cabane du Lac");
+});
+
+test("parti ailleurs pendant la lecture : le focus n’est pas repris, l’ajout reste annoncé", async ({ page }) => {
+  const release = await pickHeld(page);
+  await hutsFold(page).locator("summary").focus();
+  release();
+  await expect(announced(page)).toBeVisible();
+  await expect(hutsFold(page).locator("summary")).toBeFocused();
+});
+
+test("recherche refermée pendant la lecture : le lieu noté est quand même annoncé", async ({ page }) => {
+  const release = await pickHeld(page);
+  await hutsFold(page).getByRole("button", { name: "Chercher un lieu par son nom" }).click();
+  release();
+  await expect(announced(page)).toBeVisible();
+});
+
+test("bloc refermé pendant la lecture : le lieu noté est quand même annoncé", async ({ page }) => {
+  const release = await pickHeld(page);
+  await hutsFold(page).locator("summary").click();
+  release();
+  await expect(hutsFold(page).locator("summary")).toContainText("1 noté");
+  await expect(announced(page)).toHaveCount(1);
+});
+
+test("changer d’étape pendant la lecture puis revenir : le lieu est noté, plus rien n’est « en lecture »", async ({ page }) => {
+  const release = await pickHeld(page);
+  await openStep(page, "Repli");
+  release();
+  await openStep(page, "Organisation");
+  await expect(keptHuts(page)).toHaveCount(1);
+  await expect(hutsFold(page)).not.toContainText("Lecture de la fiche…");
+});
+
+test("le même lieu noté par les deux sources : en retirer une ligne le dit et garde le focus", async ({ page }) => {
+  await catalogueWith(page, []);
+  await seed(page, { place: fictivePlace }, null, { huts: [keptEntry(1, "Gîte ancien"), keptEntry(catalogueId(8), "Gîte du catalogue", { refugesInfo: 1 })] });
+  await page.goto("/fr/preparer/organisation?sortie=posee");
+  await openHuts(page);
+  await keptHuts(page).getByRole("button", { name: "Retirer Gîte du catalogue" }).click();
+  await expect(page.locator(":focus")).toHaveText("Retiré de ta sortie : Gîte du catalogue.");
+});
+
+test("les crédits : fiches refuges.info nommées, OpenStreetMap sous les résultats, lieux sans nom départagés par l’altitude", async ({ page }) => {
+  await catalogueWith(page, [fiche(catalogueId(9), null, 45.381, 6.83, { category: "abri" }), hut2100]);
+  await seed(page, { place: fictivePlace }, null, { huts: [keptEntry(1, "Gîte ancien")] });
+  await page.goto("/fr/preparer/organisation?sortie=posee");
+  await expect(around(page).getByRole("button", { name: /^Noter dans ma sortie : Abri sans nom, 1\s900\sm$/ })).toBeVisible();
+  await openHuts(page);
+  await expect(hutsFold(page)).toContainText("Fiches refuges.info : © Les contributeurs de Refuges.info");
+  await expect(hutsFold(page)).not.toContainText("OpenStreetMap, ODbL");
+  await searchByName(page, "cabane du col");
+  await expect(hutsFold(page)).toContainText("© les contributeurs d’OpenStreetMap, ODbL");
 });

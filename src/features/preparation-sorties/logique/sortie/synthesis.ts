@@ -13,6 +13,7 @@ import { bulletinState, type Bulletin } from "@/features/meteo-avalanches/avalan
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { ASPECT_MIN_SLOPE, ASPECTS, ASPECT_WORDS, sectorOf, type Aspect } from "@/features/carte/relief/aspect";
 import type { KeptHut } from "./huts";
+import { hutSources } from "./huts-texte";
 
 export type AvalancheState = "valable" | "expire" | "a-venir";
 
@@ -214,9 +215,12 @@ function avalancheLine(input: SynthesisInput): SynthesisLine {
 
 function hutsLine(huts: KeptHut[]): SynthesisLine {
   const t = synthesisTexts.huts;
-  const base = { id: "huts" as const, title: t.title, source: t.source, link: null };
+  const present = hutSources(huts);
+  const source = [present.refuges && t.source.refuges, present.catalogue && t.source.catalogue].filter(Boolean).join(" ; ") || t.source.none;
+  const base = { id: "huts" as const, title: t.title, source, link: null };
   if (huts.length === 0) return { ...base, state: "none", facts: [t.none] };
-  return { ...base, state: "known", facts: [t.count(huts.length), ...huts.map((hut) => t.one(hut.name, dayOf(hut.keptOn), hut.state)), t.check] };
+  const line = (hut: KeptHut) => (typeof hut.id === "number" ? t.one(hut.name, dayOf(hut.keptOn), hut.state) : t.fromCatalogue(hut.name, dayOf(hut.keptOn)));
+  return { ...base, state: "known", facts: [t.count(huts.length), ...huts.map(line), t.check] };
 }
 
 function webcamsLine(webcams: WebcamsInput): SynthesisLine {

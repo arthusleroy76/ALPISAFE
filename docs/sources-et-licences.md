@@ -431,6 +431,8 @@ Règles retenues :
 
 Avant l'ouverture publique : relancer l'import, vérifier que les licences n'ont pas changé.
 
+- **Lieux du catalogue notés dans une sortie (01/01/2027).** Nom, nature, altitude et capacité d'OpenStreetMap sont recopiés dans la sortie, avec le jour de la copie, le crédit « © les contributeurs d'OpenStreetMap » et la licence ODbL 1.0, à l'écran, à l'impression et dans la fiche exportée. Une fiche venue de refuges.info garde son crédit CC BY-SA 2.0. Rien n'est repris des organismes publics.
+
 ## Réserver un refuge : liens seulement (28/12/2026)
 
 Aucune place, aucun tarif et aucun numéro de refuge ne sont lus : AlpiSafe écrit un lien, la personne l’ouvre. Lire les disponibilités serait un contournement du système de réservation, écarté. Règle : `src/features/refuges/logique/booking.ts`.

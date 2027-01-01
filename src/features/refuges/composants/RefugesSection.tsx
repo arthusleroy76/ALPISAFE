@@ -4,7 +4,7 @@ import { More } from "@/ui/composants/More";
 import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/shared/gpx/types";
-import { HUTS_MAX, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import { HUTS_MAX, isKept, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
 import { areaAlongTrack, areaAroundCenter, type HutArea, type NearHut } from "@/features/refuges/logique/refuges";
 import { closedForBooking } from "@/features/refuges/logique/booking";
 import { providers } from "@/shared/providers";
@@ -100,7 +100,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
       <button type="button" className="button button-quiet" onClick={onBack}>{hutListTexts.back}</button>
       <h3 id="hut-title" ref={title} tabIndex={-1}>{hut.name}</h3>
       <p>{facts(hut)}<br />{fr.refuges.places(hut.places)}<br /><State hut={hut} /></p>
-      {kept && (kept.some((k) => k.id === hut.id)
+      {kept && (isKept(kept, hut)
         ? <p role="status" className="hint">{fr.refuges.kept}</p>
         : kept.length >= HUTS_MAX
           ? <p role="alert" className="notice">{fr.refuges.keepFull}</p>

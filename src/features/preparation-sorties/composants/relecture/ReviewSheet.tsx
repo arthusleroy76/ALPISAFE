@@ -150,7 +150,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           <h2 id="prep-kept-huts">{fr.refuges.keptTitle}</h2>
           <div>
             <KeptHutList huts={outing.huts} classes={{ list: "prep-list prep-keptlist", link: "prep-fiche" }} />
-            <KeptHutCredit />
+            <KeptHutCredit huts={outing.huts} />
             {edit && <p className="prep-links prep-huts-edit"><Link className="link-action" href={prepHref("organisation", edit.id)}>{t.editHuts}</Link></p>}
           </div>
         </section>

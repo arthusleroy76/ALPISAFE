@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support";
+import { packPoints } from "../../src/features/refuges/logique/catalogue/points";
+import type { Structure } from "../../src/features/refuges/logique/catalogue/structure";
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la préparation" });
@@ -258,6 +260,30 @@ test("320 px : un refuge noté au nom long tient sans débordement", async ({ pa
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.goto(`/fr/preparer/relire?sortie=${id}`);
   await expect(page.getByRole("region", { name: "Refuges et abris notés" })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("320 px : un lieu du catalogue au nom long se note au doigt et tient sans débordement", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const name = `Refuge-imaginaire-${"tres-long-".repeat(8)}du-col`;
+  const fiche = { id: "r000000000005", name, otherNames: [], category: "refuge", lat: 45.381, lng: 6.83, altitude: 1900, countries: ["FR"], region: null, massif: null, references: [], claims: [], missingSince: null };
+  await page.route("**/data/refuges/**", (route) => route.fulfill({ json: route.request().url().endsWith("index.json") ? { cells: { N45E006: 1 }, dataDate: "2026-12-23" } : route.request().url().endsWith("points.json") ? packPoints([fiche as Structure]) : { structures: [fiche] } }));
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await expect(page).toHaveURL(/sortie=/);
+  await expect(page.getByText(/Gardée sur cet appareil à/).filter({ visible: true })).toBeVisible();
+  await page.goto(`/fr/preparer/organisation?sortie=${new URL(page.url()).searchParams.get("sortie")}`);
+  const fold = page.locator("details.prep-hutsnotes:visible");
+  await fold.locator("summary").click();
+  const open = fold.getByRole("button", { name: "Chercher un lieu par son nom" });
+  expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await open.click();
+  await fold.getByRole("searchbox").fill("refuge-imaginaire");
+  const pick = fold.getByRole("button", { name: /^Noter dans ma sortie/ });
+  expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await pick.click();
+  await expect(fold.getByRole("button", { name: /^Retirer/ })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
