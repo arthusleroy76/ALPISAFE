@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
 import type { LevelsAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
 import { fetchLevels } from "@/features/meteo-avalanches/meteo/donnees/weather";
+import { PastDaysFold } from "@/features/meteo-avalanches/meteo/composants/PastDaysFold";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatWhole, isStale, roundPoint, type Day } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { traceLevels } from "@/features/meteo-avalanches/meteo/logique/levels";
@@ -148,6 +149,8 @@ export function MeteoTop({ outing, place, trace, model, day, liveDay, timezone }
           {hourly && <AltitudeLevels key={live.askedAt} preloaded={live} segments={segments} point={{ lat: place.lat, lng: place.lng }} groundElevation={null} day={liveDay} timezone={timezone} now={now} />}
         </details>
       )}
+      {/* Hors de la prévision du lieu : se lit sans elle. La clé retire le résultat d'une autre trace ou d'autres altitudes. */}
+      {plan.status === "ok" && <PastDaysFold key={plan.levels.map((level) => `${level.lat},${level.lng},${level.elevation}`).join(";")} levels={plan.levels} className="prep-hourly" heading="h3" />}
     </>
   );
 }

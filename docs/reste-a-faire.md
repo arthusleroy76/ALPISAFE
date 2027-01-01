@@ -370,3 +370,11 @@ Fait (en ligne dès la fusion) : bloc « Étapes par jour » à l’étape Repli
 Textes et limites tirés de l’avis de `mountain-expert`.
 
 Reste : essai sur de vrais téléphones, Safari et Firefox ; deux nuits cochées en même temps sur deux écrans n’en gardent qu’une ; sur l’ancienne carte, le bloc montre encore une « journée » d’un bout à l’autre de la trace tant qu’aucune nuit n’est choisie (la fiche, elle, ne le fait plus).
+
+## Les 14 derniers jours dans « Préparer » (01/01/2027)
+
+Fait (en ligne dès la fusion) : repli « Les 14 derniers jours, d'après le modèle » à l'étape Météo, le même bloc que sur
+l'ancienne carte (conception `superpowers/specs/2026-12-28-quatorze-derniers-jours-design.md`).
+
+Reste : essai sur de vrais téléphones, Safari et Firefox. Sur l'ancienne carte, la clé du bloc ne tient pas compte des
+altitudes : les changer sans déplacer les points laisse le résultat précédent affiché.

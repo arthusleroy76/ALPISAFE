@@ -43,7 +43,8 @@ function LastSnow({ snow, hour }: { snow: PastSummary["snow"]; hour: string }) {
   );
 }
 
-export function PastDays({ levels }: { levels: Level[] }) {
+/** `heading` : le niveau du titre de la liste, selon les titres de la page qui l'accueille. */
+export function PastDays({ levels, heading: Heading = "h4" }: { levels: Level[]; heading?: "h3" | "h4" }) {
   const [step, setStep] = useState<Step>("idle");
   const [shown, setShown] = useState<Shown | null>(null);
   const [picked, setPicked] = useState(levels.length - 1);
@@ -94,7 +95,7 @@ export function PastDays({ levels }: { levels: Level[] }) {
           {summary.nights.ongoing && <p className="hint">{t.nightOngoing}</p>}
           {summary.nights.uncounted > 0 && <p className="hint">{t.uncounted(summary.nights.uncounted)}</p>}
           {summary.missing > 0 && <p className="notice">{t.missing(summary.missing)}</p>}
-          <h4>{t.list(altitude)}</h4>
+          <Heading>{t.list(altitude)}</Heading>
           <ul className="forecast-models">
             {summary.days.map((day, index) => (
               <li key={day.key}>
