@@ -9,10 +9,12 @@ import { PastDaysFold } from "@/features/meteo-avalanches/meteo/composants/PastD
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatWhole, isStale, roundPoint, type Day } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { traceLevels } from "@/features/meteo-avalanches/meteo/logique/levels";
+import { PassagesBlock } from "@/features/preparation-sorties/composants/relecture/Passages";
 import { TopValues } from "@/features/preparation-sorties/composants/relecture/TopValues";
 import { highPassage } from "@/features/preparation-sorties/logique/parcours/high-passage";
 import { placeKey, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { readTop, shownDays, topStale, trackKey, withTopRead, type TopRead } from "@/features/preparation-sorties/logique/parcours/weather-top";
+import { buildPassages } from "@/features/preparation-sorties/logique/parcours/weather-passages";
 import { summarizeTop, viewTop } from "@/features/preparation-sorties/logique/parcours/weather-top-values";
 import { departure } from "@/features/preparation-sorties/logique/sortie/departs";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
@@ -71,7 +73,9 @@ export function useTraceTop(outing: SavedOuting, place: PrepPlace) {
       const stored = summarizeTop(read.forecast, wanted, departure(current), passage, trip) ? wanted : day;
       // `day` de la copie : le jour de la sortie. Celui que les valeurs décrivent est dans `values`.
       const values = summarizeTop(read.forecast, stored, departure(current), passage, trip);
-      return values ? withTopRead(current, { askedAt: read.askedAt, place: placeKey(place), track: trackKey(text), day: stored, values }) : current;
+      if (!values) return current;
+      const found = buildPassages(current, read.forecast);
+      return withTopRead(current, { askedAt: read.askedAt, place: placeKey(place), track: trackKey(text), day: stored, values, ...(found.status === "ok" && { passages: found.passages }) });
     });
   };
 
@@ -106,6 +110,7 @@ export function MeteoTop({ outing, place, trace, model, day, liveDay, timezone }
   const { now } = useParcours();
   const [hourly, setHourly] = useState(false);
   const { segments, plan, step, ask, live } = trace;
+  const passages = useMemo(() => (live && outing.main ? buildPassages(outing, live.forecast) : null), [live, outing]);
   if (!plan) return null;
   const stored = readTop(outing.prep?.top);
   const stale = topStale(outing);
@@ -131,7 +136,7 @@ export function MeteoTop({ outing, place, trace, model, day, liveDay, timezone }
             {!stale && !shown && step !== "asking" && <p>{t.notRead}</p>}
             {shown && shown.day !== day && <p className="hint">{t.kept(longDate(shown.day))}</p>}
             {shown && isStale(shown.askedAt, now) && <p className="notice notice-warn">{t.old}</p>}
-            {shown && <TopValues top={shown} passage={passage} start={start} days={parseDays(outing.details.days)} />}
+            {shown && <TopValues top={shown} passage={passage} start={start} days={parseDays(outing.details.days)} passages={<PassagesBlock outing={outing} askedAt={shown.askedAt} live={view.values ? passages : null} links />} />}
             {/* La première lecture part avec « Lire la prévision » ; ce bouton ne sert qu'ensuite. */}
             {(stored || step === "busy" || step === "failed") && (
               <>

@@ -1,0 +1,9 @@
+.passages ol { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.passages li { padding-top: .6rem; border-top: 1px solid var(--as-line); font-size: .9rem; overflow-wrap: anywhere; break-inside: avoid; }
+.passages h5 { margin: 0 0 .5rem; font-size: .85rem; font-weight: 700; }
+.passages-detail summary { min-height: 44px; align-content: center; cursor: pointer; font-size: .85rem; }
+.passages-paper { display: none; }
+@media print {
+  .passages-detail, .passages-link { display: none; }
+  .passages-paper { display: block; }
+}
