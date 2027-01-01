@@ -1,4 +1,5 @@
 /** Ce que la sortie garde déjà, face à un danger. Rien n'est demandé à un service, rien n'est conclu. */
+import { departure } from "@/features/preparation-sorties/logique/sortie/departs";
 import { ASPECT_WORDS } from "@/features/carte/relief/aspect";
 import { keptZones, zoneProblems, zoneSentence } from "@/features/preparation-sorties/logique/parcours/zones";
 import { BULLETIN_SERVICES, BULLETIN_ZONES, bulletinStanding, type BulletinExtract } from "@/features/preparation-sorties/logique/parcours/bulletin";
@@ -144,7 +145,10 @@ function forecastFacts(outing: SavedOuting, now: number, values: Value[]): Fact[
   return [day < today ? `${head} ${t.pastDay}` : head, ...lines].map((text) => ({ text }));
 }
 
-const startFacts = (outing: SavedOuting): Fact[] => [outing.timing.start ? { text: t.start(hour(outing.timing.start)) } : lack(t.noStart, "organisation")];
+const startFacts = (outing: SavedOuting): Fact[] => {
+  const start = departure(outing);
+  return [start ? { text: t.start(hour(start)) } : lack(t.noStart, "organisation")];
+};
 
 /** Noms des glaciers croisés, et ce qui n'a pas été lu. Sans lecture valable, le dit et mène au bloc du terrain. */
 function glacierFacts(relief: TrackTerrain | undefined): Fact[] {

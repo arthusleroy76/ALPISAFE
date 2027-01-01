@@ -10,6 +10,7 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { isStale } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { departure } from "@/features/preparation-sorties/logique/sortie/departs";
 import { horaireLines } from "./horaire";
 import { BULLETIN_SERVICES, bulletinStanding, type BulletinExtract } from "./bulletin";
 import { keptZones, type KeptZone, type ZoneArea } from "./zones";
@@ -135,7 +136,8 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
   if (isHutFull(night)) check("organisation", "nuit", "Nuit en refuge", hutFull(night), "Modifier");
   else if (night.planned && night.booking === "a-faire") check("organisation", "nuit", "Nuit en refuge", `${night.hut.trim() || "Refuge"} : réservation ${done ? "non notée" : "à faire"}.`, "Compléter");
   else if (night.planned && night.booking === "demandee") check("organisation", "nuit", "Nuit en refuge", `${night.hut.trim() || "Refuge"} : réservation demandée, ${done ? "confirmation non notée" : "pas confirmée"}.`, "Modifier");
-  if (!outing.timing.start) missing("heure de départ", "organisation", "depart", "Heure de départ", "Heure de départ non notée.", "Compléter");
+  const from = departure(outing);
+  if (!from) missing("heure de départ", "organisation", "depart", "Heure de départ", "Heure de départ non notée.", "Compléter");
   if (!prep.triggers.trim() && !outing.planB.note.trim()) missing("repli", "repli", "repli", "Repli", "Repli, report ou renoncement non noté.", "Compléter");
 
   const group = !done && facingReview(outing);
@@ -188,7 +190,7 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
   if (night.planned && night.booking === "confirmee") {
     note("organisation", "nuit", "Nuit en refuge", `${night.hut.trim() || "Refuge"} : réservation confirmée${night.bookedFor ? `, notée pour le ${longDate(night.bookedFor)}` : ""}.`);
   }
-  if (outing.timing.start) note("organisation", "depart", "Heure de départ", outing.timing.start.replace(":", " h "));
+  if (from) note("organisation", "depart", "Heure de départ", from.replace(":", " h "));
   if (prep.triggers.trim()) note("repli", "triggers", "Ce qui ferait changer le plan", prep.triggers);
   if (outing.planB.note.trim()) note("repli", "plan-b", "Repli, report ou renoncement", outing.planB.note);
   if (outing.planB.limit) note("repli", "limite", "Heure limite", outing.planB.limit.replace(":", " h "));

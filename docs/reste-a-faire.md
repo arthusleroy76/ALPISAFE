@@ -360,5 +360,13 @@ variante à l'étape Lieu et date, trait mixte sur les cartes (conception
 `superpowers/specs/2026-12-31-variante-dans-preparer-design.md`).
 Corrigé le même jour : pertes nommées avant retrait, coches retirées à l'échange, raison du repli, fusion entre deux
 fenêtres, demandes dépassées, cadrage, avertissements du tableau et textes relus par l'avis montagne.
-Reste : les nuits ne suivent pas un échange (lot 4) ; l'ancienne carte garde son texte « repli plus court » et laisse les
+Reste : les nuits ne suivent pas un échange (elles se replacent à l’étape Repli) ; l'ancienne carte garde son texte « repli plus court » et laisse les
 nuits en place à l'échange ; essai sur un vrai téléphone, Safari et Firefox.
+
+## Les nuits et le départ de chaque jour dans « Préparer » (31/12/2026)
+
+Fait (en ligne dès la fusion) : bloc « Étapes par jour » à l’étape Repli (sorties de plus d’un jour), un seul départ pour le jour 1, une ligne par jour dans « Relire » (conception `superpowers/specs/2026-12-31-nuits-dans-preparer-design.md`).
+
+Textes et limites tirés de l’avis de `mountain-expert`.
+
+Reste : essai sur de vrais téléphones, Safari et Firefox ; deux nuits cochées en même temps sur deux écrans n’en gardent qu’une ; sur l’ancienne carte, le bloc montre encore une « journée » d’un bout à l’autre de la trace tant qu’aucune nuit n’est choisie (la fiche, elle, ne le fait plus).

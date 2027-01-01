@@ -12,7 +12,7 @@ export const variantTexts = {
   swap: "En faire ma trace principale",
   swapHint: "Les deux traces échangent leurs rôles ; chacune garde sa cotation, ses points de passage, son demi-tour et ses points de décision. La nouvelle trace peut n’avoir ni demi-tour ni heure limite. Tes notes restent. Relis pour elle bulletin, conditions, pentes, horaire, demi-tour, repli, nuit, accès et matériel, puis redonne le plan à ton proche : un lien, une fiche ou un GPX déjà envoyés ne changent pas.",
   swapBlocked: "Cette sortie est faite ou a un compte rendu : l’échange n’est pas proposé, pour ne pas changer la trace dont elle parle.",
-  swapNights: (names: string[]) => `Les nuits placées sur la trace principale ne suivent pas l’échange : ${names.join(", ")}. Elles seront retirées de la sortie ; les points de passage restent avec leur trace. Ton refuge, ta réservation et tes heures de départ restent notés : relis-les. Échanger quand même ?`,
+  swapNights: (names: string[]) => `Les nuits placées sur la trace principale ne suivent pas l’échange : ${names.join(", ")}. Elles seront retirées de la sortie ; les points de passage restent avec leur trace. Tu les replaceras à l’étape Repli. Ton refuge, ta réservation et tes heures de départ restent notés : relis-les. Échanger quand même ?`,
   swapped: (name: string) => `Échange fait : ${name} est maintenant ta trace principale. Relis tes étapes pour elle, demi-tour et heure limite compris, et redonne le plan à ton proche.`,
   notSwapped: "La trace ou la sortie a changé : l’échange n’a pas été fait.",
   removed: "Variante retirée.",

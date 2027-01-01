@@ -6,9 +6,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Segmented } from "@/ui/composants/Segmented";
 import { LazyGroupBlock } from "@/features/preparation-sorties/composants/groupe/LazyGroupBlock";
 import { countDone } from "@/features/preparation-sorties/logique/sortie/checklist";
-import { addParticipant, PARTICIPANT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/details";
+import { departure } from "@/features/preparation-sorties/logique/sortie/departs";
+import { addParticipant, parseDays, PARTICIPANT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/details";
 import { removePerson } from "@/features/preparation-sorties/logique/sortie/party-check";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { withDeparture } from "@/features/preparation-sorties/logique/parcours/nuits";
 import { chooseHut, settleHut, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night } from "@/features/preparation-sorties/logique/parcours/prep";
 import { pistesBounds, type LngLat } from "@/features/domaines-skiables/logique/areas";
@@ -20,6 +22,7 @@ import { localDay } from "@/features/preparation-sorties/logique/parcours/weathe
 import type { Bounds } from "@/shared/trace/stats";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { fr } from "@/shared/i18n/fr";
+import { frNuits } from "@/shared/i18n/fr-etapes-jour";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { variantTexts } from "@/shared/i18n/fr-variante";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
@@ -146,8 +149,9 @@ function Line({ outing, area, access }: { outing: SavedOuting; area: HutArea | n
       <li>
         <h2>{t.departure}</h2>
         <div className="field prep-short">
-          <label>{t.start}<input type="time" value={outing.timing.start} onChange={(event) => update((now) => withContent(now, "organisation", { timing: { start: event.target.value } }))} /></label>
+          <label>{t.start}<input type="time" value={departure(outing)} onChange={(event) => update((now) => withDeparture(now, event.target.value))} /></label>
         </div>
+        {(parseDays(outing.details.days) ?? 1) > 1 && <p className="hint">{frNuits.firstDay}</p>}
       </li>
       <li>
         <h2>{t.group}</h2>

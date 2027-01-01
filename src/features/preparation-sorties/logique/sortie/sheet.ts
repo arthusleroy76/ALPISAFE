@@ -4,6 +4,7 @@ import type { TrackStats } from "@/shared/trace/stats";
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frEtapesJour } from "@/shared/i18n/fr-etapes-jour-relire";
 import type { GlacierChanges } from "@/features/climat-glaciers/glacier-zones";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
@@ -65,7 +66,7 @@ const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 
 h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0}h3{font-size:.95rem;margin:1rem 0 .3rem}h2{font-size:1.1rem;border-top:2px solid #14181a;padding-top:.6rem;margin-top:1.6rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;vertical-align:top;padding:.35rem .4rem;border-bottom:1px solid #c9ced1}
 .note{border-left:4px solid #14181a;padding:.4rem .7rem;background:#f1f3f4}.warn{border-left:4px solid #9a4d00;padding:.4rem .7rem;background:#fdf1e3}
-.small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@page{size:A4;margin:14mm}h2,h3{break-after:avoid}thead{display:table-header-group}@media print{body{max-width:none;padding:0;font-size:12px}h2{margin-top:1.2rem}}
+.small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@page{size:A4;margin:14mm}h2,h3{break-after:avoid}thead{display:table-header-group}@media screen and (max-width:600px){.days{display:block;overflow-x:auto}.days td{min-width:4.5rem}}@media print{body{max-width:none;padding:0;font-size:12px}h2{margin-top:1.2rem}}
 .line,.jauge{display:block}.jauge{margin:.2rem 0;font-size:.8rem}.crans{display:inline-flex;gap:2px;margin-right:.4rem;vertical-align:middle}
 .liste{list-style:none;padding:0}.liste li{break-inside:avoid}.crans i{width:12px;height:12px;box-sizing:border-box;border:1px solid #444c50;border-radius:2px}
 ${SHEET_GRADE_COLORS.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;
@@ -239,6 +240,7 @@ export function buildSheet(input: SheetInput): string {
     "Plan B",
     turn ? p(`Point de demi-tour : ${turn.name}.`) : p("Aucun point de demi-tour choisi."),
     planB.limit ? p(`Heure limite à ce point : ${planB.limit.replace(":", " h ")}.`) : "",
+    planB.limit && severalDays ? p(frEtapesJour.noComparison, "warn") : "",
     status === "late" ? p(frAtelier.turnaround.late, "warn") + p(frAtelier.turnaround.longest, "small") : status === "before-start" ? p(frAtelier.turnaround.beforeStart, "warn") : "",
     planB.note.trim() ? p(planB.note.trim(), "note") : "",
   );
@@ -301,20 +303,21 @@ export function buildSheet(input: SheetInput): string {
     days > 1 && rows.length > 1
       ? buildStages(rows, input.nights)
       : [];
-  const stagesSection = stages.length
-    ? section(
+  const stagesSection = !stages.length
+    ? ""
+    : stages.length !== days
+    ? section(frAtelier.stages.title, p(frEtapesJour.sheetUnsplit(days, input.nights.length), "warn"))
+    : section(
         frAtelier.stages.title,
-        `<table><thead><tr><th scope="col">Jour</th><th scope="col">De</th><th scope="col">À</th><th scope="col">Distance</th><th scope="col">Montée</th><th scope="col">Descente</th><th scope="col">Durée estimée</th><th scope="col">Départ noté</th><th scope="col">Arrivée estimée</th></tr></thead><tbody>${stages
+        `<table class="days"><thead><tr><th scope="col">Jour</th><th scope="col">De</th><th scope="col">À</th><th scope="col">Distance</th><th scope="col">Montée</th><th scope="col">Descente</th><th scope="col">Durée estimée</th><th scope="col">Départ noté</th><th scope="col">Arrivée estimée</th></tr></thead><tbody>${stages
           .map((s) => {
             const clock = stageClock(s, input.dayStarts[s.day - 1] ?? "");
             const arrival = clock.arrival === null ? "non estimée" : `${clock.arrival}${clock.nextDay ? " (après minuit)" : ""}`;
             return `<tr><td>${s.day}</td><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${formatDistance(s.distanceM)}</td><td>${climb(s.ascentM)}</td><td>${climb(s.descentM)}</td><td>${s.minutes === null ? "non estimée" : durationRange(s.minutesLow ?? s.minutes, s.minutes)}</td><td>${clock.start ?? "non noté"}</td><td>${arrival}</td></tr>`;
           })
           .join("")}</tbody></table>`,
-        stages.length !== days ? p(frAtelier.stages.mismatch(stages.length, days), "warn") : "",
         p(frAtelier.stages.note, "note"),
-      )
-    : "";
+      );
   const huts = input.huts.length
     ? section(
         fr.refuges.keptTitle,

@@ -13,6 +13,7 @@ import { highPassage } from "@/features/preparation-sorties/logique/parcours/hig
 import { placeKey, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { readTop, shownDays, topStale, trackKey, withTopRead, type TopRead } from "@/features/preparation-sorties/logique/parcours/weather-top";
 import { summarizeTop, viewTop } from "@/features/preparation-sorties/logique/parcours/weather-top-values";
+import { departure } from "@/features/preparation-sorties/logique/sortie/departs";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { parseGpx } from "@/shared/gpx/parse";
@@ -66,9 +67,9 @@ export function useTraceTop(outing: SavedOuting, place: PrepPlace) {
       const wanted = current.details.date || day;
       const passage = highPassage(current);
       const trip = parseDays(current.details.days) ?? 1;
-      const stored = summarizeTop(read.forecast, wanted, current.timing.start, passage, trip) ? wanted : day;
+      const stored = summarizeTop(read.forecast, wanted, departure(current), passage, trip) ? wanted : day;
       // `day` de la copie : le jour de la sortie. Celui que les valeurs décrivent est dans `values`.
-      const values = summarizeTop(read.forecast, stored, current.timing.start, passage, trip);
+      const values = summarizeTop(read.forecast, stored, departure(current), passage, trip);
       return values ? withTopRead(current, { askedAt: read.askedAt, place: placeKey(place), track: trackKey(text), day: stored, values }) : current;
     });
   };
@@ -107,7 +108,7 @@ export function MeteoTop({ outing, place, trace, model, day, liveDay, timezone }
   if (!plan) return null;
   const stored = readTop(outing.prep?.top);
   const stale = topStale(outing);
-  const start = outing.timing.start;
+  const start = departure(outing);
   // « Non couvert » se déduit du jour montré : il ne reste pas après un changement de jour.
   const passage = highPassage(outing);
   const view = viewTop({ live: live?.forecast ?? null, day, start, passage, trip: parseDays(outing.details.days) ?? 1, stored: !stale && stored ? stored : null });

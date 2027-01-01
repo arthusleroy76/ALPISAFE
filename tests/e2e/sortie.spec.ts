@@ -440,7 +440,7 @@ test("sur plusieurs jours, aucune heure de passage n'est donnée", async ({ page
   await goToStep(page, "Itinéraire");
   await expect(page.getByTestId("schedule-arrival")).toHaveCount(0);
   await expect(page.getByTestId("schedule-duration")).toHaveText("3 h");
-  await expect(page.getByText("pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes", { exact: false })).toBeVisible();
+  await expect(page.getByText("pas d’heures de passage : ces durées couvrent toute la trace", { exact: false })).toBeVisible();
   await expect(page.getByRole("list", { name: "Points de passage" })).not.toContainText("vers ");
   await goToStep(page, "Objectif");
   await days.fill("0");

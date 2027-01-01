@@ -1,3 +1,4 @@
+import { frEtapesJour } from "./fr-etapes-jour-relire";
 import { frHoraire } from "./fr-horaire";
 
 /** Textes du seul bloc de saisie : à part, pour que la relecture hors ligne ne les charge pas. */
@@ -22,7 +23,7 @@ export const frHoraireSaisie = {
   travelNoStart: "Note une heure de départ pour voir l’heure à laquelle partir de chez toi.",
   decisionsTitle: "Points de décision",
   decisionsIntro: "Pour les points qui comptent : une heure limite, ce que tu regardes, ce que tu fais sinon. Tout est facultatif.",
-  noComparison: "Sortie de plusieurs jours : les heures limites ne sont pas comparées à l’horaire.",
+  noComparison: frEtapesJour.noComparison,
   limitAbove: (clock: string) => (clock ? `Heure limite à ce point : ${clock}, la même que « Heure limite » en haut de la page.` : "Aucune heure limite à ce point."),
   editLimit: "Saisir l’heure limite",
   limit: "Heure limite à ce point",

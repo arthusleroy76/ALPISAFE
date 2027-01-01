@@ -1,6 +1,7 @@
 /** Ce que la sortie sait déjà dire à un appel, et le message à donner au proche. Rien n'est envoyé d'ici. */
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { departure } from "@/features/preparation-sorties/logique/sortie/departs";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating";
 import { passageRange } from "@/features/preparation-sorties/logique/sortie/schedule";
@@ -61,9 +62,6 @@ export function callFacts(outing: SavedOuting): Fact[] {
 }
 
 const daysOf = (outing: SavedOuting) => parseDays(outing.details.days) ?? 1;
-/** Sur plusieurs jours, le départ noté pour le premier passe avant celui du parcours. */
-export const departure = (outing: SavedOuting) => (daysOf(outing) > 1 && outing.dayStarts[0]) || outing.timing.start;
-
 /** Le retour au départ de la trace : mêmes calculs et mêmes conditions que l'horaire du parcours. */
 export function estimatedReturn(outing: SavedOuting): string | null {
   const read = horaireOf(outing);

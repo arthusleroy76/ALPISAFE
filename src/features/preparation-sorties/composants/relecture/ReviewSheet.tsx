@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useNow } from "@/shared/hooks/useNow";
 import { isStale } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { departure } from "@/features/preparation-sorties/logique/sortie/departs";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { KeptHutCredit, KeptHutList } from "@/features/preparation-sorties/composants/atelier/HutsSection";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
@@ -165,7 +166,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           <h2 id="prep-top">{topTexts.title}</h2>
           <div className="stack">
             {!done && isStale(review.top.askedAt, at) && <p className="notice notice-warn">{topTexts.old}</p>}
-            <TopValues top={review.top} passage={highPassage(outing)} start={outing.timing.start} days={parseDays(outing.details.days)} />
+            <TopValues top={review.top} passage={highPassage(outing)} start={departure(outing)} days={parseDays(outing.details.days)} />
           </div>
         </section>
       )}

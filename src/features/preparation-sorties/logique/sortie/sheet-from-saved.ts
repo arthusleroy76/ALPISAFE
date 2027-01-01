@@ -39,7 +39,8 @@ export function sheetFromSaved(outing: SavedOuting, { includeNames }: { includeN
       pack: outing.pack,
       huts: outing.huts,
       nights: outing.nights,
-      dayStarts: outing.dayStarts,
+      // La fiche ne lit ces heures que sur plusieurs jours, où le départ du parcours vaut pour le premier.
+      dayStarts: [outing.dayStarts[0] || outing.timing.start, ...outing.dayStarts.slice(1)],
     };
     return { status: "ok", html: buildSheet(input) };
   } catch {

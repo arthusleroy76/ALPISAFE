@@ -6,9 +6,11 @@ import { flushSync } from "react-dom";
 import { withContent, withOutcome } from "@/features/preparation-sorties/logique/parcours/draft";
 import { isDay, NOTE_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { Outcome as Decision } from "@/features/preparation-sorties/logique/sortie/status";
+import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { buildReview } from "@/features/preparation-sorties/logique/parcours/review";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
+import { frNuits } from "@/shared/i18n/fr-etapes-jour";
 import { frHoraire } from "@/shared/i18n/fr-horaire";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
@@ -68,6 +70,7 @@ function Body() {
   if (!outing?.prep?.place) return <NeedPlace />;
   const { triggers } = outing.prep;
   const { note, limit } = outing.planB;
+  const several = (parseDays(outing.details.days) ?? 1) > 1;
   const open = buildReview(outing, new Date(now), false).toCheck.filter((line) => line.step !== "repli");
   return (
     <>
@@ -86,8 +89,9 @@ function Body() {
         <div className="prep-limit">
           <label>
             {t.limit}
-            <input id="prep-limit-time" type="time" value={limit} onChange={(event) => update((current) => withContent(current, "repli", { planB: { limit: event.target.value } }))} />
+            <input id="prep-limit-time" type="time" aria-describedby={several ? "prep-limit-days" : undefined} value={limit} onChange={(event) => update((current) => withContent(current, "repli", { planB: { limit: event.target.value } }))} />
           </label>
+          {several && <p id="prep-limit-days" className="hint">{frNuits.limitNotCompared}</p>}
         </div>
         <section className="prep-leaf" aria-labelledby="prep-then">
           <h2 id="prep-then">{t.then}</h2>
