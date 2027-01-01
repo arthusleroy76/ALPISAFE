@@ -266,9 +266,21 @@ test("étape quittée pendant la lecture : aucune question ailleurs", async ({ p
   const asked = answering(page, false);
   await open(page, outing({ variant: { fileName: "combe.gpx", text: VARIANT, rating: { scale: "", grade: "T3", source: "Topo fictif", year: "2025" } } }));
   await expect(table(page)).toBeVisible();
-  await input(page).setInputFiles(gpxFile("lent.gpx", SLOW));
+  // Le fichier n'est rendu qu'une fois l'étape quittée : sur une machine rapide, la lecture finissait avant.
+  await page.evaluate(() => {
+    const text = File.prototype.text;
+    const left = new Promise((resolve) => window.addEventListener("step-left", resolve, { once: true }));
+    File.prototype.text = function () {
+      document.documentElement.dataset.held = "";
+      return left.then(() => text.call(this));
+    };
+  });
+  await input(page).setInputFiles(gpxFile("autre.gpx", FAR));
+  await expect(page.locator("html[data-held]")).toHaveCount(1);
   await page.locator('a[href*="/preparer/repli"]').filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/repli/);
+  await expect(summary(page)).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event("step-left")));
   await page.waitForTimeout(3000);
   expect(asked).toEqual([]);
   expect((await kept(page)).variant?.fileName).toBe("combe.gpx");
