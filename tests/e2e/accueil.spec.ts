@@ -560,3 +560,28 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+for (const [width, height] of [[1920, 1080], [1280, 800], [768, 1024], [412, 915]]) {
+  test(`catégories et boutons de rotation au bord, alignés sur l'en-tête (${width} × ${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openHome(page);
+    await expect(scene(page)).toHaveAttribute("data-scene", "ready");
+    const edges = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const header = document.querySelector(".site-header")!;
+      const style = getComputedStyle(header);
+      return {
+        left: parseFloat(style.paddingLeft),
+        right: header.clientWidth - parseFloat(style.paddingRight),
+        odd: box(".actions li:nth-child(1) .button").left,
+        even: box(".actions li:nth-child(2) .button").right,
+        turn: box(".tourner").right,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(Math.abs(edges.odd - edges.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(edges.even - edges.right)).toBeLessThanOrEqual(1);
+    expect(Math.abs(edges.turn - edges.right)).toBeLessThanOrEqual(1);
+    expect(edges.overflow).toBe(0);
+  });
+}
