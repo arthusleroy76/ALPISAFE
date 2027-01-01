@@ -129,16 +129,16 @@ function Bulletin({ part, day }: { part: BulletinPart | null; day: string }) {
     <>
       {part.used.map((used, i) => <p key={i}>{t.cited(used.source, used.regions.join(", "), moment(used.validFrom), moment(used.validTo))}</p>)}
       {part.used.some(({ source }) => source === FRENCH_BULLETIN_SOURCE) && <p className="notice notice-warn">{frPortions.frenchAltitude}</p>}
-      {part.status === "ok" && part.portions.length === 0 && <p className="notice">{frPortions.noMatch}</p>}
+      {part.status === "ok" && part.portionsTotal === 0 && <p className="notice">{frPortions.noMatch}</p>}
       {part.portions.length > 0 && (
         <>
           <p>{t.matched}</p>
           <ul>
             {part.portions.map((portion, i) => <li key={i}>{t.matchedPortion(capital(where(portion)), portion.problems.join(", "))}</li>)}
           </ul>
-          {part.portionsTotal > part.portions.length && <p className="notice notice-warn">{t.cut(part.portionsTotal - part.portions.length, t.cutSpans[0], t.cutSpans[1])}</p>}
         </>
       )}
+      {part.portionsTotal > part.portions.length && <p className="notice notice-warn">{t.cut(part.portionsTotal - part.portions.length, t.cutSpans[0], t.cutSpans[1])}</p>}
       {part.status === "no-aspect" && <p className="notice">{t.noAspect}</p>}
       {part.used.length > 0 && <p className="notice notice-warn">{t.readAll}</p>}
       {part.uncomparedM >= 1 && <p className="notice notice-warn">{t.uncompared(some(part.uncompared, part.uncomparedTotal))}</p>}

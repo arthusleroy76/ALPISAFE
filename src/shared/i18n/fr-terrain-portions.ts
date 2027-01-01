@@ -8,6 +8,7 @@ export const frPortions = {
   /** Sous la petite carte. */
   legend: `Le trait élargi marque, sous ta trace, les portions à environ ${ASPECT_MIN_SLOPE}° ou plus dont l’orientation et l’altitude sont citées par le bulletin. Un trait non élargi ne veut pas dire sans danger : les pentes au-dessus et autour ne sont pas comptées, et le danger ne s’arrête pas à ce que cite le bulletin.`,
   none: "Aucune portion élargie pour ce bulletin. Ce n’est pas une absence de danger.",
+  cut: (count: number) => (count > 1 ? `${count} autres portions citées, plus loin sur ta trace, ne sont pas dessinées.` : "1 autre portion citée, plus loin sur ta trace, n’est pas dessinée."),
   uncompared: (length: string) => `Non comparé à un bulletin sur ${length} : l’absence de trait élargi n’y dit rien.`,
   made: (when: string) => `Comparaison faite ${when} : un bulletin paru ou mis à jour depuis n’y est pas.`,
   more: "D’autres limites de cette comparaison :",

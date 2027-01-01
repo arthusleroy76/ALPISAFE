@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 import { massifById, parseBra } from "../../src/features/meteo-avalanches/avalanches/logique/bra";
+import { seed, stored } from "./carnet-support";
 import { expect, test } from "./support";
 
 /** Versant fictif au format Terrarium, qui monte vers l'est : environ 35°, tourné vers l'ouest. */
@@ -141,6 +142,49 @@ test("part non comparée et limite de la forêt : dites sous la carte, avec un r
   await card(page).getByRole("button", { name: "Réduire la carte" }).click();
   await card(page).getByRole("link", { name: "« Terrain de ta trace »" }).click();
   await expect(block(page).getByRole("heading", { name: "Le terrain de ta trace" })).toBeInViewport();
+});
+
+/** Réécrit la comparaison gardée, comme le ferait une liste coupée ou une copie abîmée, puis revient sur l'étape. */
+async function rewrite(page: Page, change: { portions?: unknown[]; portionsTotal: number }) {
+  const url = page.url();
+  const [outing] = (await stored(page)) as unknown as Array<{ prep: { relief: { bulletin: Record<string, unknown> } } }>;
+  Object.assign(outing.prep.relief.bulletin, change);
+  await seed(page, [outing]);
+  await page.goto(url);
+  await expect(block(page)).toContainText("Face au bulletin");
+}
+
+test("liste coupée : la carte dit combien de portions plus loin ne sont pas dessinées", async ({ page }) => {
+  await bulletin(page, WEST);
+  await toConditions(page);
+  await read(page);
+  await expect(card(page)).not.toContainText("plus loin sur ta trace");
+  await rewrite(page, { portionsTotal: 3 });
+  await expect(card(page)).toContainText("2 autres portions citées, plus loin sur ta trace, ne sont pas dessinées.");
+});
+
+test("copie abîmée, portions illisibles : jamais « aucune portion »", async ({ page }) => {
+  await bulletin(page, WEST);
+  await toConditions(page);
+  await read(page);
+  await rewrite(page, { portions: [{ fromM: "x" }], portionsTotal: 3 });
+  await expect(block(page)).toContainText("Liste coupée : 3 portions ne sont pas gardées avec la sortie.");
+  await expect(block(page)).not.toContainText("Aucun point comparé");
+  await expect(drawn(page)).toHaveAttribute("data-bulletin-match", "0");
+  await expect(card(page)).not.toContainText(/Aucune portion élargie|trait élargi|Comparaison faite/);
+});
+
+test("carte agrandie sur écran bas : la carte garde la moitié de la hauteur", async ({ page }) => {
+  await bulletin(page, WEST, 46);
+  await toConditions(page);
+  await read(page);
+  // La légende la plus longue : portions non dessinées, part non comparée et renvoi au bloc.
+  await rewrite(page, { portionsTotal: 3 });
+  await page.setViewportSize({ width: 667, height: 375 });
+  await card(page).getByRole("button", { name: "Agrandir la carte" }).click();
+  expect((await drawn(page).boundingBox())!.height).toBeGreaterThanOrEqual(375 / 2);
+  await card(page).getByText("Comparaison faite").scrollIntoViewIfNeeded();
+  await expect(card(page).getByText("Comparaison faite")).toBeInViewport();
 });
 
 test("bulletin français : l'altitude retenue est dite dans le bloc", async ({ page }) => {

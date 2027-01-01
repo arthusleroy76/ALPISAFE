@@ -34,6 +34,16 @@ const meta = (l: Layer) => (l.metadata ?? {}) as { basemap?: string; group?: str
 const visible = (l: Layer) => (l.layout as { visibility?: string } | undefined)?.visibility !== "none";
 const layer = (style: ReturnType<typeof buildStyle>, id: string) => style.layers.find((l) => l.id === id)!;
 
+/** La largeur d'un trait à un zoom, lue entre les paliers du style. */
+const widthOf = (style: ReturnType<typeof buildStyle>) => (id: string, zoom: number) => {
+  const stops = ((layer(style, id).paint as Record<string, unknown>)["line-width"] as unknown[]).slice(3) as number[];
+  for (let i = 0; i + 2 < stops.length; i += 2) {
+    const [z0, w0, z1, w1] = stops.slice(i, i + 4);
+    if (zoom <= z1) return w0 + ((w1 - w0) * (Math.max(zoom, z0) - z0)) / (z1 - z0);
+  }
+  return stops[stops.length - 1];
+};
+
 describe("buildStyle", () => {
   it.each([
     ["Topo Alpes en 2D", input()],
@@ -139,16 +149,28 @@ describe("buildStyle", () => {
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 
+  it("portions citées par le bulletin : bande franche, à l'encre du thème, qui ne couvre ni la trace ni la variante", () => {
+    for (const palette of [getDirection("releve").light, getDirection("releve").dark]) {
+      const style = buildStyle(input({ palette, segments, bulletinMatch: [[[6, 45], [6.001, 45.001]]] }));
+      const at = widthOf(style);
+      // Au moins 3 px de bande de chaque côté du liseré de la trace, à tous les zooms.
+      for (const zoom of [8, 11, 14, 17]) expect(at("bulletin-match-halo", zoom) - at("gpx-casing", zoom)).toBeGreaterThanOrEqual(6);
+      const paint = layer(style, "bulletin-match-halo").paint as Record<string, unknown>;
+      expect(paint["line-color"]).toBe(palette.map.ink);
+      expect(paint["line-opacity"] ?? 1).toBeGreaterThanOrEqual(0.85);
+      // Un filet à la couleur du liseré la détache du relief, dans les deux thèmes.
+      expect((layer(style, "bulletin-match-edge").paint as Record<string, unknown>)["line-color"]).toBe(palette.traceCasing);
+      for (const zoom of [8, 14, 17]) expect(at("bulletin-match-edge", zoom)).toBeGreaterThanOrEqual(at("bulletin-match-halo", zoom) + 3);
+      const ids = style.layers.map((l) => l.id);
+      expect(ids.indexOf("bulletin-match-edge")).toBeLessThan(ids.indexOf("bulletin-match-halo"));
+      expect(ids.indexOf("bulletin-match-halo")).toBeLessThan(ids.indexOf("gpx-variant-casing"));
+      expect(ids.indexOf("bulletin-match-halo")).toBeGreaterThan(ids.indexOf("ign"));
+    }
+  });
+
   it("trace lisible : trait épais au zoom de rando, flèches de sens qui ne se retournent pas", () => {
     const style = buildStyle(input({ segments }));
-    const at = (id: string, zoom: number) => {
-      const stops = ((layer(style, id).paint as Record<string, unknown>)["line-width"] as unknown[]).slice(3) as number[];
-      for (let i = 0; i + 2 < stops.length; i += 2) {
-        const [z0, w0, z1, w1] = stops.slice(i, i + 4);
-        if (zoom <= z1) return w0 + ((w1 - w0) * (Math.max(zoom, z0) - z0)) / (z1 - z0);
-      }
-      return stops[stops.length - 1];
-    };
+    const at = widthOf(style);
     expect(at("gpx-line", 14)).toBeGreaterThanOrEqual(5);
     expect(at("gpx-casing", 14) - at("gpx-line", 14)).toBeGreaterThanOrEqual(3);
     expect(at("route-preview-line", 14)).toBeGreaterThanOrEqual(4);

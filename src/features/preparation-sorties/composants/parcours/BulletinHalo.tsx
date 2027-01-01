@@ -13,9 +13,11 @@ import type { MapHalo } from "./MiniMap";
 function Legend({ part, readAt }: { part: BulletinPart; readAt: number }) {
   // Carte agrandie : le bloc est sous elle, inaccessible.
   const large = useContext(EnlargedMap);
+  const undrawn = part.portionsTotal - part.portions.length;
   return (
     <>
       <p className="hint">{part.portions.length > 0 ? t.legend : t.none}</p>
+      {undrawn > 0 && <p className="hint">{t.cut(undrawn)}</p>}
       {part.uncomparedM >= 1 && <p className="hint">{t.uncompared(formatDistance(part.uncomparedM))}</p>}
       <p className="hint">{t.made(momentText(readAt))}</p>
       {hasOtherLimits(part) && <p className="hint">{t.more} {large ? t.block : <a href="#prep-track-terrain">{t.block}</a>}</p>}
@@ -34,8 +36,8 @@ export function useBulletinHalo(outing: SavedOuting | null): MapHalo | undefined
     if (!relief || !part) return undefined;
     return {
       cut: (segments) => haloLines(segments, part.portions),
-      // Des portions gardées mais illisibles : la carte ne porte rien, la légende ne dit rien.
-      legend: (lines) => (part.portions.length > 0 && lines.length === 0 ? null : <Legend part={part} readAt={relief.readAt} />),
+      // Des portions citées mais illisibles : la carte ne porte rien, la légende ne dit rien.
+      legend: (lines) => (part.portionsTotal > 0 && lines.length === 0 ? null : <Legend part={part} readAt={relief.readAt} />),
     };
   }, [kept, text, day]);
 }

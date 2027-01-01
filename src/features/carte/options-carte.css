@@ -18,9 +18,12 @@
 .map-cadre[data-map-size="large"] { position: fixed !important; inset: 0; z-index: 200; display: flex; flex-direction: column; width: auto; height: 100dvh !important; max-height: none !important; margin: 0 !important; padding: .5rem; border-radius: 0; background: var(--as-bg); }
 .map-cadre[data-map-size="large"] > .map-cadre-corps { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .map-cadre[data-map-size="large"] > .map-cadre-corps > * { flex: 1; height: auto !important; min-height: 0 !important; max-height: none !important; }
-/* Les légendes gardent leur hauteur : la carte prend le reste. */
-.map-cadre[data-map-size="large"] > .map-cadre-corps > .hint { flex: none; }
+/* Les légendes ne touchent ni la carte ni leur voisine, et agrandie la carte prend le reste. Après la règle ci-dessus. */
+.map-cadre > .map-cadre-corps > .hint { flex: none; margin-top: .5rem; }
 .map-cadre[data-map-size="large"] > .map-cadre-corps > [role="separator"] { display: none; }
+/* Sur un écran bas, la petite carte agrandie garde la moitié de la hauteur : ses légendes défilent. */
+.prep-mini-map[data-map-size="large"] > .map-cadre-corps { overflow-y: auto; }
+.prep-mini-map[data-map-size="large"] > .map-cadre-corps > :first-child { flex: 1 0 50dvh; }
 
 /* La carte qui est la page (carte des Alpes, Lieu) : la recherche et la fiche restent quand elle est masquée. */
 [data-map-size="hidden"] .map-canvas { visibility: hidden; }
