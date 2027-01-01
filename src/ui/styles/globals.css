@@ -55,7 +55,7 @@ a.link-action.link-row { flex-wrap: wrap; column-gap: .5rem; border-radius: .75r
 @media (min-width: 768px) and (max-width: 1099px) {
   .site-header:has(.nav-info li:nth-child(3)) nav a { padding-inline: .3rem; }
 }
-@media (max-width: 374px) {
+@media (max-width: 389px) {
   .site-header:has(.nav-info li:nth-child(3)) { padding-inline: .25rem; gap: 0; }
   .site-header:has(.nav-info li:nth-child(3)) .wordmark { padding-right: .25rem; }
   .site-header:has(.nav-info li:nth-child(3)) .nav-info a { padding-inline: .15rem; font-size: .75rem; }
@@ -838,7 +838,10 @@ a.link-action.link-row { flex-wrap: wrap; column-gap: .5rem; border-radius: .75r
   .nav-main li a { width: 100%; }
 }
 /* Très petit écran : la place du point se prend sur les marges du menu, pour qu'aucun libellé ne soit coupé. */
-@media (max-width: 359px) { .site-header nav a { padding: 0 .1rem; } }
+@media (max-width: 359px) {
+  .site-header nav a, .site-header:has(.nav-info li:nth-child(3)) .nav-info a { padding-inline: .1rem; }
+  .site-header:has(.nav-info li:nth-child(3)) .wordmark { padding-right: 0; }
+}
 /* Téléphone et tablette : sur deux lignes, le trait de la page courante barrait le libellé. Le libellé court tient sur une. */
 @media (max-width: 899px) {
   .nav-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
