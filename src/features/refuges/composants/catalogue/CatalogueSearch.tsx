@@ -1,6 +1,7 @@
 "use client";
 
 /** La recherche d'un lieu par son nom dans le catalogue : `points.json` n'est lu que si elle s'affiche. */
+import { fullDay } from "@/features/refuges/logique/catalogue/around";
 import type { Point } from "@/features/refuges/logique/catalogue/points";
 import { StructureSearch } from "@/features/refuges/composants/StructureSearch";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
@@ -41,6 +42,7 @@ export function CatalogueSearch({ label, action, picked, fieldClass, onPick }: {
       <StructureSearch
         catalogue={{ ready: data.status === "ok", points, name: (id) => nameOf(find(id)), where: (id) => whereOf(find(id)), full: (id) => `${nameOf(find(id))}, ${whereOf(find(id))}` }}
         label={label} action={action} onPick={(id) => onPick(find(id))}
+        footer={data.status === "ok" && <p className="hint">{refugeLabels.credit(data.dataDate && fullDay(data.dataDate))}</p>}
         texts={{ none: t.none, found: t.found, more: t.more, picked }} fieldClass={fieldClass}
       />
     </>

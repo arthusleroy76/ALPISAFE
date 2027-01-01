@@ -4,6 +4,7 @@ import type { TrackStats } from "@/shared/trace/stats";
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { notedPlaceTexts } from "@/shared/i18n/fr-lieux-notes";
+import { providers } from "@/shared/providers";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { frEtapesJour } from "@/shared/i18n/fr-etapes-jour-relire";
 import type { GlacierChanges } from "@/features/climat-glaciers/glacier-zones";
@@ -24,7 +25,8 @@ import { escapeMarkup as esc } from "./markup";
 import { list, p, section } from "./sheet-markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
 import { shadeOf, type Gauge } from "./scales";
-import { describeHut, hutSources, type KeptHut } from "./huts";
+import type { KeptHut } from "./huts";
+import { describeHut, hutSources } from "./huts-texte";
 import { buildStages, stageClock } from "./stages";
 import { durationRange, estimate, formatDuration, passageRange, passageTime, type Timing } from "./schedule";
 import { oneWayLine, PAUSES_NOTE, RULE_SOURCES, RULES_READ_ON, ruleLines } from "./schedule-rules";
@@ -325,7 +327,10 @@ export function buildSheet(input: SheetInput): string {
         fr.refuges.keptTitle,
         list(input.huts.map((hut) => `${hut.name} : ${describeHut(hut)} (${fr.refuges.keptDay(describeDate(hut.keptOn, hut.keptOn)?.label ?? hut.keptOn)})`)),
         p(fr.refuges.keptCheck, "note"),
-        [hutCredits.refuges && p(fr.refuges.sheetCredit, "small"), hutCredits.catalogue && p(notedPlaceTexts.sheetCredit, "small")].filter(Boolean).join(""),
+        [
+          hutCredits.refuges && p(notedPlaceTexts.refugesSheetCredit, "small"),
+          hutCredits.catalogue && p([notedPlaceTexts.sheetCredit, providers.catalogue.enabled && notedPlaceTexts.sheetSearch].filter(Boolean).join(" "), "small"),
+        ].filter(Boolean).join(""),
       )
     : "";
   // Sans prénoms repris, les déclarations restent, sous « Personne 1 », « Personne 2 ».

@@ -1,6 +1,7 @@
 "use client";
 
-import { describeHut, hutLink, HUTS_LICENCE, HUTS_ODBL, hutSources, keptOnText, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import type { KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import { describeHut, hutLink, HUTS_LICENCE, HUTS_ODBL, hutSources, keptOnText } from "@/features/preparation-sorties/logique/sortie/huts-texte";
 import { fr } from "@/shared/i18n/fr";
 import { notedPlaceTexts } from "@/shared/i18n/fr-lieux-notes";
 import "@/features/preparation-sorties/composants/parcours/huts.css";
@@ -18,13 +19,15 @@ export function KeptHutList({ huts, onRemove, classes }: ListProps) {
     <ul className={classes.list} aria-label={fr.refuges.keptTitle}>
       {huts.map((hut) => {
         const link = hutLink(hut);
+        // Notre propre adresse s’écrit en entier : sur papier, elle se lit avec le nom du site. Liste rendue dans le navigateur seulement.
+        const href = link && (typeof hut.id === "string" ? new URL(link.href, location.origin).href : link.href);
         return (
           <li key={hut.id}>
             <strong>{hut.name}</strong>
             <span>{describeHut(hut)}</span>
             <span>{keptOnText(hut)}</span>
             {link && (
-              <a className={classes.link} href={link.href} target="_blank" rel="noopener">
+              <a className={classes.link} href={href!} target="_blank" rel="noopener">
                 {link.label}<span className="sr-only"> : {hut.name}</span>
               </a>
             )}
@@ -45,7 +48,7 @@ export function KeptHutCredit({ huts }: { huts: KeptHut[] }) {
   const sources = hutSources(huts);
   return (
     <p className="hint prep-keptcredit">
-      {sources.refuges && <>{fr.refuges.credit} <a href={HUTS_LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>. </>}
+      {sources.refuges && <>{notedPlaceTexts.refugesCredit} <a href={HUTS_LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>. </>}
       {sources.catalogue && <>{notedPlaceTexts.credit} <a href={HUTS_ODBL} target="_blank" rel="noopener">ODbL 1.0</a>. </>}
       {fr.refuges.keptCheck}
     </p>

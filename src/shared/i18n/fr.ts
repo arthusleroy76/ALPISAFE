@@ -282,7 +282,6 @@ export const fr = {
     keptNone: "Aucun refuge noté. Cherche un refuge dans « Lieux et couches » ou à l’étape Organisation de « Préparer », puis touche « Noter dans ma sortie ».",
     keptDay: (date: string) => `copié le ${date}`,
     keptCheck: "Ouverture, réservation et état se vérifient auprès du refuge : un refuge noté ici n’est pas un refuge ouvert.",
-    sheetCredit: "Faits copiés de refuges.info, © Les contributeurs de Refuges.info, licence CC BY-SA 2.0. Aucun lien dans ce fichier : cherche chaque refuge par son nom sur refuges.info.",
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
   },
   routes: {

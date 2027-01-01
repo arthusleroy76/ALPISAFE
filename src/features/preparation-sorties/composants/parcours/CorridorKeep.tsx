@@ -6,6 +6,7 @@ import CorridorHuts from "@/features/refuges/composants/catalogue/CorridorHuts";
 import { HUTS_MAX } from "@/features/preparation-sorties/logique/sortie/huts";
 import { catalogueHut } from "@/features/preparation-sorties/logique/sortie/huts-catalogue";
 import { fr } from "@/shared/i18n/fr";
+import { refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { KeepHut } from "./KeepHut";
 import { useParcours } from "./PrepContext";
 
@@ -13,7 +14,11 @@ export default function CorridorKeep(props: Omit<ComponentProps<typeof CorridorH
   const { outing } = useParcours();
   return (
     <CorridorHuts
-      {...props} note={(found) => <KeepHut hut={catalogueHut(found, props.today)} />}
+      {...props} note={(found) => {
+        const hut = catalogueHut(found, props.today);
+        // Deux « Abri sans nom » se départagent à l’altitude.
+        return <KeepHut hut={hut} label={found.name ? hut.name : `${hut.name}, ${refugeLabels.altitude(found.altitude)}`} />;
+      }}
       noteFoot={outing && outing.huts.length >= HUTS_MAX ? fr.refuges.keepFull : null}
     />
   );

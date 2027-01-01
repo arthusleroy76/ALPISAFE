@@ -12,7 +12,8 @@ import { BRA_WORDS, type Bra } from "@/features/meteo-avalanches/avalanches/logi
 import { bulletinState, type Bulletin } from "@/features/meteo-avalanches/avalanches/logique/common";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { ASPECT_MIN_SLOPE, ASPECTS, ASPECT_WORDS, sectorOf, type Aspect } from "@/features/carte/relief/aspect";
-import { hutSources, type KeptHut } from "./huts";
+import type { KeptHut } from "./huts";
+import { hutSources } from "./huts-texte";
 
 export type AvalancheState = "valable" | "expire" | "a-venir";
 

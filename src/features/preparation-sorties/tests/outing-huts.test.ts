@@ -1,14 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { writeGiven } from "@/features/carnet/logique/donner";
 import { checkStep, newDraft, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import type { PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { prepStates } from "@/features/preparation-sorties/logique/parcours/states";
-import { describeHut, hutLink, hutSources, HUTS_MAX, isKept, keepHut, readHuts, removeHut, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import { HUTS_MAX, isKept, keepHut, readHuts, removeHut, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import { describeHut, hutLink, hutSources } from "@/features/preparation-sorties/logique/sortie/huts-texte";
 import { catalogueHut } from "@/features/preparation-sorties/logique/sortie/huts-catalogue";
 import type { Claim } from "@/features/refuges/logique/catalogue/claims";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+
+const catalogue = vi.hoisted(() => ({ enabled: true }));
+vi.mock("@/shared/providers", async (original) => {
+  const { providers } = await original<typeof import("@/shared/providers")>();
+  return { providers: { ...providers, catalogue: Object.assign(catalogue, { languages: [] }) } };
+});
 
 const hut = { id: 7, name: "Refuge <fictif>", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: "https://www.refuges.info/point/7/refuge/refuge-fictif/", lng: 6.3, lat: 45 };
 
@@ -119,6 +126,16 @@ describe("lieux du catalogue notés dans la sortie", () => {
     expect(plain(describeHut(kept))).toBe("Cabane · 2 100 m · 12 places indiquées");
     expect(hutLink(kept)).toEqual({ href: "/fr/refuges?fiche=r00000000000a", label: "Voir la fiche (nouvel onglet)" });
     expect(hutLink(keepHut([], hut, "2030-07-01")[0])?.href).toBe(hut.link);
+  });
+  it("catalogue coupé : un lieu du catalogue n'a plus de lien, la page répondrait 404", () => {
+    const [kept] = keepHut([], fromCatalogue(), "2030-07-01");
+    catalogue.enabled = false;
+    try {
+      expect(hutLink(kept)).toBeNull();
+      expect(hutLink(keepHut([], hut, "2030-07-01")[0])?.href).toBe(hut.link);
+    } finally {
+      catalogue.enabled = true;
+    }
   });
   it("tient un lieu pour déjà noté sous son identifiant ou son numéro refuges.info, dans les deux sens", () => {
     const place = fromCatalogue({ references: [reference("refuges.info", "7")] });

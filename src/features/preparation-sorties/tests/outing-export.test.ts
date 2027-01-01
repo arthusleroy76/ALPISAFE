@@ -71,7 +71,7 @@ describe("export GPX", () => {
     expect(alone).not.toMatch(/Refuges\.info|CC BY-SA 2\.0/);
     expect(alone).not.toContain("<a ");
     const both = buildSheet({ ...input, huts: [hut, place] });
-    expect(both).toContain("© Les contributeurs de Refuges.info, licence CC BY-SA 2.0");
+    expect(both).toContain("Fiches refuges.info : faits copiés, © Les contributeurs de Refuges.info, licence CC BY-SA 2.0");
     expect(both).toContain("licence ODbL 1.0");
     expect(buildSheet({ ...input, huts: [hut] })).not.toContain("ODbL 1.0");
   });
