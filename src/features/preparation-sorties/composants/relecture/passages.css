@@ -1,0 +1,22 @@
+.passages { display: grid; gap: .6rem; }
+.passages-day + .passages-day { margin-top: .6rem; }
+.passages h5 { margin: 0 0 .5rem; font-size: .85rem; font-weight: 700; }
+/* Deux points de front quand la place le permet ; un seul à 320 px. */
+.passages ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: .9rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.passages li { display: grid; align-content: start; gap: .35rem; padding-top: .6rem; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; break-inside: avoid; }
+.passages li p { margin: 0; }
+.passages-name { font-weight: 700; }
+.passages-time { font-weight: 600; }
+.passages dl { display: grid; gap: .15rem; margin: 0; font-size: .9rem; }
+.passages dl > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: baseline; gap: .5rem; }
+.passages dt { font-size: .8rem; color: var(--as-ink-muted); }
+.passages dd { margin: 0; font-weight: 600; }
+/* L’orage est une phrase : seul un orage annoncé passe en gras. */
+.passages dl > div:last-child dd { font-weight: 400; }
+.passages dl > div:last-child strong { font-weight: 800; }
+.passages-detail summary { min-height: 44px; align-content: center; cursor: pointer; font-size: .85rem; }
+.passages-paper { display: none; }
+@media print {
+  .passages-detail, .passages-link { display: none; }
+  .passages-paper { display: block; }
+}

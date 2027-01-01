@@ -8,6 +8,7 @@ import { applyFilters } from "@/features/itineraires/logique/filters";
 import { officialCredits } from "@/features/itineraires/logique/official-sets";
 import { MAX_PER_SOURCE, modifiedLabel, shortList, sourceDay } from "@/features/itineraires/logique/routes";
 import { GRADE_ORDER, SCALES } from "@/features/itineraires/logique/scale-order";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { fr } from "@/shared/i18n/fr";
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
 import { frFiltres } from "@/shared/i18n/fr-filtres";
@@ -35,7 +36,7 @@ export default function ZoneList({ answer, routes, onPick }: { answer: RoutesLis
   const state = !total ? ""
     : !result.active.length ? (total > zone.length ? t.zoneCut(zone.length, total) : "")
     : passing ? frFiltres.passing(passing, total, zone.length)
-    : total === 1 ? frFiltres.noneOfOne : fr.routes.filters.none(total);
+    : total === 1 ? frFiltres.noneOfOne : frRoutesRecherche.filters.none(total);
   return (
     <div className="prep-zone-list">
       <ZoneFilters routes={received} filters={filters} result={result} open={filtersOpen} onToggle={() => setFiltersOpen(!filtersOpen)} onChange={setFilters} />
@@ -57,10 +58,10 @@ export default function ZoneList({ answer, routes, onPick }: { answer: RoutesLis
             ))}
           </ul>
           {answer.swissCut > 0 && <p className="hint">{t.swissCut(answer.swissCut, MAX_PER_SOURCE)}</p>}
-          {answer.copies > 0 && <p className="hint">{fr.routes.copies(answer.copies)}</p>}
-          {answer.waysCut && <p className="hint">{fr.routes.waysCut}</p>}
+          {answer.copies > 0 && <p className="hint">{frRoutesRecherche.copies(answer.copies)}</p>}
+          {answer.waysCut && <p className="hint">{frRoutesRecherche.waysCut}</p>}
           <PublicCredits credits={officialCredits(zone)} />
-          {zone.length > 0 && <p className="hint">{fr.routes.credit([...new Set(zone.map((found) => found.source))])}</p>}
+          {zone.length > 0 && <p className="hint">{frRoutesRecherche.credit([...new Set(zone.map((found) => found.source))])}</p>}
         </>
       )}
     </div>

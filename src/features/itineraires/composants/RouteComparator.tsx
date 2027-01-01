@@ -9,6 +9,7 @@ import { officialCredits } from "@/features/itineraires/logique/official-sets";
 import { PublicCredits } from "./PublicCredits";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { formatAmount, formatMoment, formatWhole } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { fr } from "@/shared/i18n/fr";
 import { routeFacts } from "@/shared/i18n/fr-recherche";
 import { frComparateur as t } from "@/shared/i18n/fr-comparateur";
@@ -22,7 +23,7 @@ type Sheets = Record<string, Loaded | null | undefined>;
 
 const range = (span: Span | null, unit: string) =>
   span === null ? t.missing : Math.round(span.min) === Math.round(span.max) ? `${formatWhole(span.min)} ${unit}` : `${formatWhole(span.min)} à ${formatWhole(span.max)} ${unit}`;
-const external = (href: string, label: string) => <a href={href} target="_blank" rel="noopener">{fr.routes.newTab(label)}</a>;
+const external = (href: string, label: string) => <a href={href} target="_blank" rel="noopener">{frRoutesRecherche.newTab(label)}</a>;
 
 /** `null` : le tableau a été refermé avant que cette fiche soit demandée. */
 type Details = (route: RouteSummary, wanted: () => boolean) => Promise<RouteSheet | null>;
@@ -149,7 +150,7 @@ export default function RouteComparator({ routes, details, onBack }: {
           </thead>
           <tbody>
             {row(t.rows.source, (route) => route.publisher ?? fr.routes.sources[route.source])}
-            {row(t.rows.activity, (route) => route.activities.map((a) => fr.routes.activities[a] ?? a.replaceAll("_", " ")).join(", ") || t.missing)}
+            {row(t.rows.activity, (route) => route.activities.map((a) => frRoutesRecherche.activities[a] ?? a.replaceAll("_", " ")).join(", ") || t.missing)}
             {row(t.rows.grade, (route, sheet) => {
               const { grades } = sheet ?? route;
               return grades.length ? grades.map((g) => <span key={g.scale} className="route-compare-line">{fr.routes.grade(g.value, g.scale)}</span>) : t.missing;
@@ -227,7 +228,7 @@ export default function RouteComparator({ routes, details, onBack }: {
       <ul className="route-links hint">
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>
-      <p className="hint">{fr.routes.credit(routes.map((route) => route.source))}</p>
+      <p className="hint">{frRoutesRecherche.credit(routes.map((route) => route.source))}</p>
     </div>
   );
 }

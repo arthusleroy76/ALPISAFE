@@ -4,7 +4,7 @@ import { formatHour, formatMoment, formatWhole } from "@/features/meteo-avalanch
 import type { TopPassage } from "@/features/preparation-sorties/logique/parcours/high-passage";
 import { dayParts, type LevelSummary, type Reading, type TopRead } from "@/features/preparation-sorties/logique/parcours/weather-top";
 import { duringText, nightWindow, outingWindow, uncoveredDays } from "@/features/preparation-sorties/logique/parcours/weather-top-values";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { topTexts as t } from "@/shared/i18n/fr-point-haut";
 
 const value = (found: number | null, unit: string) => (found === null ? t.missing : `${formatWhole(found)} ${unit}`);
@@ -12,12 +12,14 @@ const range = (low: number | null, high: number | null, unit: string) => (low ==
 /** Ce qui manque s'écrit à côté de la valeur : un extrême sur des heures manquantes n'est pas complet. */
 const holes = (text: string, missing: number, expected: number) => (missing > 0 ? `${text} (${t.holes(missing, expected)})` : text);
 
-export function TopValues({ top: { askedAt, day: outingDay, values }, passage, start, days }: {
+export function TopValues({ top: { askedAt, day: outingDay, values }, passage, start, days, passages }: {
   top: TopRead; passage: TopPassage | null;
   /** L'heure de départ saisie maintenant. */
   start: string;
   /** Nombre de jours de la sortie ; `null` : saisie illisible. */
   days: number | null;
+  /** Le bloc « Aux heures de passage », avant les limites et la source qui valent aussi pour lui. */
+  passages?: ReactNode;
 }) {
   const { timezone, night, basis, during } = values;
   const parts = dayParts(values);
@@ -112,6 +114,7 @@ export function TopValues({ top: { askedAt, day: outingDay, values }, passage, s
         );
       })}
       {passage && <p>{t.passage(passage.when, passage.start)}</p>}
+      {passages}
       <p className="hint">{t.stormFlat} {t.stormLimit} <a href="https://www.meteoalarm.org" rel="noopener">{t.vigilance}</a></p>
 
       <p className="hint">{t.limit}</p>

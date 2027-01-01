@@ -5,7 +5,7 @@ import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { scheduleCautions } from "@/features/preparation-sorties/logique/sortie/cautions";
 import { creditOf } from "@/features/programme/logique/programme";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { parseGpx } from "@/shared/gpx/parse";
 import { computeStats } from "@/shared/trace/stats";
 
@@ -39,7 +39,7 @@ describe("sens de parcours", () => {
     expect(creditOf({ ...place, unordered: true }).text).not.toContain(DIRECTION);
   });
   it("les lignes ajoutées en retard sont dites hors du classement", () => {
-    expect(fr.routes.lateAdded(1)).toBe("1 itinéraire ajouté à la fin de la liste, hors du classement par distance.");
-    expect(fr.routes.lateAdded(3)).toBe("3 itinéraires ajoutés à la fin de la liste, hors du classement par distance.");
+    expect(frRoutesRecherche.lateAdded(1)).toBe("1 itinéraire ajouté à la fin de la liste, hors du classement par distance.");
+    expect(frRoutesRecherche.lateAdded(3)).toBe("3 itinéraires ajoutés à la fin de la liste, hors du classement par distance.");
   });
 });

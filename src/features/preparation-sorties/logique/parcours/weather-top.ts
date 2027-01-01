@@ -7,6 +7,7 @@ import { FORECAST_DAYS, isTimezone, number, record } from "@/features/meteo-aval
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { pointKey } from "./bulletin";
+import type { Passages } from "./passages-stored";
 import { highPassage, severalDays, type TopPassage } from "./high-passage";
 import { trackKey } from "./terrain";
 
@@ -83,7 +84,8 @@ export const shiftDay = (day: string, days: number) => new Date(Date.parse(`${da
 /** Les jours à montrer : ceux du passage estimé au point haut, sinon celui du départ, ou chaque jour d'un séjour. */
 export const shownDays = (outingDay: string, passage: Pick<TopPassage, "days"> | null, trip = 1): string[] =>
   (passage ? [...new Set(passage.days)] : Array.from({ length: trip }, (_, i) => i)).map((offset) => shiftDay(outingDay, offset));
-export type TopRead = { askedAt: number; place: string; track: string; day: string; values: TopValues };
+/** `passages` : la météo aux heures de passage, relue à part par `readPassages`. */
+export type TopRead = { askedAt: number; place: string; track: string; day: string; values: TopValues; passages?: Passages };
 
 /** Empreinte de la trace : celle de `terrain.ts` (longueur et hachage), pour n'en garder qu'une. */
 export { trackKey };

@@ -16,6 +16,7 @@ import { fr } from "@/shared/i18n/fr";
 import { RescueSheet } from "@/features/preparation-sorties/composants/secours/RescueSheet";
 import { ForecastCopy } from "./ForecastCopy";
 import { ReviewBulletins } from "./ReviewBulletins";
+import { PassagesBlock } from "./Passages";
 import { TopValues } from "./TopValues";
 import { highPassage } from "@/features/preparation-sorties/logique/parcours/high-passage";
 import { topTexts } from "@/shared/i18n/fr-point-haut";
@@ -166,7 +167,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           <h2 id="prep-top">{topTexts.title}</h2>
           <div className="stack">
             {!done && isStale(review.top.askedAt, at) && <p className="notice notice-warn">{topTexts.old}</p>}
-            <TopValues top={review.top} passage={highPassage(outing)} start={departure(outing)} days={parseDays(outing.details.days)} />
+            <TopValues top={review.top} passage={highPassage(outing)} start={departure(outing)} days={parseDays(outing.details.days)} passages={<PassagesBlock outing={outing} askedAt={review.top.askedAt} links={!!edit} />} />
           </div>
         </section>
       )}

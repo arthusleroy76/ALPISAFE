@@ -3,10 +3,11 @@ import { hourDeltas, outingHours, shortHour, writtenValue, type DeltaId, type Ou
 import { formatAmount, formatWhole, weatherLabel, type Day, type Forecast, type Hour } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { passageForecast } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { More } from "@/ui/composants/More";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { fr } from "@/shared/i18n/fr";
 import type { PickedHour } from "./useWeather";
 
-const texts = fr.weather.timeline;
+const texts = frMeteoPoint.timeline;
 const VALUES: DeltaId[] = ["code", "temperature", "wind", "gusts", "precipitation", "snowfall", "freezing", "cloud"];
 
 type Props = {
@@ -60,7 +61,7 @@ export function WeatherTimeline({ day, forecast, window, passage, pick, onHour }
 
   return (
     <section className="wx-level stack" aria-labelledby="wx-compare-title" data-testid="weather-timeline">
-      <h3 id="wx-compare-title" className="wx-title">{fr.weather.levels.compare}</h3>
+      <h3 id="wx-compare-title" className="wx-title">{frMeteoPoint.levels.compare}</h3>
       <p className="hint">{texts.hint} <More label="Lecture de la frise">{texts.hintDetail} {texts.hintKeys} {texts.gustsScale(`${formatWhole(top)} km/h`)}</More></p>
       <fieldset className="wx-frise">
         <legend>{texts.legend(day.label)}</legend>

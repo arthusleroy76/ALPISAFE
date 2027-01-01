@@ -11,7 +11,7 @@ import { aroundScope, distanceText, fullDay, inArea, stateLine } from "@/feature
 import { CORRIDOR_RADII_M, nearby, type Nearby } from "@/features/refuges/logique/catalogue/corridor";
 import type { TrackSegment } from "@/shared/gpx/types";
 import { HUT_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { Segmented } from "@/ui/composants/Segmented";
@@ -38,7 +38,7 @@ function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: O
       {bothUnknown ? <span>{a.unknownStates}</span> : states.map((field) => <span key={field}>{stateLine(found, field, today)}</span>)}
       {found.missingSince && <span>{a.missing(fullDay(found.missingSince))}</span>}
       <div className="prep-links">
-        <a href={refugeLabels.sheetHref(found.id)} target="_blank" rel="noopener" aria-label={fr.routes.newTab(`${refugeLabels.sheet} : ${label}`)}>{fr.routes.newTab(refugeLabels.sheet)}</a>
+        <a href={refugeLabels.sheetHref(found.id)} target="_blank" rel="noopener" aria-label={frRoutesRecherche.newTab(`${refugeLabels.sheet} : ${label}`)}>{frRoutesRecherche.newTab(refugeLabels.sheet)}</a>
         {booking && <BookingLink booking={booking} words={refugeLabels.booking} limits={false} label={label} />}
         {onPick && found.name && <button type="button" className="button button-quiet button-petit" data-tone="valide" aria-label={t.choose(found.name)} onClick={() => onPick(found.name!, found.id)}>{a.choose}</button>}
       </div>

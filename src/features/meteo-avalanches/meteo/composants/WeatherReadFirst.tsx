@@ -1,5 +1,6 @@
 import { extremes, longDate, outingHours, outingWindow, phenomena, phenomenonText, shortHour, type DayView, type Extreme, type Notice, type Passage, type Total } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatAmount, formatMoment, formatWhole, roundPoint, type Day, type Hour } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { fr } from "@/shared/i18n/fr";
 import { readFirstTexts } from "@/shared/i18n/fr-meteo-lecture";
 import type { ShownForecast } from "./useWeather";
@@ -69,7 +70,7 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
 
   return (
     <section className="wx-level stack" aria-labelledby="wx-read-title" tabIndex={-1} data-testid="weather-read">
-      <h3 id="wx-read-title" className="wx-title">{fr.weather.levels.read}</h3>
+      <h3 id="wx-read-title" className="wx-title">{frMeteoPoint.levels.read}</h3>
       <WeatherAlerts notices={alerts} />
       {days.length > 0 && (
         <div className="field">

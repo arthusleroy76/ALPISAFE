@@ -21,7 +21,7 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { zoneTexts } from "@/shared/i18n/fr-point-haut";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { fr } from "@/shared/i18n/fr";
+import { frPrepareEtapes } from "@/shared/i18n/fr-prepare-etapes";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { pictoTexts as p, SIGN_LABELS } from "@/shared/i18n/fr-pictos";
 import { fetchBulletin, fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
@@ -34,7 +34,7 @@ import { focusShown, Reasons } from "./Reasons";
 /** À la demande : les fiches et leurs textes ne pèsent pas sur les autres étapes. */
 const TrackTerrainBlock = dynamic(() => import("./TrackTerrainBlock"), { ssr: false });
 const DangersBlock = dynamic(() => import("@/features/preparation-sorties/composants/dangers/DangersBlock"));
-const t = fr.prepare.conditions;
+const t = frPrepareEtapes.conditions;
 type Kind = TerrainNote["kind"];
 const blank = (kind: Kind): TerrainNote => ({ id: "", kind, text: "", observedOn: "", area: "", source: "", addedOn: "", signs: [] });
 

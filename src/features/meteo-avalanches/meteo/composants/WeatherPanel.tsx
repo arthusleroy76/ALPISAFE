@@ -5,7 +5,7 @@ import { outingWindow, samePoint, viewDay, weatherNotices, type Passage } from "
 import { groupByDay, isStale, roundPoint, upcoming, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { TrackSegment } from "@/shared/gpx/types";
 import { More } from "@/ui/composants/More";
-import { fr } from "@/shared/i18n/fr";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { providers } from "@/shared/providers";
 import { VigilanceFold } from "@/features/vigilances/composants/VigilanceFold";
 import { AvalancheBulletin } from "@/features/meteo-avalanches/avalanches/composants/AvalancheBulletin";
@@ -48,7 +48,7 @@ function Report({ weather, shown, now, passage, highPoint, segments, alerts, onB
 
   return (
     <section className="stack wx-report" aria-labelledby="forecast-title">
-      <h2 id="forecast-title">{fr.weather.forecastTitle}</h2>
+      <h2 id="forecast-title">{frMeteoPoint.forecastTitle}</h2>
       <WeatherReadFirst
         shown={shown} hours={hours} days={days} view={view} passage={passage} outingDate={outingDate} highPoint={highPoint} alerts={alerts}
         onDay={(key) => weather.pickDay(key, outingDate)} onBulletins={onBulletins}
@@ -94,23 +94,23 @@ export function WeatherPanel({
   return (
     <div className="stack wx-root">
       <section className="stack">
-        <h2>{fr.weather.title}</h2>
-        <p className="hint">{fr.weather.choose} <More>{fr.weather.sent}</More></p>
+        <h2>{frMeteoPoint.title}</h2>
+        <p className="hint">{frMeteoPoint.choose} <More>{frMeteoPoint.sent}</More></p>
         <div className="wx-choices">
-          <button type="button" className="button" onClick={onCenter}>{fr.weather.centerButton}</button>
-          {highPoint && <button type="button" className="button" onClick={() => weather.choose({ lat: highPoint.lat, lng: highPoint.lng })}>{fr.weather.highPointButton}</button>}
+          <button type="button" className="button" onClick={onCenter}>{frMeteoPoint.centerButton}</button>
+          {highPoint && <button type="button" className="button" onClick={() => weather.choose({ lat: highPoint.lat, lng: highPoint.lng })}>{frMeteoPoint.highPointButton}</button>}
         </div>
         {point && <p>Point choisi : <strong data-testid="weather-point">{written(point)}</strong></p>}
         {point && (!current || stale) && (
-          <button type="button" className="button button-primary" disabled={step === "asking"} onClick={() => void ask()}>{fr.weather.askButton}</button>
+          <button type="button" className="button button-primary" disabled={step === "asking"} onClick={() => void ask()}>{frMeteoPoint.askButton}</button>
         )}
-        <p role="status" className="hint">{step === "asking" ? fr.weather.asking : ""}</p>
-        {step === "asking" && shown && <p className="hint">{fr.weather.waiting}</p>}
+        <p role="status" className="hint">{step === "asking" ? frMeteoPoint.asking : ""}</p>
+        {step === "asking" && shown && <p className="hint">{frMeteoPoint.waiting}</p>}
       </section>
       {(!shown || folded) && <WeatherAlerts notices={alerts} />}
       {shown && (folded ? (
         <details className="more wx-details wx-previous">
-          <summary className="button button-quiet button-petit">{current ? fr.weather.pendingReport(written(shown.point)) : fr.weather.previousReport(written(shown.point))}</summary>
+          <summary className="button button-quiet button-petit">{current ? frMeteoPoint.pendingReport(written(shown.point)) : frMeteoPoint.previousReport(written(shown.point))}</summary>
           <Report weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} segments={segments} alerts={[]} onBulletins={null} />
         </details>
       ) : (

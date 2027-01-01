@@ -3,7 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
-import { fr } from "@/shared/i18n/fr";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { providers } from "@/shared/providers";
@@ -28,7 +28,7 @@ export default function OutilGpxPage() {
     ...frExplorateur.privacy(providers.accounts.enabled),
     ...t.confidentialite,
     ...(providers.refuges.enabled ? [t.confidentialiteRefuges] : []),
-    ...(providers.weather.enabled ? [fr.weather.sent] : []),
+    ...(providers.weather.enabled ? [frMeteoPoint.sent] : []),
   ];
   return (
     <>

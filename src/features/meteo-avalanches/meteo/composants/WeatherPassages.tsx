@@ -1,7 +1,7 @@
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { passageForecast } from "@/features/meteo-avalanches/meteo/logique/passage";
 import type { Passage } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { fr } from "@/shared/i18n/fr";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { Cells } from "./WeatherCells";
 import type { ShownForecast } from "./useWeather";
 
@@ -11,10 +11,10 @@ export function WeatherPassages({ shown, passage }: { shown: ShownForecast; pass
   const answer = passageForecast(shown.forecast, passage.input, passage.rows);
   return (
     <section className="stack" aria-labelledby="passage-title" data-testid="passage-weather">
-      <h4 id="passage-title">{fr.weather.passage.title}</h4>
-      <p className="hint">{fr.weather.passage.note}</p>
+      <h4 id="passage-title">{frMeteoPoint.passage.title}</h4>
+      <p className="hint">{frMeteoPoint.passage.note}</p>
       {answer.status !== "ok" ? (
-        <p className="notice notice-warn">{fr.weather.passage[answer.status]}</p>
+        <p className="notice notice-warn">{frMeteoPoint.passage[answer.status]}</p>
       ) : (
         <table className="forecast passage">
           <caption>Prévision du point choisi, à l’heure estimée de chaque passage</caption>
@@ -28,7 +28,7 @@ export function WeatherPassages({ shown, passage }: { shown: ShownForecast; pass
                   {stop.name}
                   <small>{stop.time === null ? "" : `vers ${formatMoment(stop.time, timezone)}`}</small>
                 </th>
-                {stop.hour ? <Cells hour={stop.hour} /> : <td colSpan={4}>{fr.weather.passage[stop.missing ?? "hors-prevision"]}</td>}
+                {stop.hour ? <Cells hour={stop.hour} /> : <td colSpan={4}>{frMeteoPoint.passage[stop.missing ?? "hors-prevision"]}</td>}
               </tr>
             ))}
           </tbody>
