@@ -691,8 +691,9 @@ test("zone sans réponse : les sources sont nommées, jamais « aucun itinérair
   await expect(zone).toContainText(/Demandé le .+ à \d+\sh\s\d\d · camptocamp et OpenStreetMap\./);
   await expect(zone).not.toContainText("Aucun itinéraire");
   // Deux avis, deux nappes séparées : collés, ils se lisaient comme un seul.
-  const [first, second] = await Promise.all((await zone.getByRole("alert").all()).map((alert) => alert.boundingBox()));
-  expect(second!.y - (first!.y + first!.height)).toBeGreaterThanOrEqual(8);
+  // Lus dans la même image : ils montent à leur apparition, et deux lectures séparées faussent l'écart.
+  const gap = await zone.getByRole("alert").evaluateAll(([first, second]) => second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(8);
 });
 
 test("zone : une source manque, la liste de l'autre reste et la manquante est nommée", async ({ page, network }) => {
