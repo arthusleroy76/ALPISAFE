@@ -394,3 +394,7 @@ Hors du lot, à reprendre :
   bloc pour un départ d'avant 2 h ou 3 h. Le bloc a raison.
 - « Orage à 15 h » du point haut (`weather-top-values.ts`) porte en fait sur 14 h à 15 h.
 - Code 97 et grêle dans les valeurs du point haut (`TopValues`) : à vérifier.
+
+## Les portions du bulletin sur la carte de « Préparer » (01/01/2027)
+
+Fait (branche `carte/portions-du-bulletin-dans-preparer`, pas en ligne) : à l'étape Conditions, la petite carte élargit les portions citées par le bulletin, avec sa légende ; le bloc et « Relire » disent le seuil d'environ 25°. Conception : `superpowers/specs/2027-01-01-portions-du-bulletin-dans-preparer-design.md`. **Reste** : essai sur un vrai téléphone et avec de vrais bulletins en saison ; autre navigateur que Chromium ; le texte `how` du croisement de l'ancienne carte (`fr-avalanche.ts`) ne dit pas les 25°.
