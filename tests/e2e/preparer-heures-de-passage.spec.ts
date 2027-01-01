@@ -87,7 +87,12 @@ test("départ modifié : les heures gardées sont à relire, dans Météo et dan
   await step(page, "Relire").click();
   await expect(passages(page)).toContainText("ces heures sont à relire");
   await expect(passages(page).getByRole("listitem")).toHaveCount(0);
+  // La réponse est encore en mémoire : les heures suivent tout de suite, et le bloc dit de relire pour les garder.
   await step(page, "Météo").click();
+  await expect(passages(page)).toContainText("Relis la prévision pour garder ces heures avec la sortie.");
+  await expect(passages(page).getByRole("listitem").first()).toContainText("Passage estimé vers 9 h.");
+  // Sans elle, la copie d’un autre départ n’est plus montrée.
+  await page.reload();
   await expect(passages(page)).toContainText("ces heures sont à relire");
   await expect(passages(page).getByRole("listitem")).toHaveCount(0);
   await page.getByRole("button", { name: "Relire aux altitudes" }).click();

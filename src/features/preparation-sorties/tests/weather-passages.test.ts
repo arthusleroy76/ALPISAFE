@@ -275,7 +275,7 @@ describe("phrases d'un point", () => {
     expect(text()).toEqual([
       "Passage estimé vers 8 h.",
       "Prévision de 8 h à 9 h.",
-      "Lue au point bas de ta trace, à 1\u202f500 m. Ce point est à 1\u202f500 m.",
+      "Lue au point bas de ta trace, à 1\u202f500\u00a0m. Ce point est à 1\u202f500\u00a0m.",
       "Température : à −5 °C",
       "Vent : jusqu’à 20 km/h, rafales jusqu’à 40 km/h",
       "Précipitations : jusqu’à 0 mm en une heure",
@@ -287,11 +287,11 @@ describe("phrases d'un point", () => {
     const near = text({ alt: 1800, values });
     expect(near).toContain("Température : à −5 °C");
     expect(near).toContain("Précipitations : jusqu’à 2 mm en une heure, dont neige fraîche jusqu’à 1,5 cm en une heure");
-    expect(near[2]).toContain("300 m plus haut.");
+    expect(near[2]).toContain("300\u00a0m plus haut.");
     const far = text({ alt: 1199, values });
     expect(far).toContain("Température : non montrée, l’altitude lue est trop différente (plus de 300 m).");
     expect(far).toContain("Précipitations : jusqu’à 2 mm en une heure");
-    expect(far[2]).toContain("301 m plus bas.");
+    expect(far[2]).toContain("301\u00a0m plus bas.");
     expect(far.join(" ")).toContain("rafales jusqu’à 40 km/h");
   });
   it("la distance s'écrit dès 2 km", () => {

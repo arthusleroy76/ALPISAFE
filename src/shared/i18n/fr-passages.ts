@@ -12,8 +12,8 @@ export const frPassages = {
   hours: (from: string, to: string) => `Prévision de ${from} à ${to}.`,
   roles: { low: "point bas", mid: "milieu", high: "point haut" },
   readAt: (role: string, level: string, point: string, gap: string, above: boolean) =>
-    `Lue au ${role} de ta trace, à ${level} m. Ce point est à ${point} m : ${gap} m ${above ? "plus haut" : "plus bas"}.`,
-  readAtSame: (role: string, level: string, point: string) => `Lue au ${role} de ta trace, à ${level} m. Ce point est à ${point} m.`,
+    `Lue au ${role} de ta trace, à ${level}\u00a0m. Ce point est à ${point}\u00a0m : ${gap}\u00a0m ${above ? "plus haut" : "plus bas"}.`,
+  readAtSame: (role: string, level: string, point: string) => `Lue au ${role} de ta trace, à ${level}\u00a0m. Ce point est à ${point}\u00a0m.`,
   away: (km: string) => `Lue à ${km} km de ce point, à vol d’oiseau.`,
   temperature: (value: string) => `Température : ${value}`,
   range: (low: string, high: string) => (low === high ? `à ${low} °C` : `de ${low} à ${high} °C`),
