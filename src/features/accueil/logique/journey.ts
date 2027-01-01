@@ -36,8 +36,10 @@ export function homeJourney(sections: number): Stop[] {
     const next = Math.max(1, ALONG.findIndex((stop) => stop.along >= along));
     const [a, b] = [ALONG[next - 1], ALONG[next]];
     const t = (along - a.along) / (b.along - a.along);
-    // La scène se met de l'autre côté du texte, qui alterne.
-    return { ...stopAt([a, b], 0, t), shift: i % 2 ? -0.11 : 0.11 };
+    // La scène se met de l'autre côté du texte, qui alterne. À la deuxième catégorie elle reste centrée : décalée à
+    // droite, elle ouvrirait à gauche un ciel où le titre, qui se couche à ce moment, dépasserait.
+    const side = i % 2 ? 0.11 : -0.11;
+    return { ...stopAt([a, b], 0, t), shift: i === 1 ? 0 : side };
   });
   return [START, ...middle, OVERVIEW];
 }
