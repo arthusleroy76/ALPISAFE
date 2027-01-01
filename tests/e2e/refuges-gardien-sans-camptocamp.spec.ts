@@ -668,6 +668,8 @@ test("envoi et relecture en panne : l'écran dit qu'il n'est peut-être plus à 
 test("droit retiré pendant l'usage : retour à la liste, dit", async ({ page }) => {
   const base = await open(page);
   await expect(page.getByRole("heading", { level: 2, name: "Refuge Fictif des Essais" })).toBeVisible();
+  // Les déclarations sont lues : une lecture encore en route serait refusée, et la page fermerait le refuge avant le clic.
+  await expect(field(page, "Ouverture du refuge")).toContainText("Rien de déclaré");
   base.revoked = true;
   await press(page, "Ouverture du refuge", "Refuge fermé");
   await expect(page.getByText("Tu n’as plus le droit de modifier « Refuge Fictif des Essais » (2 500 m · FR).")).toBeVisible();
