@@ -26,3 +26,9 @@
 ## Coût
 
 3 appels Open-Meteo par demande au plus (voir `docs/sources-et-licences.md`).
+
+## Dans « Préparer » (01/01/2027)
+
+- Même bloc et mêmes phrases à l'étape Météo, en repli après « Heure par heure », dès que la trace donne des étages, même sans prévision lue.
+- Rien n'est gardé avec la sortie, rien dans « Relire » ni hors ligne. Changer de jour ou lire la prévision garde le résultat ; une autre trace ou d'autres altitudes le retirent.
+- Titre de la liste en `h3` dans « Préparer » (`h4` sur l'ancienne carte).

@@ -1,6 +1,4 @@
-import dynamic from "next/dynamic";
-import { useState } from "react";
-import { traceLevels, type Level } from "@/features/meteo-avalanches/meteo/logique/levels";
+import { traceLevels } from "@/features/meteo-avalanches/meteo/logique/levels";
 import type { Day, Hour } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { MODELS, formatMoment, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { highestElevation } from "@/features/meteo-avalanches/meteo/logique/aloft";
@@ -14,22 +12,9 @@ import { AloftSection } from "./AloftSection";
 import { AltitudeLevels } from "./AltitudeLevels";
 import { EnsembleRange } from "./EnsembleRange";
 import { ModelComparison } from "./ModelComparison";
+import { PastDaysFold } from "./PastDaysFold";
 import { Row } from "./WeatherCells";
 import type { ShownForecast } from "./useWeather";
-
-const PastDaysMissing = () => <p role="alert" className="notice">{altitudeTexts.pastDaysNotLoaded}</p>;
-// Téléchargé à l'ouverture du bloc : il ne sert qu'avec une trace.
-const PastDays = dynamic(() => import("./PastDays").then((module) => module.PastDays).catch(() => PastDaysMissing));
-
-function PastDaysFold({ levels }: { levels: Level[] }) {
-  const [opened, setOpened] = useState(false);
-  return (
-    <details className="more wx-details" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
-      <summary className="button button-quiet button-petit">{altitudeTexts.pastDays}</summary>
-      {opened && <PastDays levels={levels} />}
-    </details>
-  );
-}
 
 /** Niveau 3 : blocs repliés. Rien de ce qui est dedans ne part tant que la personne ne le demande pas. */
 export function WeatherDeeper({ shown, day, point, now, segments }: { shown: ShownForecast; day: Day | null; point: Point; now: number; segments: TrackSegment[] | null }) {
@@ -76,7 +61,7 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
           )}
         </>
       )}
-      {trace?.status === "ok" && <PastDaysFold key={trace.levels.map((level) => `${level.lat},${level.lng}`).join(";")} levels={trace.levels} />}
+      {trace?.status === "ok" && <PastDaysFold key={trace.levels.map((level) => `${level.lat},${level.lng}`).join(";")} levels={trace.levels} className="more wx-details" summaryClassName="button button-quiet button-petit" />}
       <details className="more wx-details">
         <summary className="button button-quiet button-petit">{labels.models}</summary>
         <p className="hint">{fr.weather.models}</p>
