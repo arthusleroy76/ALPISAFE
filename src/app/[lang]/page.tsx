@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: "#000000" };
 
 type Action = { label: string; href: string };
 
-/** Une catégorie par écran, et seulement celles qui mènent quelque part sur cette installation. */
+/** Les catégories de l'accueil : seulement celles qui mènent quelque part sur cette installation. */
 function actions(): Action[] {
   const weather = providers.weather.enabled;
   return [
@@ -59,7 +59,7 @@ function Categories() {
           <h2 className="revele" tabIndex={i === 1 ? -1 : undefined}>
             <IntentLink href={href} className={i ? "button" : "button button-primary"} data-tone={i ? undefined : "valide"}>{label}</IntentLink>
           </h2>
-          {i === 0 && <a className="defile" href="#suite" data-defile="">Défile<span className="defile-piste" aria-hidden="true" /></a>}
+          {i === 0 && <a className="defile" href="#suite" data-defile="">Défile<span className="defile-fleche"><Icon name="arrowDown" size={28} /></span></a>}
         </li>
       ))}
     </ul>

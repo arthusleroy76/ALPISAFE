@@ -38,9 +38,11 @@
 .hero h1 { max-width: min(100%, 7.2em); font-size: clamp(3.4rem, 9.6vw, 9rem); font-weight: 400; line-height: .84; letter-spacing: -.05em; padding-bottom: .06em; text-wrap: balance; }
 .traduction { margin: .9rem 0 0; font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.2; letter-spacing: -.02em; }
 
-/* Une catégorie par écran, à gauche puis à droite, sous le point rouge qui reste vers le milieu. */
+/* Les catégories se suivent à un demi-écran l'une de l'autre, à gauche puis à droite, sous le point rouge qui reste vers
+   le milieu : la précédente se voit encore en haut. Sur un écran bas, elles se rapprochent pour qu'elle y reste entière. */
 .actions { margin: 0; padding: 0; list-style: none; }
-.actions li { align-items: flex-end; padding-bottom: 20svh; }
+.actions li { min-height: min(50svh, 100svh - 2 * (var(--avant, 5svh) + 2 * var(--cat) + .5rem)); align-items: flex-end; padding-block: 1rem 5svh; }
+.actions li:nth-child(2) { --avant: var(--sous-cat); }
 .actions li:nth-child(even) { justify-content: flex-end; }
 .actions li:first-child { min-height: max(28svh, var(--premiere)); padding-block: 1rem var(--sous-cat); }
 .actions h2 { margin: 0; font-size: var(--cat); font-weight: 300; letter-spacing: -.045em; line-height: 1; }
@@ -48,10 +50,11 @@
 .actions .button { --bouton-fond: color-mix(in srgb, var(--as-ink) 14%, rgb(6 8 10 / .84)); min-height: 56px; padding: .5em .8em; font: inherit; text-align: left; }
 .actions .button-primary { --bouton-fond: var(--ton-fond); font-weight: 500; }
 
-/* Invitation à défiler, en bas du premier écran : le point rouge descend, comme sur la trace. */
+/* Invitation à défiler, en bas du premier écran : la flèche descend, sort et revient par le haut. */
 .defile { position: absolute; z-index: 1; right: var(--gutter); bottom: var(--sous-cat); display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: 0 1rem 0 1.2rem; border-radius: 75px; background: rgb(0 0 0 / .72); color: #fff; font-size: 1rem; text-decoration: none; }
-.defile-piste { width: 6px; height: 32px; border-radius: 75px; background: rgb(255 255 255 / .22); overflow: hidden; }
-.defile-piste::after { content: ""; display: block; width: 6px; height: 12px; border-radius: inherit; background: var(--as-thread); }
+.defile-fleche { display: grid; overflow: hidden; }
+/* La deuxième catégorie est apparue : l'invitation a servi. */
+.actions:has(li:nth-child(2) > [data-vu]) .defile:not(:focus-visible) { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
 
 .fin.etage { align-items: flex-end; padding-bottom: max(5rem, 12vh); }
 .limite { max-width: 40rem; font-size: clamp(1.25rem, 2.3vw, 1.9rem); font-weight: 300; line-height: 1.4; color: rgb(255 255 255 / .9); }
@@ -82,8 +85,8 @@
 .etage { scroll-snap-align: center; scroll-snap-stop: always; }
 .hero.etage { scroll-snap-align: start; scroll-margin-top: var(--header-h); }
 .actions li:first-child, .fin.etage, .accueil ~ .site-footer { scroll-snap-align: end; }
-.accueil[data-anime] .defile-piste::after { animation: defile 2.2s var(--ease) infinite; }
-@keyframes defile { from { translate: 0 -12px; } 45%, 75% { translate: 0 20px; } to { translate: 0 32px; } }
+.accueil[data-anime] .defile-fleche svg { animation: defile 1.8s var(--ease) infinite; }
+@keyframes defile { from { translate: 0 -100%; } 35%, 65% { translate: 0 0; } to { translate: 0 100%; } }
 
 /* Apparitions : uniquement quand le mouvement est permis (`data-anime`). */
 .accueil[data-anime] .revele { opacity: 0; translate: 0 40px; }
