@@ -20,6 +20,13 @@ const MAX_POINTS = 6000;
 /** Au-delà de 120 km, le pas s'élargit ; le pas utilisé est dit à l'écran. */
 export const terrainStep = (totalM: number) => Math.max(STEP_M, Math.ceil(totalM / MAX_POINTS));
 
+/** La mesure des `atM` d'une lecture : segments d'au moins deux points, et le pas tiré de leur longueur. */
+export function measureTrack(segments: Array<{ points: LatLon[] }>): { lines: LatLon[][]; stepM: number } {
+  const lines = segments.map((segment) => segment.points.map(({ lat, lon }) => ({ lat, lon }))).filter((line) => line.length > 1);
+  const total = lines.reduce((sum, line) => sum + line.slice(1).reduce((m, point, i) => m + haversineM(line[i], point), 0), 0);
+  return { lines, stepM: terrainStep(total) };
+}
+
 export function sampleTrack(segments: LatLon[][], stepM: number): TrackPoint[] {
   let atM = 0;
   return segments.flatMap((segment, index) => {
