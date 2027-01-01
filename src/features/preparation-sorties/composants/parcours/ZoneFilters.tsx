@@ -4,11 +4,11 @@ import { Bounds } from "@/features/itineraires/composants/RoutesFilters";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { filterOptions, NO_FILTERS, type Criterion, type Filtered, type RouteFilters } from "@/features/itineraires/logique/filters";
 import { GRADE_ORDER, SCALES, type ScaleEntry } from "@/features/itineraires/logique/scale-order";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { frFiltres as t } from "@/shared/i18n/fr-filtres";
 import { frTraces } from "@/shared/i18n/fr-traces";
 
-const f = fr.routes.filters;
+const f = frRoutesRecherche.filters;
 const TOGGLE = "zone-filters-toggle";
 const GROUPS: Array<[ScaleEntry["group"], string]> = [["difficulty", t.difficulty], ["other", t.other]];
 
@@ -53,7 +53,7 @@ export function ZoneFilters({ routes, filters, result, open, onToggle, onChange 
                 <span>{f.activity}</span>
                 <select value={filters.activity} onChange={(event) => set({ activity: event.target.value })}>
                   <option value="">{f.all}</option>
-                  {options.activities.map((id) => <option key={id} value={id}>{fr.routes.activities[id] ?? id.replaceAll("_", " ")}</option>)}
+                  {options.activities.map((id) => <option key={id} value={id}>{frRoutesRecherche.activities[id] ?? id.replaceAll("_", " ")}</option>)}
                 </select>
               </label>
             </div>

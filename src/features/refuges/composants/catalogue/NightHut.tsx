@@ -11,7 +11,7 @@ import { bookingLink } from "@/features/refuges/logique/booking";
 import { httpsLink } from "@/features/refuges/logique/opening";
 import { parisDay } from "@/features/refuges/logique/paris-day";
 import { StructureSearch } from "@/features/refuges/composants/StructureSearch";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
 import { catalogueTexts, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
@@ -114,7 +114,7 @@ export function NightInfo({ structure, today }: { structure: Structure; today: s
       </dl>
       <div className="prep-links">
         {booking && <BookingLink booking={booking} words={refugeLabels.booking} limits={false} label={nameOf(structure)} />}
-        <a href={refugeLabels.sheetHref(structure.id)} target="_blank" rel="noopener">{fr.routes.newTab(refugeLabels.sheet)}</a>
+        <a href={refugeLabels.sheetHref(structure.id)} target="_blank" rel="noopener">{frRoutesRecherche.newTab(refugeLabels.sheet)}</a>
       </div>
       <p className="hint">{booking ? bookingLimits(refugeLabels.booking, [booking.tool]) : refugeLabels.booking.access}</p>
     </>

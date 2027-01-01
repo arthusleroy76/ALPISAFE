@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/itineraires/c2c/route";
 import { c2cSource } from "@/features/itineraires/donnees/routes-server";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 
 const ask = (query: string) => GET(new Request(`https://alpisafe.exemple.test/api/itineraires/c2c?${query}`));
 
@@ -50,7 +50,7 @@ describe("relais /api/itineraires/c2c", () => {
 
 describe("texte « Ce qui part » des itinéraires", () => {
   it("ne parle du serveur d'AlpiSafe que si camptocamp est demandé", () => {
-    expect(fr.routes.sent("camptocamp et OpenStreetMap", true)).toContain("par le serveur d’AlpiSafe");
-    expect(fr.routes.sent("OpenStreetMap", false)).not.toContain("serveur");
+    expect(frRoutesRecherche.sent("camptocamp et OpenStreetMap", true)).toContain("par le serveur d’AlpiSafe");
+    expect(frRoutesRecherche.sent("OpenStreetMap", false)).not.toContain("serveur");
   });
 });

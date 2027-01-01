@@ -7,6 +7,7 @@ import { TextPage } from "@/ui/layout/TextPage";
 import { COMPARE_MODELS } from "@/features/meteo-avalanches/meteo/logique/compare";
 import { availableWeatherLayers } from "@/features/meteo-avalanches/meteo/logique/layer-state";
 import { WEATHER_LIMITS } from "@/features/meteo-avalanches/meteo/logique/layers";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { fr } from "@/shared/i18n/fr";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { meteoTexts } from "@/shared/i18n/fr-meteo";
@@ -101,7 +102,7 @@ export default function OutilMeteoPage() {
         <section aria-labelledby="confidentialite">
           <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
           <ul>
-            <li>{fr.weather.sent}</li>
+            <li>{frMeteoPoint.sent}</li>
             <li>{frExplorateur.privacy(providers.accounts.enabled).join(" ")}</li>
           </ul>
         </section>

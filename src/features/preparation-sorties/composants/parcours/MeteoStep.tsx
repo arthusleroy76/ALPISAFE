@@ -14,6 +14,7 @@ import { addDays, copyForDay, localDay, reach } from "@/features/preparation-sor
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { FORECAST_DAYS, formatMoment, groupByDay, isStale, roundPoint } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { zonedTime } from "@/features/meteo-avalanches/meteo/logique/passage";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { fr } from "@/shared/i18n/fr";
 import { providers } from "@/shared/providers";
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
@@ -120,7 +121,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
             {readButton(read ? t.reread : t.read, true)}
             {range.status !== "in" && changeDate}
           </div>
-          <p className="hint">{fr.weather.sentShort}</p>
+          <p className="hint">{frMeteoPoint.sentShort}</p>
           {trace.sent && readable && <p className="hint">{trace.sent}</p>}
         </div>
       ) : (

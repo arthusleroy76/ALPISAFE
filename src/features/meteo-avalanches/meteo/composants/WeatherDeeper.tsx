@@ -3,7 +3,7 @@ import type { Day, Hour } from "@/features/meteo-avalanches/meteo/logique/foreca
 import { MODELS, formatMoment, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { highestElevation } from "@/features/meteo-avalanches/meteo/logique/aloft";
 import type { TrackSegment } from "@/shared/gpx/types";
-import { fr } from "@/shared/i18n/fr";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { aloftTexts } from "@/shared/i18n/fr-aloft";
 import { altitudeTexts } from "@/shared/i18n/fr-altitude";
 import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
@@ -21,13 +21,13 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
   const { forecast, runs } = shown;
   const { timezone } = forecast;
   const moment = (time: number) => formatMoment(time, timezone);
-  const labels = fr.weather.deeper;
+  const labels = frMeteoPoint.deeper;
   const trace = segments ? traceLevels(segments) : null;
   const traceTop = highestElevation(segments);
   const top = traceTop === null ? { elevation: forecast.elevation, source: "point" as const } : { elevation: traceTop, source: "trace" as const };
   return (
     <section className="wx-level stack" aria-labelledby="wx-deeper-title">
-      <h3 id="wx-deeper-title" className="wx-title">{fr.weather.levels.deeper}</h3>
+      <h3 id="wx-deeper-title" className="wx-title">{frMeteoPoint.levels.deeper}</h3>
       {day && (
         <>
           <details className="more wx-details">
@@ -39,7 +39,7 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
               </thead>
               <tbody>{day.hours.map((hour: Hour) => <Row key={hour.time} hour={hour} timezone={timezone} />)}</tbody>
             </table>
-            <p className="hint">{fr.weather.legend}</p>
+            <p className="hint">{frMeteoPoint.legend}</p>
           </details>
           <details className="more wx-details">
             <summary className="button button-quiet button-petit">{altitudeTexts.title}</summary>
@@ -64,7 +64,7 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
       {trace?.status === "ok" && <PastDaysFold key={trace.levels.map((level) => `${level.lat},${level.lng}`).join(";")} levels={trace.levels} className="more wx-details" summaryClassName="button button-quiet button-petit" />}
       <details className="more wx-details">
         <summary className="button button-quiet button-petit">{labels.models}</summary>
-        <p className="hint">{fr.weather.models}</p>
+        <p className="hint">{frMeteoPoint.models}</p>
         <ul className="forecast-models">
           {MODELS.map((model) => {
             const run = runs[model.id];

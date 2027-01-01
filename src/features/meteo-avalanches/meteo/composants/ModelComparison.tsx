@@ -7,7 +7,7 @@ import { formatHour, formatMoment, type Day, type Point } from "@/features/meteo
 import { fetchComparison, type ComparisonAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
 import { SPREAD_THRESHOLDS } from "@/features/meteo-avalanches/meteo/logique/levels";
 import { formatValue, spreadNotes } from "@/features/meteo-avalanches/meteo/logique/spread-text";
-import { fr } from "@/shared/i18n/fr";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
 
 type Step = "idle" | "asking" | "busy" | "failed";
@@ -22,7 +22,7 @@ export function ModelComparison({ point, day, timezone, compact = false }: { poi
   const [valueId, setValueId] = useState<CompareValueId>(COMPARE_VALUES[0].id);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef(0);
-  const texts = fr.weather.compare;
+  const texts = frMeteoPoint.compare;
   const answer = answers[group] ?? null;
   const models = GROUP_MODELS[group];
   const fine = group === "fine";

@@ -3,11 +3,10 @@
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { filterOptions, NO_FILTERS, type Criterion, type Filtered, type Range, type RouteFilters } from "@/features/itineraires/logique/filters";
 import { GRADE_ORDER } from "@/features/itineraires/logique/scale-order";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { frTraces } from "@/shared/i18n/fr-traces";
 
-const t = fr.routes;
-const f = t.filters;
+const f = frRoutesRecherche.filters;
 
 const toNumber = (text: string): number | null => {
   const value = text.trim() === "" ? null : Number(text);
@@ -63,7 +62,7 @@ export function RoutesFilters({ routes, filters, result, open, onToggle, onChang
               <span>{f.activity}</span>
               <select value={filters.activity} onChange={(event) => set({ activity: event.target.value })}>
                 <option value="">{f.all}</option>
-                {options.activities.map((id) => <option key={id} value={id}>{t.activities[id] ?? id.replaceAll("_", " ")}</option>)}
+                {options.activities.map((id) => <option key={id} value={id}>{frRoutesRecherche.activities[id] ?? id.replaceAll("_", " ")}</option>)}
               </select>
             </label>
           </div>

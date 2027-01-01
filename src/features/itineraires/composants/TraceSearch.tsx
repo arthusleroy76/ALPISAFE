@@ -8,6 +8,7 @@ import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { activityIconOf } from "@/features/itineraires/logique/activity-icon";
 import type { Place, SearchSource } from "@/shared/recherche-lieux/places";
 import { formatElevation } from "@/shared/trace/format";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { fr } from "@/shared/i18n/fr";
 import { searchTexts } from "@/shared/i18n/fr-lieux";
 import { routeFacts, traceSearch as t } from "@/shared/i18n/fr-recherche";
@@ -15,7 +16,7 @@ import { providers } from "@/shared/providers";
 import { SEARCH_SOURCES, type PlaceSearch } from "@/shared/recherche-lieux/usePlaceSearch";
 
 const C2C_ENABLED = providers.routes.c2c.enabled;
-const activitiesOf = (route: RouteSummary) => route.activities.map((a) => fr.routes.activities[a] ?? a.replaceAll("_", " ")).join(", ");
+const activitiesOf = (route: RouteSummary) => route.activities.map((a) => frRoutesRecherche.activities[a] ?? a.replaceAll("_", " ")).join(", ");
 /** Ce qui permet de comparer deux lignes : tracé ou non, puis les chiffres que la source donne. */
 const figuresOf = (route: RouteSummary) =>
   [

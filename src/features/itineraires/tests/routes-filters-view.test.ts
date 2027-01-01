@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { RoutesFilters } from "@/features/itineraires/composants/RoutesFilters";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { NO_FILTERS } from "@/features/itineraires/logique/filters";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 
-const t = fr.routes.filters;
+const t = frRoutesRecherche.filters;
 
 /** Les choix des deux bornes, tels que l'ancienne carte les écrit pour cette échelle. */
 function bounds(scale: string, values: string[]): { from: string[]; to: string[] } {

@@ -13,6 +13,7 @@ import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatMoment, groupByDay, isStale, roundPoint } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { zonedTime } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { fr } from "@/shared/i18n/fr";
 import { aloftTexts } from "@/shared/i18n/fr-aloft";
 import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
@@ -146,7 +147,7 @@ export function ForecastView() {
       {shown ? <DayView shown={shown} place={place} /> : (
         <div className="prep-ask">
           <button type="button" className="button button-primary" disabled={weather.step === "asking"} onClick={() => void weather.ask(point)}>{t.read}</button>
-          <p className="hint">{fr.weather.sentShort}</p>
+          <p className="hint">{frMeteoPoint.sentShort}</p>
         </div>
       )}
       <details className="prep-hourly" data-testid="weather-sites" onToggle={(event) => event.currentTarget.open && setSitesOpened(true)}>

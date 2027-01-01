@@ -2,7 +2,7 @@
 
 import { closuresNear, NEAR_TRACE_M, periodState, type Closure } from "@/features/itineraires/logique/closures";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
-import { fr } from "@/shared/i18n/fr";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { frClosures as t } from "@/shared/i18n/fr-traces";
 import type { Closures } from "./useClosures";
 
@@ -49,7 +49,7 @@ export default function SwissClosures({ closures, search, lines, partial, title 
   const found = answer && answer !== "asking" && answer.status === "ok" ? answer : null;
   const sorted = found && closuresNear(found.closures, lines);
   const farther = sorted ? found!.closures.filter((closure) => !sorted.near.includes(closure)) : [];
-  const problem = !answer || answer === "asking" || answer.status === "ok" ? null : answer.status === "unloaded" ? fr.routes.unloaded : t[answer.status];
+  const problem = !answer || answer === "asking" || answer.status === "ok" ? null : answer.status === "unloaded" ? frRoutesRecherche.unloaded : t[answer.status];
   const item = (closure: Closure) => (
     <Item key={closure.id} closure={closure} title={title} today={swissDay.format(found!.readAt)} detourOnly={sorted!.detourOnly.includes(closure.id)} />
   );

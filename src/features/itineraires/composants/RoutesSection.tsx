@@ -20,6 +20,7 @@ import { PublicCredits } from "./PublicCredits";
 import { entersSwitzerland } from "@/features/itineraires/logique/closures";
 import type { Closures } from "./useClosures";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { fr } from "@/shared/i18n/fr";
 import { frTraces } from "@/shared/i18n/fr-traces";
 import { frChoix } from "@/shared/i18n/fr-comparateur";
@@ -35,21 +36,21 @@ type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
 type Segments = RouteDetails["segments"];
 
 const t = fr.routes;
-const sheetBusy = { ...t.sheetBusy, ...frTraces.sheetBusy };
-const noTraceSheet = { ...t.noTraceSheet, ...frTraces.noTraceSheet };
-const sheetSource = { ...t.sheetSource, ...frTraces.sheetSource };
+const sheetBusy = { ...frRoutesRecherche.sheetBusy, ...frTraces.sheetBusy };
+const noTraceSheet = { ...frRoutesRecherche.noTraceSheet, ...frTraces.noTraceSheet };
+const sheetSource = { ...frRoutesRecherche.sheetSource, ...frTraces.sheetSource };
 const RoutePrep = dynamic(() => import("./RoutePrep"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 /** Chargé à l'ouverture seulement : le budget de poids de la carte est presque plein. */
 const RouteComparator = dynamic(() => import("./RouteComparator"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 const SwissClosures = dynamic(() => import("./SwissClosures"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 
-const activitiesOf = (route: RouteSummary) => route.activities.map((a) => t.activities[a] ?? a.replaceAll("_", " ")).join(", ");
+const activitiesOf = (route: RouteSummary) => route.activities.map((a) => frRoutesRecherche.activities[a] ?? a.replaceAll("_", " ")).join(", ");
 /** Chaque cotation avec son échelle, telle que la source l'écrit ; jamais de note déduite. */
 const gradesOf = (route: RouteSummary, short = false) => (route.grades.length ? route.grades.map((g) => (short ? frTraces.gradeShort : t.grade)(g.value, g.scale)).join(" ; ") : t.ungraded);
 const heightsOf = (route: RouteSummary, short = false) =>
   [
-    route.heightDiffUp !== null && (short ? t.heightDiffShort : t.heightDiff)(formatElevation(route.heightDiffUp)),
-    route.elevationMax !== null && (short ? t.elevationMaxShort : t.elevationMax)(formatElevation(route.elevationMax)),
+    route.heightDiffUp !== null && (short ? frRoutesRecherche.heightDiffShort : frRoutesRecherche.heightDiff)(formatElevation(route.heightDiffUp)),
+    route.elevationMax !== null && (short ? frRoutesRecherche.elevationMaxShort : frRoutesRecherche.elevationMax)(formatElevation(route.elevationMax)),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -118,26 +119,26 @@ function Actions({ details, hasTrack, busy, onPreview, onLoad, onVariant }: {
   return (
     <>
       <div className="hut-actions">
-        <button type="button" className="button" onClick={() => onPreview(details.segments)}>{t.preview}</button>
-        {!hasTrack && <button type="button" className="button button-primary" disabled={busy} onClick={() => onLoad(details)}>{t.load}</button>}
+        <button type="button" className="button" onClick={() => onPreview(details.segments)}>{frRoutesRecherche.preview}</button>
+        {!hasTrack && <button type="button" className="button button-primary" disabled={busy} onClick={() => onLoad(details)}>{frRoutesRecherche.load}</button>}
       </div>
       {hasTrack && (
         <>
           <div className="hut-actions">
-            <button type="button" className="button" data-tone="moyen" aria-describedby="route-replace" disabled={busy} onClick={() => onLoad(details)}>{t.replace}</button>
-            {onVariant && <button type="button" className="button" disabled={busy} onClick={() => onVariant(details)}>{t.variant}</button>}
+            <button type="button" className="button" data-tone="moyen" aria-describedby="route-replace" disabled={busy} onClick={() => onLoad(details)}>{frRoutesRecherche.replace}</button>
+            {onVariant && <button type="button" className="button" disabled={busy} onClick={() => onVariant(details)}>{frRoutesRecherche.variant}</button>}
           </div>
-          <p id="route-replace" className="hint">{t.replaceNote}</p>
+          <p id="route-replace" className="hint">{frRoutesRecherche.replaceNote}</p>
         </>
       )}
-      <p role="status" className="hint">{busy && t.loading}</p>
+      <p role="status" className="hint">{busy && frRoutesRecherche.loading}</p>
     </>
   );
 }
 
 /** Liens vers les retours chez leurs sources : rien n'est lu ni recopié, et aucune date de sortie n'est affichée. */
 function Returns({ route }: { route: RouteSummary }) {
-  const r = t.returns;
+  const r = frRoutesRecherche.returns;
   const skis = route.activities.includes("skitouring");
   return (
     <section aria-labelledby="route-returns" className="route-returns stack">
@@ -145,8 +146,8 @@ function Returns({ route }: { route: RouteSummary }) {
       <p className="hint">{r.unread}</p>
       {(route.source === "c2c" || skis) && (
         <ul className="route-links">
-          {route.source === "c2c" && <li><a href={outingsUrlOf(route.id)} target="_blank" rel="noopener">{t.newTab(r.c2c)}</a></li>}
-          {skis && <li><a href={SKITOUR_OUTINGS_URL} target="_blank" rel="noopener">{t.newTab(r.skitour)}</a></li>}
+          {route.source === "c2c" && <li><a href={outingsUrlOf(route.id)} target="_blank" rel="noopener">{frRoutesRecherche.newTab(r.c2c)}</a></li>}
+          {skis && <li><a href={SKITOUR_OUTINGS_URL} target="_blank" rel="noopener">{frRoutesRecherche.newTab(r.skitour)}</a></li>}
         </ul>
       )}
     </section>
@@ -183,12 +184,12 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
       <button type="button" className="button button-quiet route-back" onClick={onBack}>{backLabel}</button>
       <h3 id="route-title" ref={title} tabIndex={-1}>{route.name}</h3>
       <Facts route={details ?? route} details={details} />
-      {open.step === "asking" && <p role="status" className="hint">{t.sheetAsking}</p>}
-      {open.step === "failed" && <p role="alert" className="notice">{t.sheetFailed}</p>}
+      {open.step === "asking" && <p role="status" className="hint">{frRoutesRecherche.sheetAsking}</p>}
+      {open.step === "failed" && <p role="alert" className="notice">{frRoutesRecherche.sheetFailed}</p>}
       {open.step === "busy" && (
         <div role="alert" className="notice">
           <p>{sheetBusy[route.source]}</p>
-          <button type="button" className="button button-quiet" data-tone="moyen" onClick={onRetry}>{t.retry}</button>
+          <button type="button" className="button button-quiet" data-tone="moyen" onClick={onRetry}>{frRoutesRecherche.retry}</button>
         </div>
       )}
       {details && traced && (
@@ -206,13 +207,13 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
         <>
           <p className="notice">{noTraceSheet[details.source]}</p>
           {dated}
-          <p className="hint">{t.noTraceNext}</p>
+          <p className="hint">{frRoutesRecherche.noTraceNext}</p>
           <div className="hut-actions">
             <a className="button button-primary" href={source} target="_blank" rel="noopener">{sheetSource[route.source]}</a>
             {onImport && (
               <label className="button">
                 <Icon name="upload" />
-                <span>{t.importGpx}</span>
+                <span>{frRoutesRecherche.importGpx}</span>
                 <input
                   type="file" accept=".gpx,application/gpx+xml" className="sr-only"
                   onChange={(event) => {
@@ -243,7 +244,7 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
       <Returns route={route} />
       <ul className="route-links">
         {(!details || traced) && <li><a href={source} target="_blank" rel="noopener">{t.page[route.source]}</a></li>}
-        {details?.links.filter((link) => link.url !== outingsUrlOf(route.id)).map((link) => <li key={link.url}><a href={link.url} target="_blank" rel="noopener">{t.newTab(link.label)}</a></li>)}
+        {details?.links.filter((link) => link.url !== outingsUrlOf(route.id)).map((link) => <li key={link.url}><a href={link.url} target="_blank" rel="noopener">{frRoutesRecherche.newTab(link.label)}</a></li>)}
       </ul>
       {details && (
         <p className="hint">
@@ -324,61 +325,61 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
   const activityLabel = ROUTE_ACTIVITIES.find((item) => item.id === chosen)?.label;
   return (
     <section aria-labelledby="routes-title" className="stack routes-section">
-      {open ? <h2 id="routes-title" className="sr-only">{t.title}</h2> : (
+      {open ? <h2 id="routes-title" className="sr-only">{frRoutesRecherche.title}</h2> : (
         <>
-          <h2 id="routes-title">{t.zoneTitle}</h2>
-          <p className="hint">{enabled.includes("ch") ? frTraces.lead : t.lead} <More>{t.sent(enabled.filter((source) => source !== "ch").map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}{enabled.includes("ch") && ` ${frTraces.sentSwiss}`}{(providers.routes.paca?.enabled || providers.routes.hg?.enabled) && ` ${frTraces.sentOfficial({ paca: !!providers.routes.paca?.enabled, hg: !!providers.routes.hg?.enabled })}`}</More></p>
+          <h2 id="routes-title">{frRoutesRecherche.zoneTitle}</h2>
+          <p className="hint">{enabled.includes("ch") ? frTraces.lead : frRoutesRecherche.lead} <More>{frRoutesRecherche.sent(enabled.filter((source) => source !== "ch").map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}{enabled.includes("ch") && ` ${frTraces.sentSwiss}`}{(providers.routes.paca?.enabled || providers.routes.hg?.enabled) && ` ${frTraces.sentOfficial({ paca: !!providers.routes.paca?.enabled, hg: !!providers.routes.hg?.enabled })}`}</More></p>
           <div className="results-filter">
             <div className="field">
               <label>
-                <span>{t.activity}</span>
+                <span>{frRoutesRecherche.activity}</span>
                 <select value={chosen} disabled={search.step === "asking"} onChange={(event) => refilter(event.target.value as RouteActivity | "")}>
-                  <option value="">{t.all}</option>
+                  <option value="">{frRoutesRecherche.all}</option>
                   {ROUTE_ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
                 </select>
               </label>
             </div>
-            {chosen && search.step === "found" && <button type="button" className="button" onClick={() => refilter("")}>{t.allActivities}</button>}
+            {chosen && search.step === "found" && <button type="button" className="button" onClick={() => refilter("")}>{frRoutesRecherche.allActivities}</button>}
           </div>
-          {chosen && activityLabel && search.step === "found" && <p className="hint">{t.filtered(activityLabel)}</p>}
-          {providers.routes.osm.enabled && !osmSearches(chosen) && <p className="hint">{t.osmHikingOnly}</p>}
+          {chosen && activityLabel && search.step === "found" && <p className="hint">{frRoutesRecherche.filtered(activityLabel)}</p>}
+          {providers.routes.osm.enabled && !osmSearches(chosen) && <p className="hint">{frRoutesRecherche.osmHikingOnly}</p>}
           {search.step === "found" && enabled.includes("c2c") && (chosen === "" || chosen === "escalade") && <p className="hint">{frTraces.multiPitchOnly}</p>}
-          {search.step === "idle" && <p className="hint">{t.zoneIdle}</p>}
+          {search.step === "idle" && <p className="hint">{frRoutesRecherche.zoneIdle}</p>}
         </>
       )}
       {search.step === "found" && !open && (
         <>
           {search.answer.unloaded && (
             <div role="alert" className="notice">
-              <p>{t.unloaded}</p>
-              <button type="button" className="button button-quiet" data-tone="moyen" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
+              <p>{frRoutesRecherche.unloaded}</p>
+              <button type="button" className="button button-quiet" data-tone="moyen" disabled={refreshing} onClick={() => void routes.refresh()}>{frRoutesRecherche.retry}</button>
             </div>
           )}
-          {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
-          {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
+          {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{frRoutesRecherche.missing[source]}</p>)}
+          {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{frRoutesRecherche.busy[source]}</p>)}
           {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice">{note}</p>)}
-          {search.answer.copies > 0 && <p className="hint">{t.copies(search.answer.copies)}</p>}
+          {search.answer.copies > 0 && <p className="hint">{frRoutesRecherche.copies(search.answer.copies)}</p>}
           {search.answer.swissCut > 0 && <p className="hint">{frTraces.swissCut(MAX_PER_SOURCE, search.answer.swissCut)}</p>}
-          {search.answer.waysCut && <p className="hint">{t.waysCut}</p>}
+          {search.answer.waysCut && <p className="hint">{frRoutesRecherche.waysCut}</p>}
           {(search.answer.busy.length > 0 || !!search.answer.officialFailed?.length) && (
             <div className="hut-actions">
-              <button type="button" className="button" data-tone="moyen" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
+              <button type="button" className="button" data-tone="moyen" disabled={refreshing} onClick={() => void routes.refresh()}>{frRoutesRecherche.retry}</button>
             </div>
           )}
         </>
       )}
       <p role="status" className="hint">
-        {search.step === "found" && !open && search.answer.pending?.map((source) => `${t.pendingSource(source)} `)}
-        {search.step === "found" && !open && !!search.answer.late && `${t.lateAdded(search.answer.late)} `}
-        {(search.step === "asking" || refreshing) && t.asking}
+        {search.step === "found" && !open && search.answer.pending?.map((source) => `${frRoutesRecherche.pendingSource(source)} `)}
+        {search.step === "found" && !open && !!search.answer.late && `${frRoutesRecherche.lateAdded(search.answer.late)} `}
+        {(search.step === "asking" || refreshing) && frRoutesRecherche.asking}
         {search.step === "found" && !open && !refreshing && frTraces.found(all.length, search.area.center, searched, all.filter((route) => !Number.isFinite(route.distanceM)).length)}
         {search.step === "found" && !open && !refreshing && filtered.active.length > 0 && (
-          <> {filtered.shown.length ? t.filters.count(filtered.shown.length, all.length) : t.filters.none(all.length)}</>
+          <> {filtered.shown.length ? frRoutesRecherche.filters.count(filtered.shown.length, all.length) : frRoutesRecherche.filters.none(all.length)}</>
         )}
       </p>
       {open && (
         <Sheet
-          open={open} closures={closures} backLabel={search.step === "found" ? t.back : backLabel ?? t.close} onBack={back} onRetry={() => void routes.retry()}
+          open={open} closures={closures} backLabel={search.step === "found" ? frRoutesRecherche.back : backLabel ?? frRoutesRecherche.close} onBack={back} onRetry={() => void routes.retry()}
           hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant} onImport={onImport}
         />
       )}
@@ -410,7 +411,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
           )}
           {!open && filtered.shown.some((route) => route.lengthFrom === "trace") && <p className="hint">{routeFacts.computedLimits}</p>}
           {!open && filtered.shown.length > 0 && (
-            <ul className="places" aria-label={t.list} ref={list}>
+            <ul className="places" aria-label={frRoutesRecherche.list} ref={list}>
               {filtered.shown.map((route) => {
                 // Trois lignes au plus : le nom, d'où et quoi, puis cotation et chiffres. Les mots entiers sont dans la fiche.
                 const heights = [listLength(route), heightsOf(route, true)].filter(Boolean).join(" · ");
@@ -425,8 +426,8 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
                     <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
                       <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
                       <span>
-                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" || route.source === "off" ? frTraces.inArea : t.noPosition}
-                        {!route.hasGeometry && <> · <span className="pill">{t.noTrace}</span></>}
+                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? frRoutesRecherche.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" || route.source === "off" ? frTraces.inArea : frRoutesRecherche.noPosition}
+                        {!route.hasGeometry && <> · <span className="pill">{frRoutesRecherche.noTrace}</span></>}
                       </span>
                       <span>{[gradesOf(route, true), heights, listDate(route)].filter(Boolean).join(" · ")}</span>
                     </button>
@@ -445,7 +446,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
           )}
         </>
       )}
-      {(open || search.step === "found") && <p className="hint">{t.credit(enabled)}</p>}
+      {(open || search.step === "found") && <p className="hint">{frRoutesRecherche.credit(enabled)}</p>}
       {/* Masqué plutôt que retiré derrière une fiche : ses résultats restent au retour. Une nouvelle zone repart de zéro. */}
       {skitourOn && search.step === "found" && (chosen === "" || chosen === "ski") && (
         <div hidden={!!open || comparing}><SkitourSection key={`${search.area.center.lat},${search.area.center.lng}`} center={search.area.center} /></div>

@@ -42,6 +42,7 @@ import { frTraces } from "@/shared/i18n/fr-traces";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { buildProfile } from "@/shared/trace/profile";
 import { computeStats, trackBounds } from "@/shared/trace/stats";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { fr } from "@/shared/i18n/fr";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { frSuivi } from "@/shared/i18n/fr-suivi";
@@ -861,7 +862,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {routesCode.module && (
         <routesCode.module.RoutesSection
           routes={routes} closures={closures} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} onImport={onFile}
-          backLabel={places.state.step === "found" && routes.search.step !== "found" ? fr.routes.backToResults : undefined}
+          backLabel={places.state.step === "found" && routes.search.step !== "found" ? frRoutesRecherche.backToResults : undefined}
         />
       )}
     </>
@@ -1153,7 +1154,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         </div>
         {zoneShown && (
           <div className="overlay overlay-zone">
-            <button type="button" className="button button-petit map-control map-zone" onClick={searchZone}><Icon name="search" /><span>{fr.routes.zone}</span></button>
+            <button type="button" className="button button-petit map-control map-zone" onClick={searchZone}><Icon name="search" /><span>{frRoutesRecherche.zone}</span></button>
           </div>
         )}
         <div className="overlay overlay-status" role="status">

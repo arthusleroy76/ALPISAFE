@@ -21,6 +21,7 @@ import { localDay } from "@/features/preparation-sorties/logique/parcours/weathe
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { routeFileName } from "@/shared/validation/links";
 import type { Place } from "@/shared/recherche-lieux/places";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { fr } from "@/shared/i18n/fr";
 import type { Bounds } from "@/shared/trace/stats";
 import { placeTexts } from "@/shared/i18n/fr-lieu-date";
@@ -407,22 +408,22 @@ function Body({ head }: { head: ReactNode }) {
         <section className="prep-zone-results" aria-labelledby="prep-zone">
           <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
           <p role="status" className="hint">
-            {search.step === "asking" ? t.zoneAsking : search.answer.pending?.length ? search.answer.pending.map((source) => fr.routes.pendingSource(source)).join(" ") : search.answer.late ? fr.routes.lateAdded(search.answer.late) : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length && !search.answer.notes?.length ? t.zoneNone : ""}
+            {search.step === "asking" ? t.zoneAsking : search.answer.pending?.length ? search.answer.pending.map((source) => frRoutesRecherche.pendingSource(source)).join(" ") : search.answer.late ? frRoutesRecherche.lateAdded(search.answer.late) : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length && !search.answer.notes?.length ? t.zoneNone : ""}
           </p>
           {search.step === "found" && (
             <>
               {search.answer.unloaded && (
                 <div role="alert" className="notice notice-warn">
-                  <p>{fr.routes.unloaded}</p>
-                  <button type="button" className="button button-quiet" data-tone="moyen" onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
+                  <p>{frRoutesRecherche.unloaded}</p>
+                  <button type="button" className="button button-quiet" data-tone="moyen" onClick={() => void routes.refresh()}>{frRoutesRecherche.retry}</button>
                 </div>
               )}
-              {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.missing[source]}</p>)}
-              {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.busy[source]}</p>)}
+              {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{frRoutesRecherche.missing[source]}</p>)}
+              {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{frRoutesRecherche.busy[source]}</p>)}
               {!search.answer.unloaded && <p className="hint">{t.zoneAsked(sourceNames(search.answer), momentText(search.answer.askedAt))}</p>}
               {(search.answer.busy.length > 0 || !!search.answer.officialFailed?.length) && (
                 <div className="hut-actions">
-                  <button type="button" className="button button-quiet" data-tone="moyen" disabled={search.refreshing} onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
+                  <button type="button" className="button button-quiet" data-tone="moyen" disabled={search.refreshing} onClick={() => void routes.refresh()}>{frRoutesRecherche.retry}</button>
                 </div>
               )}
               {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice notice-warn">{note}</p>)}

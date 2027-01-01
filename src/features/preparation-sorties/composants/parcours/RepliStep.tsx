@@ -9,7 +9,7 @@ import type { Outcome as Decision } from "@/features/preparation-sorties/logique
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { buildReview } from "@/features/preparation-sorties/logique/parcours/review";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
-import { fr } from "@/shared/i18n/fr";
+import { frPrepareEtapes } from "@/shared/i18n/fr-prepare-etapes";
 import { frNuits } from "@/shared/i18n/fr-etapes-jour";
 import { frHoraire } from "@/shared/i18n/fr-horaire";
 import { Gate, NeedPlace } from "./Gate";
@@ -18,7 +18,7 @@ import { useParcours, useStepVisit } from "./PrepContext";
 import { focusShown, Reasons } from "./Reasons";
 import "./repli.css";
 
-const t = fr.prepare.repli;
+const t = frPrepareEtapes.repli;
 
 // L'horaire et ses calculs ne pèsent pas sur la première page du parcours.
 const HoraireBlock = dynamic(

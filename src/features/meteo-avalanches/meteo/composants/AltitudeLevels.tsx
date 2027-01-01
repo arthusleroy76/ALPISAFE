@@ -7,7 +7,7 @@ import { formatAmount, formatHour, formatMoment, formatWhole, isStale, roundPoin
 import { modelSpread, planLevels, type Level, type LevelHour, type LevelsPlan } from "@/features/meteo-avalanches/meteo/logique/levels";
 import { fetchComparison, fetchLevels, type ComparisonAnswer, type LevelsAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
 import { altitudeTexts } from "@/shared/i18n/fr-altitude";
-import { fr } from "@/shared/i18n/fr";
+import { frMeteoPoint } from "@/shared/i18n/fr-meteo-point";
 import { SnowDepth } from "./SnowDepth";
 import type { CompareValueId } from "@/features/meteo-avalanches/meteo/logique/compare";
 
@@ -69,7 +69,7 @@ function Divergence({ high, day, timezone }: { high: Level; day: Day; timezone: 
         <ul className="forecast-models">
           {counted.map((spread) => (
             <li key={spread.value}>
-              {texts.line(fr.weather.compare.values[spread.value], spreadText(spread.value, spread.maxSpread!), spreadText(spread.value, spread.threshold), spread.hoursOver, spread.hoursCompared)}
+              {texts.line(frMeteoPoint.compare.values[spread.value], spreadText(spread.value, spread.maxSpread!), spreadText(spread.value, spread.threshold), spread.hoursOver, spread.hoursCompared)}
             </li>
           ))}
         </ul>

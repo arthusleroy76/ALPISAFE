@@ -3,6 +3,7 @@
 import type { RouteOrigin } from "@/shared/gpx/types";
 import { describeRating, type Rating } from "@/features/preparation-sorties/logique/sortie/rating";
 import { More } from "@/ui/composants/More";
+import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { GradeGauges } from "./GradeGauges";
@@ -11,7 +12,7 @@ import { RatingFields } from "./RatingFields";
 /** Les cotations que la source indique : rappelées, jamais recopiées dans les champs. */
 export function GradesReminder({ origin }: { origin?: RouteOrigin }) {
   if (origin?.source !== "c2c" || origin.grades.length === 0) return null;
-  return <p className="notice">{fr.routes.gradesReminder(origin.grades.map((g) => fr.routes.grade(g.value, g.scale)).join(" ; "))}</p>;
+  return <p className="notice">{frRoutesRecherche.gradesReminder(origin.grades.map((g) => fr.routes.grade(g.value, g.scale)).join(" ; "))}</p>;
 }
 
 export function RatingSection({ rating, origin, onChange }: {
