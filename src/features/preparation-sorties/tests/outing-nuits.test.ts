@@ -236,6 +236,7 @@ describe("fiche : la trace découpée par jour, ou rien par journée", () => {
     const html = sheet({ nights: ["ajout-1", "ajout-2"] });
     expect(html).toContain("Départ noté");
     expect(html).toContain("la fatigue, le poids du sac");
+    expect(html).toContain('<table class="days">');
     expect(html).not.toContain("n’est pas découpée");
   });
 
