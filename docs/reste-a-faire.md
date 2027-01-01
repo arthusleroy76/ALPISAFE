@@ -365,4 +365,4 @@ nuits en place à l'échange ; essai sur un vrai téléphone, Safari et Firefox.
 
 Fait, pas en ligne : bloc « Étapes par jour » à l’étape Repli (sorties de plus d’un jour), un seul départ pour le jour 1, une ligne par jour dans « Relire » (conception `superpowers/specs/2026-12-31-nuits-dans-preparer-design.md`).
 
-Reste : relecture des textes par `mountain-expert` ; essai sur de vrais téléphones ; la fiche imprimée montre encore, sans aucune nuit choisie, une « journée » d’un bout à l’autre de la trace (« 1 étape sont calculées »), comme l’ancienne carte ; marge de quelques octets sous le budget JavaScript de `/fr/hors-ligne`.
+Reste : relecture des textes nouveaux par `mountain-expert` ; essai sur de vrais téléphones ; deux nuits cochées en même temps sur deux écrans n’en gardent qu’une ; sur l’ancienne carte, le bloc montre encore une « journée » d’un bout à l’autre de la trace tant qu’aucune nuit n’est choisie (la fiche, elle, ne le fait plus).
