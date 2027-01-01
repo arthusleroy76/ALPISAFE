@@ -1,3 +1,5 @@
+.passages { display: grid; gap: .6rem; }
+.passages > div + div { margin-top: .6rem; }
 .passages ol { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .passages li { padding-top: .6rem; border-top: 1px solid var(--as-line); font-size: .9rem; overflow-wrap: anywhere; break-inside: avoid; }
 .passages h5 { margin: 0 0 .5rem; font-size: .85rem; font-weight: 700; }
