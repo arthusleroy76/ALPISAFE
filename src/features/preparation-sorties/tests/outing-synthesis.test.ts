@@ -187,6 +187,18 @@ describe("buildSynthesis", () => {
     expect(line(base, "huts").state).toBe("none");
   });
 
+  it("refuges : un lieu du catalogue renvoie à sa fiche, et seule sa source est créditée", () => {
+    const place = { id: "r00000000000a", name: "Cabane fictive", kind: "Cabane", altitude: 2100, places: null, state: null, link: null, keptOn: "2026-12-02" };
+    const hut = { id: 1, name: "Refuge Fictif", kind: "refuge", altitude: 2100, places: 20, state: null, link: null, keptOn: "2026-12-02" };
+    const alone = line({ ...base, huts: [place] }, "huts");
+    expect(alone.source).toBe("OpenStreetMap (ODbL 1.0)");
+    expect(alone.facts.join(" ")).toContain("Cabane fictive : copié le 2 décembre 2026 du catalogue, le reste est sur sa fiche.");
+    expect(alone.facts.join(" ")).not.toMatch(/refuges\.info|état|ouvert :/);
+    expect(line({ ...base, huts: [hut, place] }, "huts").source).toBe("refuges.info (CC BY-SA 2.0) ; OpenStreetMap (ODbL 1.0)");
+    expect(line({ ...base, huts: [hut] }, "huts").source).toBe("refuges.info (CC BY-SA 2.0)");
+    expect(line(base, "huts").source).toBe("la liste de ta sortie");
+  });
+
   it("webcams : nombre, date de la plus récente, ou aucune sans conclure", () => {
     const found = line({ ...base, webcams: { step: "found", count: 2, total: 5, receivedAt: NOW, latestImage: NOW - 600_000 } }, "webcams");
     expect(found.facts.join(" ")).toContain("2 webcams (sur 5 annoncées)");
@@ -228,6 +240,7 @@ describe("synthèse dans la fiche imprimable", () => {
     expect(html).toContain("&lt;b&gt;Zone&lt;/b&gt;");
     expect(html).not.toContain("<b>Zone</b>");
     expect(html).toContain(synthesisTexts.sheetNotLoaded);
-    expect(html).toContain("Source : refuges.info");
+    expect(html).toContain("Source : la liste de ta sortie");
+    expect(html).not.toContain("refuges.info");
   });
 });

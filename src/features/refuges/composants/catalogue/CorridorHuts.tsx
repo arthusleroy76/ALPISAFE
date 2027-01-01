@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { BookingLink, bookingLimits } from "./BookingLink";
 import { createCatalogue } from "@/features/refuges/donnees/catalogue";
@@ -24,8 +24,10 @@ const catalogue = createCatalogue();
 
 type Answer = Awaited<ReturnType<typeof catalogue.area>>;
 type OnPick = ((name: string, id: string) => void) | null;
+/** Ce que l'appelant offre sous chaque lieu, en plus de la fiche : le noter. */
+type Note = (found: Nearby) => ReactNode;
 
-function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: OnPick }) {
+function Row({ found, today, onPick, note }: { found: Nearby; today: string; onPick: OnPick; note: Note }) {
   const label = found.name ?? refugeLabels.unnamed(found.category);
   const facts = [found.name && refugeLabels.categories[found.category], refugeLabels.altitude(found.altitude), distanceText(found.distanceM)];
   const states = ["ouverture", "gardiennage"] as const;
@@ -41,12 +43,13 @@ function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: O
         <a href={refugeLabels.sheetHref(found.id)} target="_blank" rel="noopener" aria-label={frRoutesRecherche.newTab(`${refugeLabels.sheet} : ${label}`)}>{frRoutesRecherche.newTab(refugeLabels.sheet)}</a>
         {booking && <BookingLink booking={booking} words={refugeLabels.booking} limits={false} label={label} />}
         {onPick && found.name && <button type="button" className="button button-quiet button-petit" data-tone="valide" aria-label={t.choose(found.name)} onClick={() => onPick(found.name!, found.id)}>{a.choose}</button>}
+        {note(found)}
       </div>
     </li>
   );
 }
 
-function Group({ title, list, today, onPick }: { title: string; list: Nearby[]; today: string; onPick: OnPick }) {
+function Group({ title, list, today, onPick, note }: { title: string; list: Nearby[]; today: string; onPick: OnPick; note: Note }) {
   const [shown, setShown] = useState(SHOWN);
   const rows = useRef<HTMLUListElement>(null);
   /** Le bouton peut disparaître : le focus va à la première ligne ajoutée. */
@@ -59,13 +62,13 @@ function Group({ title, list, today, onPick }: { title: string; list: Nearby[]; 
   return (
     <>
       <h3>{title}</h3>
-      <ul ref={rows}>{list.slice(0, shown).map((found) => <Row key={found.id} found={found} today={today} onPick={onPick} />)}</ul>
+      <ul ref={rows}>{list.slice(0, shown).map((found) => <Row key={found.id} found={found} today={today} onPick={onPick} note={note} />)}</ul>
       {list.length > shown && <button type="button" className="button" aria-label={`${a.more} : ${title}`} onClick={more}>{a.more}</button>}
     </>
   );
 }
 
-export default function CorridorHuts({ place, attached, unreadable, segments, attachHref, today, hut, onPick }: {
+export default function CorridorHuts({ place, attached, unreadable, segments, attachHref, today, hut, onPick, note, noteFoot }: {
   place: { kind: string; lat: number; lng: number };
   attached: boolean;
   /** Une trace est jointe, mais sa lecture a échoué. */
@@ -78,6 +81,9 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
   hut: string;
   /** `null` : aucune nuit prévue, rien à choisir. */
   onPick: OnPick;
+  note: Note;
+  /** Une phrase dite une fois sous les listes : la liste des lieux notés est pleine. */
+  noteFoot: string | null;
 }) {
   const [radius, setRadius] = useState<number>(CORRIDOR_RADII_M[1]);
   const { kind, lat, lng } = place;
@@ -123,7 +129,7 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
     : !list ? ""
     : list.length ? a.count(list.length)
     : [a.none, scope.kind === "track" && radius < CORRIDOR_RADII_M.at(-1)! && a.wider].filter(Boolean).join(" ");
-  const group = (title: string, found: Nearby[]) => <Group key={`${title}-${radius}-${found[0]?.id}`} title={title} list={found} today={today} onPick={pick} />;
+  const group = (title: string, found: Nearby[]) => <Group key={`${title}-${radius}-${found[0]?.id}`} title={title} list={found} today={today} onPick={pick} note={note} />;
 
   return (
     <section className="prep-around" aria-labelledby="prep-around-title">
@@ -157,6 +163,7 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
         </>
       )}
       {list && scope.kind === "center" && group(a.near, list)}
+      {list && list.length > 0 && noteFoot && <p className="hint">{noteFoot}</p>}
       <p role="status" className={noted ? "hint" : "sr-only"}>{noted ? a.picked(picked) : ""}</p>
       {booked.length > 0 && <p className="hint">{bookingLimits(refugeLabels.booking, booked)}</p>}
       <p className="hint">{refugeLabels.notRescue}</p>

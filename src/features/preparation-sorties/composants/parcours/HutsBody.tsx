@@ -4,10 +4,11 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { HutArea } from "@/features/refuges/logique/refuges";
 import { KeptHutCredit, KeptHutList } from "@/features/preparation-sorties/composants/atelier/HutsSection";
-import { removeHut, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import { isKept, removeHut, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
 import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
+import { CatalogueKeep } from "./CatalogueKeep";
 import { HutSearch } from "./HutSearch";
 import { useParcours } from "./PrepContext";
 
@@ -26,7 +27,7 @@ export default function HutsBody({ outing, area }: { outing: SavedOuting; area: 
     status.current?.focus();
   };
   // Noté de nouveau depuis : la phrase ne vaut plus.
-  const gone = removed && !outing.huts.some((hut) => hut.id === removed.id) ? removed.name : "";
+  const gone = removed && !isKept(outing.huts, removed) ? removed.name : "";
   return (
     <>
       <p ref={status} role="status" tabIndex={-1} className={gone ? "hint" : "sr-only"}>{gone && t.removed(gone)}</p>
@@ -34,12 +35,13 @@ export default function HutsBody({ outing, area }: { outing: SavedOuting; area: 
         <>
           <p className="hint">{t.keptIntro}</p>
           <KeptHutList huts={outing.huts} onRemove={remove} classes={{ list: "prep-list prep-keptlist", link: "prep-fiche", remove: "button button-quiet button-petit" }} />
-          <KeptHutCredit />
+          <KeptHutCredit huts={outing.huts} />
         </>
       ) : (
         <p className="hint">{t.keptNone}</p>
       )}
       <HutSearch key={`${placeKey(outing.prep!.place)}-${outing.main?.text.length ?? 0}`} area={area} />
+      <CatalogueKeep />
     </>
   );
 }

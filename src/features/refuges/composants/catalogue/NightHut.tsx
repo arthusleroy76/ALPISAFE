@@ -4,13 +4,12 @@
 import { useState, type ReactNode } from "react";
 import { FAVORITES_KEY, parseFavorites } from "@/features/refuges/logique/favoris";
 import type { Claim } from "@/features/refuges/logique/catalogue/claims";
-import type { Point } from "@/features/refuges/logique/catalogue/points";
 import { factOf, sheet, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { bookingLink } from "@/features/refuges/logique/booking";
 import { httpsLink } from "@/features/refuges/logique/opening";
 import { parisDay } from "@/features/refuges/logique/paris-day";
-import { StructureSearch } from "@/features/refuges/composants/StructureSearch";
+import { CatalogueSearch, nameOf, Unread } from "./CatalogueSearch";
 import { frRoutesRecherche } from "@/shared/i18n/fr-routes-recherche";
 import { organisationTexts } from "@/shared/i18n/fr-organisation";
 import { nightTexts } from "@/shared/i18n/fr-nuit-refuge";
@@ -23,36 +22,6 @@ import { usePoints, useStructure, type Loaded } from "./useCatalogue";
 const t = nightTexts;
 
 type OnPick = (name: string, id: string) => void;
-
-const nameOf = (point: Pick<Point, "name" | "category">) => point.name ?? refugeLabels.unnamed(point.category);
-const whereOf = (point: Point) =>
-  [refugeLabels.categories[point.category], refugeLabels.altitude(point.altitude), point.massif ?? catalogueTexts.countries(point.countries)].join(" · ");
-
-function Search({ onPick }: { onPick: OnPick }) {
-  const { data, retry } = usePoints();
-  const points = data.status === "ok" ? data.points : [];
-  const find = (id: string) => points.find((point) => point.id === id)!;
-  if (data.status === "failed") return <Unread retry={retry} />;
-  return (
-    <>
-      {data.status === "loading" && <p role="status" className="hint">{t.loading}</p>}
-      <StructureSearch
-        catalogue={{ ready: data.status === "ok", points, name: (id) => nameOf(find(id)), where: (id) => whereOf(find(id)), full: (id) => `${nameOf(find(id))}, ${whereOf(find(id))}` }}
-        label={t.search} action={(name) => organisationTexts.choose(name)} onPick={(id) => onPick(nameOf(find(id)), id)}
-        texts={{ none: t.none, found: t.found, more: t.more, picked: organisationTexts.around.picked }} fieldClass="field night-search"
-      />
-    </>
-  );
-}
-
-function Unread({ retry }: { retry: () => void }) {
-  return (
-    <>
-      <p role="alert" className="notice notice-warn">{organisationTexts.around.failed}</p>
-      <button type="button" className="button button-petit" data-tone="moyen" onClick={retry}>{organisationTexts.around.retry}</button>
-    </>
-  );
-}
 
 const sourced = (claim: Claim | null | undefined) => claim && <small>{catalogueTexts.when(claim)}</small>;
 
@@ -161,7 +130,12 @@ export default function NightHut({ hut, hutId, onPick }: { hut: string; hutId?: 
         }}
       >
         <summary>{t.catalogue}</summary>
-        {searching && <Search onPick={onPick} />}
+        {searching && (
+          <CatalogueSearch
+            label={t.search} action={organisationTexts.choose} picked={organisationTexts.around.picked}
+            fieldClass="field night-search" onPick={(point) => onPick(nameOf(point), point.id)}
+          />
+        )}
       </details>
       {hutId ? <Chosen key={hutId} id={hutId} /> : hut.trim() && <p className="hint">{t.pickToRead}</p>}
     </>

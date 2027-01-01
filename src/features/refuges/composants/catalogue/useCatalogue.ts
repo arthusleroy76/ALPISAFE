@@ -7,6 +7,9 @@ import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 
 const catalogue = createCatalogue();
 
+/** La fiche complète d'un point, hors rendu : au geste de la personne. */
+export const readStructure = (id: string, near: { lat: number; lng: number }) => catalogue.structure(id, near);
+
 export type Loaded = { status: "loading" } | { status: "failed" } | { status: "ok"; points: Point[]; dataDate: string | null; cells: Record<string, number>; moved: Record<string, string> };
 
 export function usePoints(): { data: Loaded; retry: () => void } {

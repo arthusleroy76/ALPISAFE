@@ -69,7 +69,8 @@ export const synthesisTexts = {
     none: "Aucun refuge ajouté à la sortie. Tu les ajoutes à l’étape Organisation de « Préparer », ou depuis « Lieux et couches » dans les outils de la carte.",
     count: (n: number) => `${n} refuge${n > 1 ? "s" : ""} noté${n > 1 ? "s" : ""} dans la sortie.`,
     one: (name: string, day: string, state: string | null) => `${name} : copié le ${day}, état écrit par les contributeurs : ${state ?? "inconnu"}.`,
-    source: "refuges.info (CC BY-SA 2.0)",
+    fromCatalogue: (name: string, day: string) => `${name} : copié le ${day} du catalogue, le reste est sur sa fiche.`,
+    source: { refuges: "refuges.info (CC BY-SA 2.0)", catalogue: "OpenStreetMap (ODbL 1.0)", none: "la liste de ta sortie" },
     check: "Ouverture, gardiennage et places : à demander au refuge.",
   },
   webcams: {

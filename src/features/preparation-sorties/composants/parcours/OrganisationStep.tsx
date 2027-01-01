@@ -38,7 +38,7 @@ import type { MapMark } from "./usePrepMap";
 import { useTrackRead } from "./useTrack";
 
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
-const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
+const CorridorHuts = dynamic(() => import("./CorridorKeep"));
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute l'étape. */
 const MissingBlock = () => <p role="alert" className="notice notice-warn">{organisationTexts.parkingsMissing}</p>;
 /** À la demande : la fiche et la recherche du catalogue ne pèsent que si une nuit est prévue. */
