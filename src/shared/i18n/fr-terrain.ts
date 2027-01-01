@@ -1,4 +1,6 @@
 /** Textes du « terrain de ta trace », à part de `fr.ts`. Aucun verdict, aucun degré de danger, aucun score. */
+import { ASPECT_MIN_SLOPE } from "@/features/carte/relief/aspect";
+
 const many = (count: number, one: string, more: string) => `${count} ${count > 1 ? more : one}`;
 
 export const frTerrain = {
@@ -61,7 +63,7 @@ export const frTerrain = {
   noDay: "Aucun jour précis noté : aucun bulletin n’a été demandé. Choisis un jour à l’étape « Lieu et date », puis relis le terrain.",
   otherDay: (day: string) => `Croisement fait pour le ${day} : ta date a changé. Relis le terrain.`,
   cited: (source: string, regions: string, from: string, to: string) => `${source}${regions ? `, ${regions}` : ""} : bulletin valable du ${from} au ${to}.`,
-  matched: "Portions dont l’orientation et l’altitude sont celles que cite ce bulletin :",
+  matched: `Portions à environ ${ASPECT_MIN_SLOPE}° ou plus dont l’orientation et l’altitude sont celles que cite ce bulletin :`,
   uncompared: (where: string[]) => `Non comparé au bulletin : ${where.join(", ")}. Pas de bulletin valable reçu ou lu par AlpiSafe pour ce secteur, bulletin sans orientation, ou relief manquant.`,
   uncomparedShort: (length: string) => `Non comparé au bulletin sur ${length}.`,
   others: (count: number) => `et ${many(count, "autre portion", "autres portions")}`,
@@ -78,7 +80,7 @@ export const frTerrain = {
   silent: (sources: string) => `Sans réponse : ${sources}. Le croisement est incomplet.`,
   unreadable: "Sans relief lisible, pas de croisement avec le bulletin.",
   altitudeMissing: "Le bulletin ne donne pas d’altitude pour une partie de ce qu’il cite : seule l’orientation a compté.",
-  matchedCount: (count: number) => `${many(count, "portion", "portions")} aux orientations et altitudes citées par le bulletin du jour.`,
+  matchedCount: (count: number) => `${many(count, "portion", "portions")} à environ ${ASPECT_MIN_SLOPE}° ou plus aux orientations et altitudes citées par le bulletin du jour.`,
 
   drawnLines: "Ton tracé est fait de lignes droites : pentes, versants, glaciers et comparaison au bulletin sont lus sous ces lignes, pas sous le chemin que tu suivras. Une pente raide ou un glacier à côté d’une ligne peut ne pas apparaître ici.",
 

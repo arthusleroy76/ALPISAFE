@@ -26,6 +26,7 @@ import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { pictoTexts as p, SIGN_LABELS } from "@/shared/i18n/fr-pictos";
 import { fetchBulletin, fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
 import { fetchBra } from "@/features/meteo-avalanches/avalanches/donnees/bra";
+import { useBulletinHalo } from "./BulletinHalo";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
@@ -223,13 +224,14 @@ function Compare({ place, braAvailable }: { place: PrepPlace; braAvailable: bool
   const point = { lat: place.lat, lng: place.lng };
   const { outing } = useParcours();
   const note = outing ? traceNote(outing) : undefined;
+  const halo = useBulletinHalo(outing);
   return (
     <>
       <div className="prep-sources">
         <div className="prep-bulletin" id="bulletin">
           <AvalancheBulletin point={point} slf={slf} euregio={euregio} french={braAvailable ? french : null} italyAran={italyAran} readLabel={t.bulletin} uncoveredNote={note} />
         </div>
-        <MiniMap step="conditions" />
+        <MiniMap step="conditions" halo={halo} />
         <Column kind="terrain" title={t.returns} add={t.addReturn} />
         <Column kind="perso" title={t.mine} add={t.addNote} />
       </div>

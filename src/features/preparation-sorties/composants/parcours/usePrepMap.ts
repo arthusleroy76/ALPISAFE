@@ -13,6 +13,7 @@ import { placeKey, trackStamp } from "@/features/preparation-sorties/logique/par
 import { trackBounds, type Bounds } from "@/shared/trace/stats";
 import type { LngLat } from "@/features/domaines-skiables/logique/areas";
 import { dropReliefBlock } from "@/shared/gpx/relief-block";
+import type { TrackSegment } from "@/shared/gpx/types";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { parsePreferences } from "@/shared/stockage/preferences";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
@@ -33,7 +34,7 @@ export type Camera = MapView & { key: string };
  * l'autre. Le site ne recadre que quand le lieu ou la trace changent, ou quand la personne demande à voir un repère.
  * `left` : ce qu'un bandeau couvre à gauche. `frame` : une emprise que la personne demande à voir.
  */
-export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark | null = null, pistes: LngLat[][] = NONE, frame: Bounds | null = null) {
+export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark | null = null, pistes: LngLat[][] = NONE, frame: Bounds | null = null, cut?: (segments: TrackSegment[]) => LngLat[][]) {
   const { cameraRef } = useParcours();
   const theme = useEffectiveTheme();
   const [prefs] = useStoredValue("alpisafe:carte", parsePreferences);
@@ -127,6 +128,8 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     flying.current = false;
   }, []);
 
+  // `undefined` : rien à montrer, ou trace pas encore lue.
+  const bulletinMatch = useMemo(() => (track ? cut?.(track.segments) : undefined), [track, cut]);
   const basemap = resolveBasemap({ preference: prefs.basemap, center: view, ignStatus: providers.ign.enabled ? "ok" : "disabled" }).active;
   const segments = track?.segments ?? NONE;
   const waypoints = track?.waypoints ?? NONE;
@@ -134,9 +137,9 @@ export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark |
     () => ({
       palette: releve[theme],
       // Relief en panne : la carte repasse à plat, mais le fournisseur reste, pour que les pentes le disent et le redemandent.
-      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant, preview: NONE, pistes,
+      providers, basemap, terrain: threeD, layers: DEFAULT_LAYERS, segments, waypoints, variant, preview: NONE, pistes, bulletinMatch,
     }),
-    [theme, basemap, segments, waypoints, variant, threeD, pistes],
+    [theme, basemap, segments, waypoints, variant, threeD, pistes, bulletinMatch],
   );
   const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
 
