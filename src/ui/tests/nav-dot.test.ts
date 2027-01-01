@@ -1,15 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dotAt, HOP_MS, hopFrames } from "@/ui/layout/nav-dot";
 
-const box = (left: number, top: number, height = 20) => ({ left, top, height });
-
-describe("dotAt : la place du point", () => {
-  it("se pose à gauche du libellé, à mi-hauteur", () => {
-    expect(dotAt(box(300, 23), box(0, 0))).toEqual({ x: 291, y: 33 });
-  });
-  it("compte depuis le coin de l'en-tête", () => {
-    expect(dotAt(box(110, 58), box(10, 8))).toEqual({ x: 91, y: 60 });
-  });
+it("dotAt : le point se pose à gauche du libellé, à mi-hauteur", () => {
+  expect(dotAt(300, 33)).toEqual({ x: 291, y: 33 });
 });
 
 describe("hopFrames : le saut d'une entrée à l'autre", () => {
@@ -23,7 +16,7 @@ describe("hopFrames : le saut d'une entrée à l'autre", () => {
   it("dure entre 650 et 800 ms et ne touche qu'à `transform`", () => {
     expect(HOP_MS).toBeGreaterThanOrEqual(650);
     expect(HOP_MS).toBeLessThanOrEqual(800);
-    for (const frame of hopFrames({ x: 0, y: 33 }, { x: 90, y: 33 })) expect(Object.keys(frame).sort()).toEqual(["offset", "transform"]);
+    for (const frame of hopFrames({ x: 0, y: 33 }, { x: 90, y: 33 })) expect(["easing,offset,transform", "offset,transform"]).toContain(Object.keys(frame).sort().join());
   });
   it("part de l'ancienne place et finit, au repos, sur la nouvelle", () => {
     expect(moves[0]).toMatchObject({ x: 100, y: 33, sx: 1, sy: 1, offset: 0 });

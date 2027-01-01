@@ -30,7 +30,7 @@ const watch = (page: Page) => page.addInitScript(() => {
   Object.assign(window, { hops: seen });
   const animate = Element.prototype.animate;
   Element.prototype.animate = function (frames, options) {
-    if (this.classList.contains("nav-dot")) seen.push({ duration: (options as KeyframeAnimationOptions).duration as number, frames: (frames as Keyframe[]).map((f) => String(f.transform)) });
+    if (this.classList.contains("nav-dot")) seen.push({ duration: options as number, frames: (frames as Keyframe[]).map((f) => String(f.transform)) });
     return animate.call(this, frames, options);
   };
 });
@@ -117,8 +117,7 @@ test("les libellés glissent pour faire place au point", async ({ page }) => {
     Object.assign(window, { slides });
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      const [first] = frames as Keyframe[];
-      if (this.matches(".site-header nav a")) slides.push({ label: this.textContent!, from: String(first.translate) });
+      if (this.matches(".site-header nav a")) slides.push({ label: this.textContent!, from: (frames as { translate: string[] }).translate[0] });
       return animate.call(this, frames, options);
     };
   });
