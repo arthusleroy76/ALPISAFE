@@ -42,7 +42,7 @@ function split(value: string): string[] {
   });
 }
 
-/** « +33492235024 », ou `null` : sans indicatif connu, pas fixe, ou autre chose qu'un numéro. */
+/** « +33199001234 », ou `null` : sans indicatif connu, pas fixe, ou autre chose qu'un numéro. */
 function phoneOf(written: string): string | null {
   // « 8123 / 8124 » : un numéro entier suivi d'une autre fin, qui n'est pas à recoller.
   const [first, ...rest] = written.split("/");
