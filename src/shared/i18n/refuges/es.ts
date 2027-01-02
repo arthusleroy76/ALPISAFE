@@ -25,6 +25,7 @@ export const es: RefugesWords = {
     reservation: "Reserva", douche: "Ducha", toilettes: "Aseos", chauffage: "Estufa o chimenea", matelas: "Colchones", repas: "Comidas",
     electricite: "Electricidad", fauteuil: "Acceso en silla de ruedas",
     lits: "Camas indicadas", cuisine: "Cocina", chiens: "Perros", especes: "Efectivo", carte: "Tarjeta bancaria", nuitee: "Pernocta", fermeACle: "Cerrado con llave",
+    telephone: "Teléfono del refugio", courriel: "Correo del refugio",
   },
   factValues: {
     chiens: { admis: "Admitidos", "non-admis": "No admitidos", laisse: "Atados", "sur-demande": "Bajo petición" },
@@ -33,6 +34,8 @@ export const es: RefugesWords = {
     reservationPossible: { membres: "Solo para socios" },
   },
   limits: {
+    telephone: "Tomado de OpenStreetMap, puede haber cambiado.",
+    courriel: "Tomado de OpenStreetMap, puede haber cambiado.",
     periodeHabituelle: "La fuente no dice si se refiere a las noches, al guarda o solo al servicio de día.",
     espaceHiverExistant: { oui: "Esto no dice que esté disponible." },
     capaciteHiver: "Esto no dice cuándo está abierto ni si quedan plazas.",

@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { bookingLink } from "@/features/refuges/logique/booking";
-import { EXTRA_FIELDS } from "@/features/refuges/logique/catalogue/claims";
+import { CONTACT_FIELDS, EXTRA_FIELDS } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Change, Structure } from "@/features/refuges/logique/catalogue/structure";
 import { BookingLink } from "./BookingLink";
@@ -10,6 +10,7 @@ import { ShapeIcon } from "./ShapeIcon";
 import { useTexts } from "./texts";
 
 const QUIET: readonly string[] = EXTRA_FIELDS;
+const CONTACTS: readonly string[] = CONTACT_FIELDS;
 
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   const { catalogueTexts: t } = useTexts();
@@ -20,7 +21,8 @@ function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   return (
     <dl className="sheet-facts">
       {shown.map((fact) => {
-        const limit = fact.value !== null && t.limit(fact.field, fact.value);
+        // La limite d'un contact vaut quelle que soit la valeur, ancienne ou double comprise.
+        const limit = (fact.value !== null || CONTACTS.includes(fact.field)) && t.limit(fact.field, fact.value ?? "");
         return (
           <div key={fact.field}>
             <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>

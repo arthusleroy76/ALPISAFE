@@ -255,6 +255,10 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Sac, modèles et déclaration DVA dans Préparer, lot 6 (sac), fait le 29/12/2026** (étape Organisation, bloc « Matériel » replié ; conception `superpowers/specs/2026-12-29-sortir-de-l-ancienne-carte-design.md`). **Reste** : validation à l'écran par la personne ; essai sur un vrai téléphone ; « Relire » ne montre ni la checklist, ni le sac, ni les déclarations ; la fiche imprimable n'est atteinte depuis Préparer que par « Sorties hors ligne », pour une sortie avec trace ; Préparer n'a pas de choix d'activité ni de nombre de jours, donc les modèles n'y sont pas triés et le rappel part de la base commune.
 
+## Téléphone et e-mail des refuges (02/01/2027)
+
+La fiche d'un refuge gardé donne, sous « Réservation », son numéro fixe et son adresse quand OpenStreetMap les écrit et qu'ils passent le filtre : ni mobile, ni numéro sans indicatif, ni adresse nominative ; rien pour les cabanes, abris et bivouacs. Conception : `superpowers/specs/2027-01-02-refuges-contacts-design.md`. **Reste** : lancer l'import avec `--neuf` (le cache actuel n'a plus ces balises), relire les comptes du rapport, regarder la fiche en 412, 768 et 1280 px, clair et sombre ; essai sur un vrai téléphone.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 

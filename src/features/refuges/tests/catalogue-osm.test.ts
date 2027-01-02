@@ -63,9 +63,9 @@ describe("réponse Overpass", () => {
     expect(readResponse({ elements: [node({ tourism: "alpine_hut" }), { type: "area", id: 1, tags: { "ISO3166-1": "FR" } }] })!.found[0].countries).toEqual([]);
   });
 
-  it("retire téléphone, e-mail et comptes de la réponse avant de la garder", () => {
+  it("retire comptes, téléphones et e-mails non publiables de la réponse, et les compte", () => {
     const raw = { elements: [node({ tourism: "alpine_hut", phone: "+33 0", "contact:email": "a@b.c", "contact:phone": "1", email: "x@y.z", name: "Refuge" }, { user: "quelqu'un", uid: 4, changeset: 9 })] };
-    expect(withoutPersonalData(raw).elements![0]).toEqual(node({ tourism: "alpine_hut", name: "Refuge" }));
+    expect(withoutPersonalData(raw).elements![0]).toEqual({ ...node({ tourism: "alpine_hut", name: "Refuge" }), contactHeld: { telephone: 2, courriel: 2 } });
   });
 });
 

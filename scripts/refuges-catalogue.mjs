@@ -200,6 +200,12 @@ Un champ qui porte deux valeurs différentes est compté dans chacune ; la fiche
 
 ${table(["Champ à deux valeurs", "Fiches"], twoValues)}
 
+## Téléphones et e-mails des refuges
+
+Publiés : numéros fixes et adresses au nom d'une fonction ou du lieu, sur les seules fiches « refuge ». Retenus : tout le reste (mobile, indicatif absent ou inconnu, adresse nominative), compté sur les objets lus, jamais recopié.
+
+${table(["Contact", "Publiés", "Retenus"], [["Téléphone", catalogue.contacts.telephone.published, catalogue.contacts.telephone.held], ["E-mail", catalogue.contacts.courriel.published, catalogue.contacts.courriel.held]])}
+
 ## Nombres retenus pour vérification
 
 Quand une capacité du local d'hiver lue dans OpenStreetMap dépasse la capacité lue dans OpenStreetMap pour la même fiche, aucun des deux nombres n'est publié : la source se contredit et rien ne dit lequel est faux. Le reste de la fiche est gardé.

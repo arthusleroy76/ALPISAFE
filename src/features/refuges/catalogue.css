@@ -57,6 +57,7 @@
 .sheet-state strong { display: block; font-weight: 600; }
 .sheet-state .hint { display: block; }
 .sheet-facts { display: grid; gap: .4rem; }
+.sheet-contact { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 .sheet-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .sheet-facts dt { color: var(--as-ink-muted); }
 /* Passée à la ligne, une valeur longue reste calée à droite. */

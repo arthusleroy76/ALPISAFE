@@ -585,6 +585,7 @@ exports[`français inchangé > les mêmes mots, dates, nombres et pluriels 1`] =
       "carte": "Carte bancaire",
       "chauffage": "Poêle ou cheminée",
       "chiens": "Chiens",
+      "courriel": "E-mail du refuge",
       "cuisine": "Cuisine",
       "douche": "Douche",
       "eau": "Eau potable",
@@ -603,6 +604,7 @@ exports[`français inchangé > les mêmes mots, dates, nombres et pluriels 1`] =
       "reservationPossible": "Réservation possible",
       "site": "Site du refuge",
       "siteReservation": "Site de réservation",
+      "telephone": "Téléphone du refuge",
       "toilettes": "Toilettes",
     },
     "filtersActive": [

@@ -30,6 +30,7 @@ export const fr = {
     reservation: "Réservation", douche: "Douche", toilettes: "Toilettes", chauffage: "Poêle ou cheminée", matelas: "Matelas", repas: "Repas",
     electricite: "Électricité", fauteuil: "Accès en fauteuil",
     lits: "Lits indiqués", cuisine: "Cuisine", chiens: "Chiens", especes: "Espèces", carte: "Carte bancaire", nuitee: "Nuitée", fermeACle: "Fermé à clé",
+    telephone: "Téléphone du refuge", courriel: "E-mail du refuge",
   },
   /** Valeurs des champs qui ne sont pas un état ; « oui » et « non » ont leurs mots plus bas. */
   factValues: {
@@ -40,6 +41,8 @@ export const fr = {
   },
   /** Ce qu'une valeur actuelle ne dit pas, écrit sous elle : par valeur, ou une phrase pour tout le champ (un nombre). */
   limits: {
+    telephone: "Relevé dans OpenStreetMap, il peut avoir changé.",
+    courriel: "Relevé dans OpenStreetMap, il peut avoir changé.",
     periodeHabituelle: frHoursLimit,
     espaceHiverExistant: { oui: "Cela ne dit pas qu’il est disponible." },
     capaciteHiver: "Cela ne dit ni quand il est ouvert ni s’il y reste de la place.",

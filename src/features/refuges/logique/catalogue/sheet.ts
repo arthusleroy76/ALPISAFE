@@ -1,6 +1,6 @@
 /** Les lignes d'une fiche, dans l'ordre d'affichage. Les textes sont choisis par le composant. */
 import { isDay } from "@/shared/validation/read";
-import { lastKnownValues, readState, SERVICE_FIELDS, VALID_DAYS, valueKey, type Claim, type ClaimField, type State } from "./claims";
+import { CONTACT_FIELDS, lastKnownValues, readState, SERVICE_FIELDS, VALID_DAYS, valueKey, type Claim, type ClaimField, type State } from "./claims";
 import { changesToShow } from "./history";
 import type { Change, Reference, Structure } from "./structure";
 
@@ -56,7 +56,7 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
     state("presence"),
     state("espaceHiver", "espaceHiverExistant", "capaciteHiver"),
     state("acces"),
-    state("reservation", "reservationPossible", "siteReservation"),
+    state("reservation", "reservationPossible", "siteReservation", ...CONTACT_FIELDS),
     { row: "services", facts: facts("capacite", "lits", "eau", ...SERVICE_FIELDS, "cuisine", "chiens", "especes", "carte", "nuitee") },
     { row: "confirmation", checks },
     ...(changes.length ? [{ row: "changements" as const, changes }] : []),
