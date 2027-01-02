@@ -1,6 +1,6 @@
-# Catalogue des refuges et abris : rapport d'import du 2026-12-28
+# Catalogue des refuges et abris : rapport d'import du 2027-01-02
 
-Écrit par `scripts/refuges-catalogue.mjs`. Source : OpenStreetMap (ODbL), données du 2026-12-27, lues à partir du 2026-12-28.
+Écrit par `scripts/refuges-catalogue.mjs`. Source : OpenStreetMap (ODbL), données du 2026-12-31, lues à partir du 2027-01-02.
 
 ## Zones
 
@@ -9,7 +9,7 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 
 ## Comptes
 
-7806 structures, dont 0 marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
+7810 structures, dont 2 marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
 « bivouac » vient de la balise `shelter_type=bivouac` ou du nom (« Bivacco », « Biwak ») d'une cabane ou d'un abri. Une balise de refuge n'est jamais contredite par le nom.
 
 | Pays | refuge | cabane | abri | bivouac | total |
@@ -18,38 +18,38 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 | AT | 1382 | 113 | 50 | 29 | 1574 |
 | CH | 629 | 217 | 36 | 22 | 904 |
 | DE | 143 | 62 | 53 | 4 | 262 |
-| ES | 107 | 266 | 50 | 0 | 423 |
+| ES | 108 | 266 | 51 | 0 | 425 |
 | FR | 510 | 802 | 550 | 7 | 1869 |
-| IT | 1320 | 474 | 112 | 569 | 2475 |
+| IT | 1322 | 474 | 112 | 569 | 2477 |
 | LI | 2 | 1 | 0 | 0 | 3 |
 | SI | 211 | 17 | 11 | 31 | 270 |
 
 |  | refuge | cabane | abri | bivouac | total |
 |---|---|---|---|---|---|
-| Toutes | 4303 | 1980 | 863 | 660 | 7806 |
+| Toutes | 4306 | 1980 | 864 | 660 | 7810 |
 
 ## Champs manquants
 
 | Champ | Manquant | Sur |
 |---|---|---|
-| Nom | 606 | 7806 |
-| Altitude | 2939 | 7806 |
-| Région | 320 | 7806 |
+| Nom | 606 | 7810 |
+| Altitude | 2942 | 7810 |
+| Région | 320 | 7810 |
 | Massif (France seulement) | 429 | 1869 |
-| Période habituelle | 7181 | 7806 |
-| Capacité | 5905 | 7806 |
-| Espace hiver (oui ou non) | 7586 | 7806 |
-| Exploitant reconnu | 6661 | 7806 |
-| Service « douche » (oui ou non) | 7228 | 7806 |
-| Service « toilettes » (oui ou non) | 7443 | 7806 |
-| Service « chauffage » (oui ou non) | 6729 | 7806 |
-| Service « matelas » (oui ou non) | 7550 | 7806 |
-| Service « repas » (oui ou non) | 7569 | 7806 |
-| Service « electricite » (oui ou non) | 7556 | 7806 |
-| Service « fauteuil » (oui ou non) | 7481 | 7806 |
-| Site | 5529 | 7806 |
+| Période habituelle | 7184 | 7810 |
+| Capacité | 5909 | 7810 |
+| Espace hiver (oui ou non) | 7590 | 7810 |
+| Exploitant reconnu | 6665 | 7810 |
+| Service « douche » (oui ou non) | 7232 | 7810 |
+| Service « toilettes » (oui ou non) | 7447 | 7810 |
+| Service « chauffage » (oui ou non) | 6733 | 7810 |
+| Service « matelas » (oui ou non) | 7554 | 7810 |
+| Service « repas » (oui ou non) | 7572 | 7810 |
+| Service « electricite » (oui ou non) | 7560 | 7810 |
+| Service « fauteuil » (oui ou non) | 7485 | 7810 |
+| Site | 5532 | 7810 |
 | Numéro refuges.info | 617 | 1869 |
-| check_date (aucune information confirmée) | 7571 | 7806 |
+| check_date (aucune information confirmée) | 7572 | 7810 |
 
 ## Valeurs lues
 
@@ -84,6 +84,15 @@ Un champ qui porte deux valeurs différentes est compté dans chacune ; la fiche
 | lits | 1 |
 | cuisine | 1 |
 | carte | 1 |
+
+## Téléphones et e-mails des refuges
+
+Publiés : numéros fixes et adresses au nom d'une fonction ou du lieu, sur les seules fiches « refuge ». Retenus : tout le reste (mobile, indicatif absent ou inconnu, adresse nominative), compté sur les objets lus, jamais recopié.
+
+| Contact | Publiés | Retenus |
+|---|---|---|
+| Téléphone | 1169 | 968 |
+| E-mail | 975 | 291 |
 
 ## Nombres retenus pour vérification
 
@@ -214,9 +223,9 @@ Paires à relire (`a-relire.json`) : 0. Structures écartées du catalogue : 0. 
 
 ## Depuis l'import précédent
 
-Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 1.
+Ajouts : 4. Disparues de la source : 2. Revenues : 0. Fondues ou écartées : 0.
 
-Fondues ou écartées : r6dc132d9000c.
+Disparues : r732115d99979, rc92d7d728a7e.
 
 ## Changements enregistrés
 
@@ -224,5 +233,5 @@ Aucun.
 
 ## Poids
 
-48 fichiers de cases, 5568 Ko au total ; la plus grosse, N45E006, 332 Ko.
+48 fichiers de cases, 5960 Ko au total ; la plus grosse, N45E006, 355 Ko.
 `points.json` (carte et recherche) : 596 Ko, 190 Ko compressé (gzip).
