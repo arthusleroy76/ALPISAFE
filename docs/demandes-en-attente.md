@@ -31,6 +31,7 @@ Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, en
 | 2.8 | SLF | Usage de l’API par un relais, mention, avertissement ; lien de retour (`pro.slf.ch/reply/public/#/`) | 8 (neuf) |
 | 2.9 | Clubs, gardiens et parcs (**aucune envoyée**, 25/12/2026) | Ouverture, gardiennage et local d'hiver des refuges ; licence des listes | dossier `partenaires/README.md`, avec l'ordre d'envoi |
 | 2.10 | Land Tirol (opendata@tirol.gv.at, **non envoyée**, 28/12/2026) | Courriel d'information sur l'adresse de l'application, demandé par les conditions du Land (https://www.tirol.gv.at/data/nutzungsbedingungen/) ; licence à confirmer : CC0 sur la fiche data.gv.at des zones de repos, CC BY 4.0 avec clauses ajoutées sur la page du Land. Vérifier au passage la mention demandée pour les stations du Tyrol, déjà branchées | Zones de repos et de protection du Tyrol dans « Zones protégées » |
+| 2.11 | FFCAM (**non envoyée**, 02/01/2027) | Reprise des dates de gardiennage, places, contacts et prix de ses refuges, interdite sans accord écrit | 10 (neuf) |
 
 Lettres à rédiger (aucun brouillon, 28/12/2026) :
 

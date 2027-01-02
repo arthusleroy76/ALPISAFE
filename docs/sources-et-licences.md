@@ -448,6 +448,20 @@ Aucune place, aucun tarif et aucun numéro de refuge ne sont lus : AlpiSafe écr
 
 Pas de lien sur la fiche Explorer d’un refuge que refuges.info dit « Détruite », « Fermée » ou « Inutilisable », ni quand la source dit qu’on ne réserve pas, pour un abri ou un bivouac sans adresse propre, ni pour les refuges d’Italie (hors AVS), de Slovénie et de France hors FFCAM et Pyrénées.
 
+## Sites propres des refuges : liens seulement (02/01/2027)
+
+Demande de la personne : reprendre gardien, contact et réservation du site du refuge du Glacier Blanc, puis de tous les refuges. 2 277 fiches du catalogue ont un site, sur 1 736 domaines ; 92 sont en `ffcam.fr`.
+
+| Source | Lu | Ce qui est permis | Mode |
+|---|---|---|---|
+| Sites de refuge de la FFCAM (`refuge….ffcam.fr`, `chalet….ffcam.fr`) | Le 02/01/2027, [mentions légales](https://refugeduglacierblanc.ffcam.fr/mentions_legales.html) : tous les éléments des sous-domaines sont réservés, reproduction même partielle interdite sans « autorisation expresse et préalable ». `robots.txt` : lecture ouverte sauf `/admin/`, 30 s entre deux pages | Lire et relier, rien reprendre | **Relier**, et **demander** (`demandes-autorisation.md`, 10) |
+| Autres sites de refuges (1 735 domaines) | Conditions non lues : chaque site a les siennes | Inconnu | **Relier** |
+| Téléphone et e-mail du refuge dans OpenStreetMap | ODbL, déjà branché | Reprendre avec la mention, la source et la date | **Reprendre** |
+| Texte « propriétaire » de refuges.info | CC BY-SA 2.0 ; texte libre où le contact du refuge côtoie le nom et le numéro personnel d'un gardien | Permis par la licence, écarté pour la vie privée | **Relier** |
+
+- Le nom d'un gardien n'est ni lu ni affiché. Les numéros mobiles et les e-mails nominatifs d'OpenStreetMap sont retenus : ils peuvent être ceux d'une personne. Règles : `superpowers/specs/2027-01-02-refuges-contacts-design.md`.
+- Dates de gardiennage, places hors gardiennage, prix et actualités de la FFCAM restent sur son site, ouvert par le lien de la fiche. Ils attendent son accord.
+
 ## Itinéraires en ligne : camptocamp et Overpass (branchés le 8/12/2026)
 - Lu et observé le 8/12/2026 :
   - l’API camptocamp **refuse une en-tête `Origin` étrangère** (essai : `localhost:3201 not allowed`) : elle passe donc par un relais du serveur d’AlpiSafe, qui ne transmet ni l’adresse ni la trace de la personne ;
