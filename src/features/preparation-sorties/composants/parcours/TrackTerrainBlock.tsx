@@ -11,6 +11,7 @@ import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { readRelief, STEEP_SLOPE, trackKey, withRelief, type BulletinPart, type CrossedGlacier, type SteepPortion, type TrackSpan, type TrackTerrain } from "@/features/preparation-sorties/logique/parcours/terrain";
 import { frTerrain as t } from "@/shared/i18n/fr-terrain";
+import { frTerrainBloc as bloc } from "@/shared/i18n/fr-terrain-bloc";
 import { frPortions } from "@/shared/i18n/fr-terrain-portions";
 import { zoneTexts as z } from "@/shared/i18n/fr-point-haut";
 import { Zones } from "@/features/preparation-sorties/composants/relecture/ReviewBulletins";
@@ -27,13 +28,13 @@ const SHOWN = 10;
 
 const km = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Le long de la trace, toujours en kilomètres : une distance ne se confond pas avec une altitude. */
-const where = ({ fromM, toM }: TrackSpan) => (km.format(fromM / 1000) === km.format(toM / 1000) ? t.at(km.format(fromM / 1000)) : t.span(km.format(fromM / 1000), km.format(toM / 1000)));
+const where = ({ fromM, toM }: TrackSpan) => (km.format(fromM / 1000) === km.format(toM / 1000) ? bloc.at(km.format(fromM / 1000)) : bloc.span(km.format(fromM / 1000), km.format(toM / 1000)));
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase("fr-FR") + text.slice(1);
 /** Au-delà, les portions d'une liste sont comptées sans être écrites. */
 const WRITTEN = 10;
 function some(spans: TrackSpan[], total = spans.length) {
   const written = spans.slice(0, WRITTEN).map(where);
-  return total > written.length ? [...written, t.others(total - written.length)] : written;
+  return total > written.length ? [...written, bloc.others(total - written.length)] : written;
 }
 /** « 28 décembre à 22 h 44 », la même écriture que l'heure de lecture. */
 const moment = (at: number) => momentText(at).replace(/^le /, "");
@@ -43,7 +44,7 @@ function Portions({ list }: { list: SteepPortion[] }) {
     <ul>
       {list.map((portion) => (
         <li key={portion.fromM}>
-          {t.portion(capital(where(portion)), t.altitude(formatElevation(portion.lowM), formatElevation(portion.highM)), portion.maxSlope, portion.aspects.map((aspect) => ASPECT_WORDS[aspect]).join(", "))}
+          {bloc.portion(capital(where(portion)), t.altitude(formatElevation(portion.lowM), formatElevation(portion.highM)), portion.maxSlope, portion.aspects.map((aspect) => ASPECT_WORDS[aspect]).join(", "))}
         </li>
       ))}
     </ul>
@@ -65,17 +66,17 @@ function Slopes({ slopes }: { slopes: TrackTerrain["slopes"] }) {
           <Portions list={inOrder(steepest.slice(0, SHOWN))} />
           {rest.length > 0 && (
             <details>
-              <summary>{t.more(rest.length)}</summary>
+              <summary>{bloc.more(rest.length)}</summary>
               <Portions list={inOrder(rest)} />
             </details>
           )}
-          {slopes.total > slopes.portions.length && <p className="hint">{t.dropped(slopes.total - slopes.portions.length)}</p>}
+          {slopes.total > slopes.portions.length && <p className="hint">{bloc.dropped(slopes.total - slopes.portions.length)}</p>}
           <p className="notice notice-warn">{t.above}</p>
         </>
       ) : (
         <p className="notice">{slopes.unreadM > 0 ? t.noneSteepRead(STEEP_SLOPE) : t.noneSteep(STEEP_SLOPE)}</p>
       )}
-      <p className="hint">{t.slopesSource(slopes.stepM, slopes.resolutionM)} <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">{t.credit}</a></p>
+      <p className="hint">{bloc.slopesSource(slopes.stepM, slopes.resolutionM)} <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">{bloc.credit}</a></p>
     </>
   );
 }
@@ -106,7 +107,7 @@ function Glaciers({ glaciers: { asked, failed, truncated, border, uncovered, unc
         <ul>
           {byGlacier(crossed).map((item) => {
             const [outline, spans, total] = [t.outline(item.source, item.year), some(item.spans).join(", "), formatDistance(item.total)];
-            return <li key={item.key}>{!item.name && item.contours > 1 ? t.crossedUnnamed(item.contours, outline, spans, total) : t.crossed(t.contour(item.source), item.name, outline, spans, total)}</li>;
+            return <li key={item.key}>{!item.name && item.contours > 1 ? bloc.crossedUnnamed(item.contours, outline, spans, total) : bloc.crossed(bloc.contour(item.source), item.name, outline, spans, total)}</li>;
           })}
         </ul>
       )}
@@ -114,37 +115,37 @@ function Glaciers({ glaciers: { asked, failed, truncated, border, uncovered, unc
       {failed.length > 0 && <p className="notice notice-warn">{t.notRead(failed.map((id) => t.sourceName[id]))}</p>}
       {truncated && <p className="notice notice-warn">{t.truncated}</p>}
       {crossed.length === 0 && answered.length > 0 && !truncated && <p className="notice">{t.noneCrossed(answered.map((id) => t.sourceName[id]))}</p>}
-      {uncoveredM >= 1 && <p className="notice notice-warn">{t.uncovered(some(uncovered, uncoveredTotal))}</p>}
+      {uncoveredM >= 1 && <p className="notice notice-warn">{bloc.uncovered(some(uncovered, uncoveredTotal))}</p>}
       {border.length > 0 && <p className="notice notice-warn">{t.border(border)}</p>}
-      <p className="hint">{t.glacierLimit}</p>
+      <p className="hint">{bloc.glacierLimit}</p>
     </>
   );
 }
 
 function Bulletin({ part, day }: { part: BulletinPart | null; day: string }) {
-  if (!part) return <p className={day ? "notice notice-warn" : "notice"}>{day ? t.dateAdded : t.noDay}</p>;
-  if (part.day !== day) return <p className="notice notice-warn">{t.otherDay(longDate(part.day))}</p>;
+  if (!part) return <p className={day ? "notice notice-warn" : "notice"}>{day ? t.dateAdded : bloc.noDay}</p>;
+  if (part.day !== day) return <p className="notice notice-warn">{bloc.otherDay(longDate(part.day))}</p>;
   const empty = !part.used.length && !part.outside.length && !part.silent.length && part.status !== "unreadable";
   return (
     <>
-      {part.used.map((used, i) => <p key={i}>{t.cited(used.source, used.regions.join(", "), moment(used.validFrom), moment(used.validTo))}</p>)}
+      {part.used.map((used, i) => <p key={i}>{bloc.cited(used.source, used.regions.join(", "), moment(used.validFrom), moment(used.validTo))}</p>)}
       {part.used.some(({ source }) => source === FRENCH_BULLETIN_SOURCE) && <p className="notice notice-warn">{frPortions.frenchAltitude}</p>}
       {part.status === "ok" && part.portionsTotal === 0 && <p className="notice">{frPortions.noMatch}</p>}
       {part.portions.length > 0 && (
         <>
-          <p>{t.matched}</p>
+          <p>{bloc.matched}</p>
           <ul>
-            {part.portions.map((portion, i) => <li key={i}>{t.matchedPortion(capital(where(portion)), portion.problems.join(", "))}</li>)}
+            {part.portions.map((portion, i) => <li key={i}>{bloc.matchedPortion(capital(where(portion)), portion.problems.join(", "))}</li>)}
           </ul>
         </>
       )}
-      {part.portionsTotal > part.portions.length && <p className="notice notice-warn">{t.cut(part.portionsTotal - part.portions.length, t.cutSpans[0], t.cutSpans[1])}</p>}
-      {part.status === "no-aspect" && <p className="notice">{t.noAspect}</p>}
-      {part.used.length > 0 && <p className="notice notice-warn">{t.readAll}</p>}
-      {part.uncomparedM >= 1 && <p className="notice notice-warn">{t.uncompared(some(part.uncompared, part.uncomparedTotal))}</p>}
+      {part.portionsTotal > part.portions.length && <p className="notice notice-warn">{t.cut(part.portionsTotal - part.portions.length, bloc.cutSpans[0], bloc.cutSpans[1])}</p>}
+      {part.status === "no-aspect" && <p className="notice">{bloc.noAspect}</p>}
+      {part.used.length > 0 && <p className="notice notice-warn">{bloc.readAll}</p>}
+      {part.uncomparedM >= 1 && <p className="notice notice-warn">{bloc.uncompared(some(part.uncompared, part.uncomparedTotal))}</p>}
       {part.treeline && <p className="notice notice-warn">{frPortions.treeline}</p>}
-      {part.altitudeMissing && <p className="hint">{t.altitudeMissing}</p>}
-      {part.outside.map((item, i) => <p key={i} className="notice notice-warn">{t.outside(item.source, moment(item.validFrom), moment(item.validTo), longDate(part.day))}</p>)}
+      {part.altitudeMissing && <p className="hint">{bloc.altitudeMissing}</p>}
+      {part.outside.map((item, i) => <p key={i} className="notice notice-warn">{bloc.outside(item.source, moment(item.validFrom), moment(item.validTo), longDate(part.day))}</p>)}
       {part.silent.length > 0 && <p className="notice notice-warn">{t.silent(part.silent.join(", "))}</p>}
       {part.status === "unreadable" && <p className="notice notice-warn">{t.unreadable}</p>}
       {empty && <p className="notice notice-warn">{t.none}</p>}
@@ -188,24 +189,24 @@ function Reading({ text, braAvailable }: { text: string; braAvailable: boolean }
 
   return (
     <>
-      <p className="hint">{t.lead} <More>{t.sent}</More></p>
-      {isDrawnText(text) && <p className="notice notice-warn">{t.drawnLines}</p>}
-      {trackFailed && <p role="alert" className="notice notice-warn">{t.trackFailed}</p>}
+      <p className="hint">{bloc.lead} <More>{bloc.sent}</More></p>
+      {isDrawnText(text) && <p className="notice notice-warn">{bloc.drawnLines}</p>}
+      {trackFailed && <p role="alert" className="notice notice-warn">{bloc.trackFailed}</p>}
       {relief && !fresh && <p className="notice notice-warn">{t.stale}</p>}
       <div className="row">
-        <button type="button" className="button" disabled={!track || state === "reading"} onClick={() => void run()}>{fresh ? t.again : t.read}</button>
+        <button type="button" className="button" disabled={!track || state === "reading"} onClick={() => void run()}>{fresh ? bloc.again : bloc.read}</button>
       </div>
-      <p role="status" className="hint">{state === "reading" ? t.reading : ""}</p>
-      {state === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
-      {state === "kept" && <p role="alert" className="notice notice-warn">{t.kept}</p>}
+      <p role="status" className="hint">{state === "reading" ? bloc.reading : ""}</p>
+      {state === "failed" && <p role="alert" className="notice notice-warn">{bloc.failed}</p>}
+      {state === "kept" && <p role="alert" className="notice notice-warn">{bloc.kept}</p>}
       {fresh && (
         <>
           <p className="hint">{t.readOn(momentText(fresh.readAt))}</p>
-          <h3>{t.steep(STEEP_SLOPE)}</h3>
+          <h3>{bloc.steep(STEEP_SLOPE)}</h3>
           <Slopes slopes={fresh.slopes} />
-          <h3>{t.glaciers}</h3>
+          <h3>{bloc.glaciers}</h3>
           <Glaciers glaciers={fresh.glaciers} />
-          <h3>{t.bulletin}</h3>
+          <h3>{bloc.bulletin}</h3>
           <Bulletin part={fresh.bulletin} day={day} />
         </>
       )}
@@ -224,13 +225,13 @@ export default function TrackTerrainBlock({ braAvailable }: { braAvailable: bool
   if (!outing?.prep?.place) return null;
   return (
     <section className="prep-track-terrain" aria-labelledby="prep-track-terrain">
-      <h2 id="prep-track-terrain">{t.title}</h2>
+      <h2 id="prep-track-terrain">{bloc.title}</h2>
       {outing.main ? (
         <Reading key={outing.id} text={outing.main.text} braAvailable={braAvailable} />
       ) : (
         <>
-          <p>{t.noTrack}</p>
-          <p><Link className="link-action" href={prepHref("lieu", outing.id)}>{t.addTrack}</Link></p>
+          <p>{bloc.noTrack}</p>
+          <p><Link className="link-action" href={prepHref("lieu", outing.id)}>{bloc.addTrack}</Link></p>
         </>
       )}
     </section>

@@ -312,7 +312,7 @@ Reste : validation du rendu par la personne ; décision sur l'accueil ; essai su
 
 ## Peaufinage, lot A : accueil, point du menu, boutons (30/12/2026)
 
-Fait : accueil allégé (sur un écran le 30/12 ; depuis le 31/12, une fonction par défilement et la trace rouge qui avance avec), point au-dessus de l'entrée courante, boutons sans contour, soulignement réservé aux phrases et aux sources. Le 31/12, l'accroche est montée dans le ciel et se couche derrière la crête au défilement (rendu à valider).
+Fait : accueil allégé (sur un écran le 30/12 ; depuis le 31/12, une fonction par défilement et la trace rouge qui avance avec), point devant l'entrée courante (refait le 01/01/2027 sur la vidéo de la personne), boutons sans contour, soulignement réservé aux phrases et aux sources. Le 31/12, l'accroche est montée dans le ciel et se couche derrière la crête au défilement (rendu à valider).
 
 Reste : validation du rendu par la personne ; essai sur Safari, Firefox et de vrais appareils ; les textes des autres écrans relèvent du lot E.
 

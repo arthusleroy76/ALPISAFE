@@ -1,26 +1,28 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support";
 
-/** Le point qui marque l'entrée courante du menu : au-dessus d'elle, et il saute d'une entrée à l'autre. */
+/** Le point qui marque l'entrée courante du menu : à gauche d'elle, et il saute d'une entrée à l'autre. */
 const dot = (page: Page) => page.locator(".nav-dot");
 const current = (page: Page) => page.locator('.site-header nav a[aria-current="page"]');
 const go = (page: Page, name: string) => page.locator(".site-header nav").getByRole("link", { name, exact: true }).click();
-/** Écart entre le centre du point et celui de l'entrée courante, et hauteur du point dans elle. */
+/** Écart entre le bord droit du point et le libellé courant, et entre leurs milieux en hauteur. */
 const gap = (page: Page) => page.evaluate(() => {
   const point = document.querySelector(".nav-dot")!.getBoundingClientRect();
-  const entry = document.querySelector('.site-header nav a[aria-current="page"]')!.getBoundingClientRect();
-  return { x: Math.abs(point.x + point.width / 2 - entry.x - entry.width / 2), rise: point.y + point.height / 2 - entry.y, size: point.width };
+  const entry = document.querySelector('.site-header nav a[aria-current="page"]')!;
+  const label = document.createRange();
+  label.selectNodeContents(entry);
+  const box = entry.getBoundingClientRect();
+  return { x: label.getBoundingClientRect().left - point.right, y: Math.abs(point.y + point.height / 2 - box.y - box.height / 2), size: point.width };
 });
 const settled = async (page: Page) => {
   await expect(dot(page)).toBeVisible();
-  await expect.poll(async () => (await gap(page)).x).toBeLessThan(1);
-  // Bien placé, il s'écrase encore un instant à l'atterrissage : sa taille se lit après.
-  await expect.poll(() => dot(page).evaluate((el) => el.getAnimations().length)).toBe(0);
-  const { rise, size } = await gap(page);
-  expect(size).toBeGreaterThanOrEqual(6);
-  expect(size).toBeLessThanOrEqual(8);
-  expect(rise, "au-dessus du libellé").toBeGreaterThanOrEqual(0);
-  expect(rise).toBeLessThanOrEqual(8);
+  // Bien placé, il s'écrase et rebondit encore un instant, et les libellés glissent : tout se lit après.
+  await expect.poll(async () => Math.abs((await gap(page)).x - 5)).toBeLessThan(1);
+  await expect.poll(() => page.locator(".site-header").evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
+  const { x, y, size } = await gap(page);
+  expect(Math.abs(x - 5), "à 5 px du libellé").toBeLessThan(1);
+  expect(y, "à mi-hauteur du libellé").toBeLessThan(1);
+  expect(size).toBeCloseTo(8, 0);
 };
 /** Note les animations lancées sur le point, sans dépendre de la vitesse de la machine. */
 const watch = (page: Page) => page.addInitScript(() => {
@@ -28,13 +30,13 @@ const watch = (page: Page) => page.addInitScript(() => {
   Object.assign(window, { hops: seen });
   const animate = Element.prototype.animate;
   Element.prototype.animate = function (frames, options) {
-    if (this.classList.contains("nav-dot")) seen.push({ duration: (options as KeyframeAnimationOptions).duration as number, frames: (frames as Keyframe[]).map((f) => String(f.transform)) });
+    if (this.classList.contains("nav-dot")) seen.push({ duration: options as number, frames: (frames as Keyframe[]).map((f) => String(f.transform)) });
     return animate.call(this, frames, options);
   };
 });
 const hops = (page: Page) => page.evaluate(() => (window as unknown as { hops: { duration: number; frames: string[] }[] }).hops);
 
-test("le point se pose au-dessus de l'entrée courante, sans trait sous le libellé", async ({ page }) => {
+test("le point se pose à gauche de l'entrée courante, sans trait sous le libellé", async ({ page }) => {
   await watch(page);
   await page.goto("/fr/meteo");
   await settled(page);
@@ -51,10 +53,10 @@ test("au changement de page, le même point saute, y compris vers le menu « Inf
   await expect(page).toHaveURL(/marketplace$/);
   await expect.poll(async () => (await hops(page)).length).toBe(1);
   const [hop] = await hops(page);
-  expect(hop.duration).toBeGreaterThanOrEqual(450);
-  expect(hop.duration).toBeLessThanOrEqual(600);
+  expect(hop.duration).toBeGreaterThanOrEqual(650);
+  expect(hop.duration).toBeLessThanOrEqual(800);
   const heights = hop.frames.map((f) => Number(/, (-?[\d.]+)px\)/.exec(f)![1]));
-  expect(Math.min(...heights), "trajectoire en cloche").toBeLessThan(heights[0] - 8);
+  expect(Math.min(...heights), "trajectoire en cloche").toBeLessThan(heights[0] - 15);
   await settled(page);
   await go(page, "Sources");
   await expect(page).toHaveURL(/sources$/);
@@ -101,15 +103,44 @@ test("en contraste forcé, le point reste visible", async ({ page }) => {
   expect(point).not.toBe(page_);
 });
 
-test("l'entrée courante se dit aussi par sa graisse, sans décaler ses voisines", async ({ page }) => {
+test("l'entrée courante se dit aussi par sa graisse", async ({ page }) => {
   await page.goto("/fr/meteo");
   await expect(current(page)).toHaveText("Météo");
   const stroke = (name: string) => page.locator(".site-header nav").getByRole("link", { name, exact: true }).evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("-webkit-text-stroke-width")));
   expect(await stroke("Météo")).toBeGreaterThan(0);
   expect(await stroke("Marketplace")).toBe(0);
-  const before = (await page.locator(".nav-main").getByRole("link", { name: "Marketplace" }).boundingBox())!.x;
-  await current(page).evaluate((el) => el.removeAttribute("aria-current"));
-  expect((await page.locator(".nav-main").getByRole("link", { name: "Marketplace" }).boundingBox())!.x).toBe(before);
+});
+
+test("les libellés glissent pour faire place au point", async ({ page }) => {
+  await page.addInitScript(() => {
+    const slides: { label: string; from: string }[] = [];
+    Object.assign(window, { slides });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this.matches(".site-header nav a")) slides.push({ label: this.textContent!, from: (frames as { translate: string[] }).translate[0] });
+      return animate.call(this, frames, options);
+    };
+  });
+  await page.goto("/fr/meteo");
+  await settled(page);
+  const slides = () => page.evaluate(() => (window as unknown as { slides: { label: string; from: string }[] }).slides);
+  expect(await slides(), "rien ne bouge au chargement").toEqual([]);
+  await go(page, "Marketplace");
+  await expect(page).toHaveURL(/marketplace$/);
+  await settled(page);
+  // « Météo » rend les 13 px du point : son libellé et le suivant reculent d'autant, le reste du menu ne bouge pas.
+  expect(await slides()).toEqual(["Météo", "Refuges & Abris"].map((label) => ({ label, from: "13px" })));
+});
+
+test("à 320 px, aucun libellé n'est coupé, quelle que soit l'entrée courante", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const path of ["carte", "meteo", "marketplace", "securite"]) {
+    await page.goto(`/fr/${path}`);
+    await settled(page);
+    const ends = await page.locator(".site-header nav a").evaluateAll((links) => links.flatMap((a) => { const box = a.getBoundingClientRect(); return [box.left, box.right]; }));
+    expect(Math.min(...ends)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ends)).toBeLessThanOrEqual(320);
+  }
 });
 
 test.describe("sans JavaScript", () => {

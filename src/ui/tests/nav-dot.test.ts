@@ -1,44 +1,52 @@
 import { describe, expect, it } from "vitest";
 import { dotAt, HOP_MS, hopFrames } from "@/ui/layout/nav-dot";
 
-const box = (left: number, top: number, width: number) => ({ left, top, width });
-
-describe("dotAt : la place du point", () => {
-  it("se pose au milieu de l'entrée, au-dessus de son libellé", () => {
-    expect(dotAt(box(300, 11, 80), box(0, 0, 1280))).toEqual({ x: 340, y: 14 });
-  });
-  it("compte depuis le coin de l'en-tête", () => {
-    expect(dotAt(box(110, 58, 40), box(10, 8, 400))).toEqual({ x: 120, y: 53 });
-  });
+it("dotAt : le point se pose à gauche du libellé, à mi-hauteur", () => {
+  expect(dotAt(300, 33)).toEqual({ x: 291, y: 33 });
 });
 
 describe("hopFrames : le saut d'une entrée à l'autre", () => {
-  const frames = hopFrames({ x: 100, y: 14 }, { x: 400, y: 14 });
-  const moves = frames.map((frame) => {
+  const read = (from: { x: number; y: number }, to: { x: number; y: number }) => hopFrames(from, to).map((frame) => {
     const [, x, y, sx, sy] = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+), ([\d.]+)\)/.exec(String(frame.transform))!.map(Number);
-    return { x, y, sx, sy, offset: frame.offset! };
+    return { x, y, sx, sy, offset: frame.offset!, ms: frame.offset! * HOP_MS };
   });
+  const moves = read({ x: 100, y: 33 }, { x: 400, y: 33 });
+  const landing = moves.find((m) => m.x === 400)!;
 
-  it("dure entre 450 et 600 ms et ne touche qu'à `transform`", () => {
-    expect(HOP_MS).toBeGreaterThanOrEqual(450);
-    expect(HOP_MS).toBeLessThanOrEqual(600);
-    for (const frame of frames) expect(Object.keys(frame).sort()).toEqual(["offset", "transform"]);
+  it("dure entre 650 et 800 ms et ne touche qu'à `transform`", () => {
+    expect(HOP_MS).toBeGreaterThanOrEqual(650);
+    expect(HOP_MS).toBeLessThanOrEqual(800);
+    for (const frame of hopFrames({ x: 0, y: 33 }, { x: 90, y: 33 })) expect(["easing,offset,transform", "offset,transform"]).toContain(Object.keys(frame).sort().join());
   });
-  it("part de l'ancienne entrée et finit, au repos, sur la nouvelle", () => {
-    expect(moves[0]).toMatchObject({ x: 100, y: 14, sx: 1, sy: 1, offset: 0 });
-    expect(moves.at(-1)).toMatchObject({ x: 400, y: 14, sx: 1, sy: 1, offset: 1 });
+  it("part de l'ancienne place et finit, au repos, sur la nouvelle", () => {
+    expect(moves[0]).toMatchObject({ x: 100, y: 33, sx: 1, sy: 1, offset: 0 });
+    expect(moves.at(-1)).toMatchObject({ x: 400, y: 33, sx: 1, sy: 1, offset: 1 });
     for (let i = 1; i < moves.length; i += 1) expect(moves[i].offset).toBeGreaterThan(moves[i - 1].offset);
   });
-  it("monte en cloche, puis s'écrase à l'atterrissage", () => {
-    const top = Math.min(...moves.map((m) => m.y));
-    expect(top).toBeLessThan(14 - 8);
-    expect(top).toBeGreaterThanOrEqual(0);
-    const landing = moves.find((m) => m.sy < .8)!;
-    expect(landing).toMatchObject({ x: 400, y: 14 });
-    expect(landing.sx).toBeGreaterThan(1.2);
+  it("touche la nouvelle place après 450 ms, que le saut soit court ou long", () => {
+    expect(landing.ms).toBeCloseTo(450);
+    expect(read({ x: 100, y: 33 }, { x: 160, y: 33 }).find((m) => m.x === 160)!.ms).toBeCloseTo(450);
+  });
+  it("s'étire en vol, le plus au sommet", () => {
+    const top = moves.reduce((a, b) => (b.y < a.y ? b : a));
+    expect(top.sy).toBeGreaterThan(1.2);
+    expect(top.sx).toBeLessThan(.9);
+  });
+  it("s'écrase à l'arrivée, puis rebondit une fois", () => {
+    const after = moves.slice(moves.indexOf(landing) + 1);
+    expect(after[0].sx).toBeGreaterThan(1.15);
+    expect(after[0].sy).toBeLessThan(.85);
+    expect(Math.min(...after.map((m) => m.y))).toBeCloseTo(33 - 3.5, 0);
+    expect(after.every((m) => m.x === 400)).toBe(true);
+  });
+  it("monte plus haut pour aller plus loin, sans sortir de l'en-tête", () => {
+    const peak = (distance: number, y: number) => Math.min(...read({ x: 0, y }, { x: distance, y }).map((m) => m.y));
+    expect(peak(60, 300)).toBeCloseTo(300 - 31, 0);
+    expect(peak(300, 300)).toBeCloseTo(300 - 120, 0);
+    expect(peak(300, 33)).toBeCloseTo(5, 0);
+    expect(peak(300, 33)).toBeGreaterThanOrEqual(4);
   });
   it("monte au-dessus de la plus haute des deux entrées quand elles sont sur deux lignes", () => {
-    const ys = hopFrames({ x: 50, y: 53 }, { x: 300, y: 14 }).map((frame) => Number(/, (-?[\d.]+)px\)/.exec(String(frame.transform))![1]));
-    expect(Math.min(...ys)).toBeLessThan(14);
+    expect(Math.min(...read({ x: 50, y: 68 }, { x: 300, y: 24 }).map((m) => m.y))).toBeLessThan(14);
   });
 });

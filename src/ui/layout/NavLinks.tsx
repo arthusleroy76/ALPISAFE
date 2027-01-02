@@ -29,10 +29,15 @@ function CurrentList({ items }: { items: NavItem[] }) {
   return <List items={items} current={currentNavId(usePathname(), panel)} />;
 }
 
-/** L'onglet courant dépend de l'adresse complète : avant qu'elle soit lue (et sans JavaScript), les liens sont déjà là. */
+/** Avant que l'adresse complète soit lue (et sans JavaScript), la page suffit presque toujours : la place du point est gardée, les libellés ne bougent pas au chargement. Seuls les outils de la carte dépendent du volet ouvert. */
+function FirstList({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+  return <List items={items} current={pathname === "/fr/carte/outils" ? null : currentNavId(pathname, null)} />;
+}
+
 export function NavLinks({ items }: { items: NavItem[] }) {
   return (
-    <Suspense fallback={<List items={items} current={null} />}>
+    <Suspense fallback={<FirstList items={items} />}>
       <CurrentList items={items} />
     </Suspense>
   );
