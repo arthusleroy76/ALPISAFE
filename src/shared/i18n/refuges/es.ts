@@ -34,8 +34,8 @@ export const es: RefugesWords = {
     reservationPossible: { membres: "Solo para socios" },
   },
   limits: {
-    telephone: "Tomado de OpenStreetMap, puede haber cambiado.",
-    courriel: "Tomado de OpenStreetMap, puede haber cambiado.",
+    telephone: "Puede haber cambiado.",
+    courriel: "Puede haber cambiado.",
     periodeHabituelle: "La fuente no dice si se refiere a las noches, al guarda o solo al servicio de día.",
     espaceHiverExistant: { oui: "Esto no dice que esté disponible." },
     capaciteHiver: "Esto no dice cuándo está abierto ni si quedan plazas.",

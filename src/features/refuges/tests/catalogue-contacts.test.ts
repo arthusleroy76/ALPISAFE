@@ -183,7 +183,7 @@ describe("fiche", () => {
   const render = (...claims: ReturnType<typeof claim>[]) =>
     renderToStaticMarkup(createElement(TextsProvider, { words: fr, locale: "fr" }, createElement(StructureSheet, { structure: structure({ claims }), today: TODAY, heading: null })));
   const imported = { level: "importe", confirmedOn: null, sourceDate: "2026-03-01" } as const;
-  const LIMIT = /Relevée? dans OpenStreetMap, (il|elle) peut avoir changée?\./g;
+  const LIMIT = /Il peut avoir changé\./g;
 
   it("téléphone et e-mail sous Réservation, avec lien, limite, source et date", () => {
     const html = render(claim({ field: "telephone", value: "+33199001234", ...imported }), claim({ field: "courriel", value: "info@example.org", ...imported }));

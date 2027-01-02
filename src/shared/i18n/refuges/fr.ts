@@ -41,8 +41,8 @@ export const fr = {
   },
   /** Ce qu'une valeur actuelle ne dit pas, écrit sous elle : par valeur, ou une phrase pour tout le champ (un nombre). */
   limits: {
-    telephone: "Relevé dans OpenStreetMap, il peut avoir changé.",
-    courriel: "Relevé dans OpenStreetMap, il peut avoir changé.",
+    telephone: "Il peut avoir changé.",
+    courriel: "Il peut avoir changé.",
     periodeHabituelle: frHoursLimit,
     espaceHiverExistant: { oui: "Cela ne dit pas qu’il est disponible." },
     capaciteHiver: "Cela ne dit ni quand il est ouvert ni s’il y reste de la place.",

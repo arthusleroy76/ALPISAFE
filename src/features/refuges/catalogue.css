@@ -57,7 +57,10 @@
 .sheet-state strong { display: block; font-weight: 600; }
 .sheet-state .hint { display: block; }
 .sheet-facts { display: grid; gap: .4rem; }
-.sheet-contact { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+/* Cible tactile de 44 px sans écarter les lignes. */
+.sheet-contact { position: relative; display: inline-block; overflow-wrap: anywhere; }
+.sheet-contact::after { content: ""; position: absolute; inset: 50% 0 auto; height: max(44px, 100%); transform: translateY(-50%); }
+.sheet-facts dd > .sheet-contact, .sheet-facts dd > div > .sheet-contact { font-size: 1rem; }
 .sheet-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .sheet-facts dt { color: var(--as-ink-muted); }
 /* Passée à la ligne, une valeur longue reste calée à droite. */

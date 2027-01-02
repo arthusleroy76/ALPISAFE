@@ -44,7 +44,7 @@ Limites : une adresse faite des mots du nom passe même quand ce nom est celui d
 
 ## Écran
 
-Dans « Réservation », sous les faits existants : « Téléphone du refuge » (`tel:`) et « E-mail du refuge » (`mailto:`), chacun avec « Relevé dans OpenStreetMap, il peut avoir changé. », la source et la date. Cible tactile de 44 px. « Nuit en refuge » de Préparer montre les mêmes lignes, quand elles existent, à côté du site du refuge.
+Dans « Réservation », sous les faits existants : « Téléphone du refuge » (`tel:`) et « E-mail du refuge » (`mailto:`), chacun avec « Il peut avoir changé. », la source et la date. Cible tactile de 44 px. « Nuit en refuge » de Préparer montre les mêmes lignes, quand elles existent, à côté du site du refuge.
 
 ## Import
 
