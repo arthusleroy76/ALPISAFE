@@ -25,6 +25,7 @@ export const de: RefugesWords = {
     reservation: "Reservierung", douche: "Dusche", toilettes: "Toiletten", chauffage: "Ofen oder Kamin", matelas: "Matratzen", repas: "Mahlzeiten",
     electricite: "Strom", fauteuil: "Zugang mit Rollstuhl",
     lits: "Angegebene Betten", cuisine: "Küche", chiens: "Hunde", especes: "Bargeld", carte: "Kartenzahlung", nuitee: "Übernachtung", fermeACle: "Abgeschlossen",
+    telephone: "Telefon der Hütte", courriel: "E-Mail der Hütte",
   },
   factValues: {
     chiens: { admis: "Erlaubt", "non-admis": "Nicht erlaubt", laisse: "An der Leine", "sur-demande": "Auf Anfrage" },
@@ -33,6 +34,8 @@ export const de: RefugesWords = {
     reservationPossible: { membres: "Nur für Mitglieder" },
   },
   limits: {
+    telephone: "Kann sich geändert haben.",
+    courriel: "Kann sich geändert haben.",
     periodeHabituelle: "Die Quelle sagt nicht, ob dies die Übernachtung, die Bewartung oder nur den Tagesbetrieb betrifft.",
     espaceHiverExistant: { oui: "Das heißt nicht, dass er verfügbar ist." },
     capaciteHiver: "Das sagt nicht, wann er offen ist und ob noch Plätze frei sind.",

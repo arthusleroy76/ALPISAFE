@@ -19,18 +19,26 @@ const TOOLS = {
 /** Un sous-domaine par refuge ; les sites de clubs (`chalon-sur-saone.ffcam.fr`) n'ont pas ce préfixe. */
 const FFCAM_HUT_SITE = /^(refuge|chalet)[a-z0-9-]*\.ffcam\.fr$/;
 /**
- * Sites dont la page `/reservation.html` a répondu (code 200) le 28/12/2026. Pour les autres, aucune page
- * n'est devinée : le serveur coupe désormais les lectures automatiques.
+ * Sites en `.ffcam.fr` dont la page `/reservation.html` a répondu (code 200) le 28/12/2026 ou le 02/01/2027. Pour
+ * les autres, aucune page n'est devinée.
  */
 const FFCAM_BOOKING_PAGE_SEEN = new Set([
-  "chaletdescontamines.ffcam.fr",
-  "chaletlestuffes.ffcam.fr",
-  "refugedelarribet.ffcam.fr",
-  "refugedenice.ffcam.fr",
-  "refugedescortalets.ffcam.fr",
-  "refugedesecrins.ffcam.fr",
-  "refugeducouvercle.ffcam.fr",
-]);
+  "chaletdegourette", "chaletdescontamines", "chaletduclot", "chaletdugrosmorond", "chaletlagrangedeholle",
+  "chaletlamaline", "chaletlavuagere", "chaletlestuffes", "chaletleychauda", "chaletmaljasset", "chaletplandelalai",
+  "refugealbert1er", "refugealpedevillardarene", "refugebayssellance", "refugebrechederoland",
+  "refugecampanadecloutou", "refugechabourneou", "refugecoldelavanoise", "refugecroixdubonhomme", "refugedargentiere",
+  "refugedarremoulit", "refugedaverole", "refugedelaglere", "refugedelaigle", "refugedelarribet", "refugedeletendard",
+  "refugedelolan", "refugedenice", "refugedeplate", "refugedepombie", "refugedepresset", "refugederabuons",
+  "refugedesaiguillesdarves", "refugedesbans", "refugedesbesines", "refugedesconscrits", "refugedescortalets",
+  "refugedesdrayeres", "refugedesecrins", "refugedesevettes", "refugedesgrandsmulets", "refugedesmerveilles",
+  "refugedespingo", "refugedessouffles", "refugedevalmasque", "refugedevenasque", "refugedevens", "refugedeveran",
+  "refugeducarro", "refugeduchambeyron", "refugeducouvercle", "refugeduglacierblanc", "refugedugrandbec",
+  "refugedumaupas", "refugedumontthabor", "refugeduparmelan", "refugedupave", "refugedupelvoux", "refugedupigeonnier",
+  "refugeduportillon", "refugedupromontoire", "refugeduviso", "refugeetangfourcat", "refugeetangpinet",
+  "refugefonddaussois", "refugelacougourde", "refugeladentparrachee", "refugelalavey", "refugelapointepercee",
+  "refugelenversdesaiguilles", "refugeleschaux", "refugeoulettesdegaube", "refugepecletpolset",
+  "refugeplandesgouilles", "refugepredelachaumette", "refugevallonpierre",
+].map((name) => `${name}.ffcam.fr`));
 /** Système commun des clubs alpins : DAV, ÖAV, CAS et AVS. */
 const BETTENCHECK_COUNTRIES = ["AT", "DE", "CH"];
 const SOUTH_TYROL_OPERATOR = "Alpenverein Südtirol (AVS)";

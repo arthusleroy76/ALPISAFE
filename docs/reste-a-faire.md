@@ -255,6 +255,12 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Sac, modèles et déclaration DVA dans Préparer, lot 6 (sac), fait le 29/12/2026** (étape Organisation, bloc « Matériel » replié ; conception `superpowers/specs/2026-12-29-sortir-de-l-ancienne-carte-design.md`). **Reste** : validation à l'écran par la personne ; essai sur un vrai téléphone ; « Relire » ne montre ni la checklist, ni le sac, ni les déclarations ; la fiche imprimable n'est atteinte depuis Préparer que par « Sorties hors ligne », pour une sortie avec trace ; Préparer n'a pas de choix d'activité ni de nombre de jours, donc les modèles n'y sont pas triés et le rappel part de la base commune.
 
+## Téléphone et e-mail des refuges (02/01/2027)
+
+La fiche d'un refuge gardé donne, sous « Réservation », son numéro fixe et son adresse quand OpenStreetMap les écrit et qu'ils passent le filtre : ni mobile, ni numéro sans indicatif, ni adresse nominative ; rien pour les cabanes, abris et bivouacs. Conception : `superpowers/specs/2027-01-02-refuges-contacts-design.md`. Fiche regardée à 412, 768 et 1280 px. **Reste** : essai sur un vrai téléphone.
+
+Import du 02/01/2027 : 1 584 refuges sur 4 306 ont au moins un contact (1 155 un téléphone, 971 un e-mail), dont 67 des 84 refuges à site FFCAM. 968 numéros et 291 e-mails retenus. 76 sites FFCAM mènent droit à leur page de réservation. **Reste à la personne** : envoyer ou non la lettre à la FFCAM (`demandes-autorisation.md`, 10), sans quoi dates de gardiennage, prix et places hors gardiennage restent sur ses sites.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 

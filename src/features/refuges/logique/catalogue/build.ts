@@ -1,10 +1,10 @@
 /** Des réponses Overpass au catalogue : lecture, pays, massif, doublons, identifiants, index. Sans réseau. */
 import type { MassifContour } from "@/features/meteo-avalanches/avalanches/logique/massif-at";
 import { cellOf, ZONES } from "./cells";
-import { fitsNature, withoutIncoherentPlaces, type Claim } from "./claims";
+import { CONTACT_FIELDS, fitsNature, withoutIncoherentPlaces, type Claim } from "./claims";
 import { mergeDuplicates, refKeys, type Decision } from "./duplicates";
 import { massifName } from "./geography";
-import { NO_COUNTRY, readResponse, readStructure } from "./osm";
+import { NO_COUNTRY, readResponse, readStructure, type Held } from "./osm";
 import { applyRegistry, movedAddresses } from "./registry";
 import type { Structure } from "./structure";
 
@@ -21,6 +21,7 @@ export function buildCatalogue({ read, unread, previous, previousMoved = {}, con
   const zoneCells = new Set(ZONES.flatMap((zone) => zone.cells));
   const candidates: Structure[] = [];
   const rejected = new Map<string, string>();
+  const held = new Map<string, Held>();
   const dataDates: string[] = [];
   const collected: string[] = [];
   const responses = read.map(({ cell, parts }) => ({ cell, parts: parts.map(({ collectedOn, data }) => ({ collectedOn, response: readResponse(data) })) }));
@@ -39,7 +40,10 @@ export function buildCatalogue({ read, unread, previous, previousMoved = {}, con
       }
       const result = readStructure(found, collectedOn);
       if ("rejected" in result) rejected.set(ref, result.rejected);
-      else if (zoneCells.has(cellOf(result.structure.lat, result.structure.lng))) candidates.push(result.structure);
+      else if (zoneCells.has(cellOf(result.structure.lat, result.structure.lng))) {
+        candidates.push(result.structure);
+        held.set(ref, result.held);
+      }
     }
   }
 
@@ -74,8 +78,15 @@ export function buildCatalogue({ read, unread, previous, previousMoved = {}, con
 
   // Les identifiants des structures gardées ne sont connus qu'après le registre.
   const idByRef = new Map(structures.flatMap((s) => refKeys(s).map((key) => [key, s.id] as const)));
+  const contacts = Object.fromEntries(CONTACT_FIELDS.map((field) => [field, {
+    published: structures.flatMap((s) => [...new Set(s.claims.filter((claim) => claim.field === field).map((claim) => claim.value))]).length,
+    held: [...held.values()].reduce((sum, counts) => sum + counts[field], 0),
+  }])) as Record<(typeof CONTACT_FIELDS)[number], { published: number; held: number }>;
+
   return {
     structures,
+    /** Numéros et adresses, comptés sans être recopiés. */
+    contacts,
     index: {
       source: "OpenStreetMap",
       licence: "ODbL 1.0",

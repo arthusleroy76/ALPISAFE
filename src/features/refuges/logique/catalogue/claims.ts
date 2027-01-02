@@ -25,7 +25,7 @@ export type ServiceField = (typeof SERVICE_FIELDS)[number];
  * Lus dans la source en plus des services. Absents, ils ne sont pas listés parmi les inconnus ; présents, ils ne
  * changent pas la fiche gardée d'une paire. Le réseau des gardiens ne les déclare pas.
  */
-export const EXTRA_FIELDS = ["lits", "cuisine", "chiens", "especes", "carte", "nuitee", "fermeACle"] as const;
+export const EXTRA_FIELDS = ["lits", "cuisine", "chiens", "especes", "carte", "nuitee", "fermeACle", "telephone", "courriel"] as const;
 
 export type ExtraField = (typeof EXTRA_FIELDS)[number];
 
@@ -43,6 +43,7 @@ export const VALID_DAYS: Record<ClaimField, number> = {
   reservationPossible: 180, exploitant: 730, site: 730, siteReservation: 730,
   douche: 730, toilettes: 730, chauffage: 730, matelas: 730, repas: 365, electricite: 730, fauteuil: 730,
   lits: 730, cuisine: 730, chiens: 365, especes: 365, carte: 365, nuitee: 365, fermeACle: 365,
+  telephone: 730, courriel: 730,
 };
 
 export type Claim = {
@@ -55,12 +56,17 @@ export type Claim = {
 
 const UNSTAFFED: Category[] = ["cabane", "abri", "bivouac"];
 
+/** Ceux du refuge : les autres natures n'ont personne à joindre. */
+export const CONTACT_FIELDS = ["telephone", "courriel"] as const;
+
 /**
  * Sur un refuge gardé, `kitchen` peut désigner la cuisine du gardien, et « gratuit » ou « non fermé » tromperaient :
  * ces valeurs ne sont publiées que pour les lieux sans gardien par nature.
  */
 export const fitsNature = ({ field, value }: Pick<Claim, "field" | "value">, category: Category) =>
-  UNSTAFFED.includes(category) || !(field === "cuisine" || (field === "nuitee" && value === "gratuite") || (field === "fermeACle" && value === "non"));
+  (CONTACT_FIELDS as readonly ClaimField[]).includes(field)
+    ? category === "refuge"
+    : UNSTAFFED.includes(category) || !(field === "cuisine" || (field === "nuitee" && value === "gratuite") || (field === "fermeACle" && value === "non"));
 
 /**
  * Dans une fiche, une capacité du local d'hiver plus grande qu'une capacité, lues toutes deux dans OpenStreetMap : la

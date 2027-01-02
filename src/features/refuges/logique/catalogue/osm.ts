@@ -6,6 +6,7 @@ import { httpsLink } from "@/features/refuges/logique/opening";
 import type { Bbox } from "@/shared/geo/geo";
 import { isDay, object, text, type Raw } from "@/shared/validation/read";
 import type { Claim, ClaimField, ServiceField } from "./claims";
+import { readEmails, readPhones, type Read } from "./contacts";
 import type { Category, OtherName, Reference, Structure } from "./structure";
 
 /** Les objets de la case, puis pour chaque pays et région la liste de ceux qui s'y trouvent. */
@@ -23,16 +24,52 @@ export function catalogueQuery([west, south, east, north]: Bbox, countries: stri
 
 export type Found = { element: Raw; countries: string[]; region: string | null };
 
-const PERSONAL_TAG = /(^|:)(phone|email|fax|mobile)(:|$)/;
+// Les messageries seulement en clé entière ou après « contact: » : « railway:signal » n'est à personne.
+const PERSONAL_TAG = /(^|:|_)(phones?|emails?|e-mails?|mail|telephone|tel|gsm|fax|mobile|whatsapp)(?![a-z])|^(contact:)?(sms|viber|telegram|signal)$/i;
 
-/** Ni téléphone, ni e-mail, ni compte de contributeur ne sont gardés, même dans le cache de travail. */
+/** Les seules balises de contact lues, et seulement pour un refuge. */
+const CONTACT_TAGS = { telephone: ["phone", "contact:phone"], courriel: ["email", "contact:email"] } as const;
+
+type ContactField = keyof typeof CONTACT_TAGS;
+export type Held = Record<ContactField, number>;
+
+/** Ce que chaque balise de contact laisse publier, et le compte des valeurs retenues, sans les garder. */
+function readContacts(tags: Raw) {
+  const kept: { field: ContactField; key: string; values: string[] }[] = [];
+  const held: Held = { telephone: 0, courriel: 0 };
+  if (categoryOf(tags) !== "refuge") return { kept, held };
+  for (const field of Object.keys(CONTACT_TAGS) as ContactField[]) {
+    const refused = new Set<string>();
+    for (const key of CONTACT_TAGS[field]) {
+      const read: Read = field === "telephone" ? readPhones(text(tags[key])) : readEmails(text(tags[key]), text(tags.name));
+      if (read.kept.length) kept.push({ field, key, values: read.kept });
+      for (const value of read.held) refused.add(value.replace(/[\s().-]/g, "").toLowerCase());
+    }
+    held[field] = refused.size;
+  }
+  return { kept, held };
+}
+
+/**
+ * Aucun compte de contributeur ni balise personnelle n'est gardé, même dans le cache de travail : un téléphone ou un
+ * e-mail de refuge n'y entre que filtré.
+ */
 export function withoutPersonalData(json: unknown): Raw & { elements?: Raw[] } {
   const response = object(json);
   if (!Array.isArray(response.elements)) return response;
   const elements = response.elements.map((raw) => {
     const element = { ...object(raw) };
     for (const key of ["user", "uid", "changeset", "version"]) delete element[key];
-    if (element.tags) element.tags = Object.fromEntries(Object.entries(object(element.tags)).filter(([key]) => !PERSONAL_TAG.test(key)));
+    if (!element.tags) return element;
+    const tags = object(element.tags);
+    const clean = Object.fromEntries(Object.entries(tags).filter(([key]) => !PERSONAL_TAG.test(key)));
+    const { kept, held } = readContacts(tags);
+    for (const { key, values } of kept) {
+      clean[key] = values.join(";");
+      if (tags[`check_date:${key}`]) clean[`check_date:${key}`] = tags[`check_date:${key}`];
+    }
+    element.tags = clean;
+    if (held.telephone || held.courriel) element.contactHeld = held;
     return element;
   });
   return { ...response, elements };
@@ -217,7 +254,7 @@ function altitudeOf(value: unknown): number | null {
   return altitude !== null && altitude > 0 && altitude <= 4900 ? altitude : null;
 }
 
-export function readStructure({ element, countries, region }: Found, collectedOn: string): { structure: Structure } | { rejected: string } {
+export function readStructure({ element, countries, region }: Found, collectedOn: string): { structure: Structure; held: Held } | { rejected: string } {
   const tags = object(element.tags);
   const category = categoryOf(tags);
   const { lat, lon } = object(element.type === "node" ? element : element.center);
@@ -235,7 +272,15 @@ export function readStructure({ element, countries, region }: Found, collectedOn
     confirmedOn: keys.map(checkedOn).reduce((oldest, day) => (oldest && day ? (day < oldest ? day : oldest) : null)),
     author: null, level: "importe", validDays: null,
   });
+  const contacts = readContacts(tags);
+  // Une réponse déjà nettoyée porte le compte de ce qui en a été retiré.
+  const removed = object(element.contactHeld);
+  const held: Held = {
+    telephone: contacts.held.telephone + (Number(removed.telephone) || 0),
+    courriel: contacts.held.courriel + (Number(removed.courriel) || 0),
+  };
   const stated = [
+    ...contacts.kept.flatMap(({ field, key, values }) => values.map((value) => claim(field, { keys: [key], value }))),
     ...CLAIMS.flatMap(([field, keys, read]) => {
       const found = keys.map((key) => ({ key, value: text(tags[key]) ? read(text(tags[key])) : null })).find((entry) => entry.value);
       return found?.value ? [claim(field, { keys: [found.key], value: found.value })] : [];
@@ -259,6 +304,7 @@ export function readStructure({ element, countries, region }: Found, collectedOn
 
   const name = text(tags.name) && !hasContact(text(tags.name)) ? text(tags.name) : null;
   return {
+    held,
     structure: {
       id: "", name, otherNames: namesOf(tags, name), category, lat, lng: lon, altitude: altitudeOf(tags.ele),
       countries, region, massif: null, references, claims, missingSince: null,

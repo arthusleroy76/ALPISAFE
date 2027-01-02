@@ -1,4 +1,4 @@
-# Demandes d'autorisation et lettres aux sources (CAS, FFRandonnée, camptocamp, IGN, FFME, refuges.info, avalanche.report)
+# Demandes d'autorisation et lettres aux sources (CAS, FFRandonnée, camptocamp, IGN, FFME, refuges.info, avalanche.report, SLF, LPO, FFCAM)
 
 Brouillons préparés le 1er/12/2026. **Rien n'est envoyé** : à relire, compléter (entre crochets) et envoyer toi-même. Une réponse écrite est nécessaire avant de reprendre quoi que ce soit.
 
@@ -265,6 +265,41 @@ J'aimerais montrer, sur la carte et le long d'un tracé, les zones de sensibilit
 Rien ne sera affiché avant votre réponse.
 
 Merci pour ce travail.
+
+Bien à vous,
+
+[signature]
+
+---
+
+## 10. FFCAM : informations de ses refuges
+
+Brouillon préparé le 02/01/2027, **non envoyé**. Adresse lue sur les mentions légales d'un site de refuge (https://refugeduglacierblanc.ffcam.fr/mentions_legales.html) : 24 avenue de Laumière, 75019 Paris, 01 53 72 87 00. Aucun e-mail du siège trouvé : à relever toi-même sur ffcam.fr.
+
+**À :** [FFCAM, service des refuges]
+**Objet :** AlpiSafe : reprendre les dates de gardiennage et les contacts de vos refuges
+
+Bonjour,
+
+Je développe AlpiSafe, une application web qui aide à préparer une sortie en montagne. C'est un projet personnel, sans publicité ni paiement aujourd'hui ; des offres payantes sont envisagées plus tard, et je préfère le dire dès maintenant.
+
+Son catalogue contient 92 lieux dont la fiche renvoie à un site en ffcam.fr. Vos mentions légales demandent une autorisation écrite avant toute reprise : je vous la demande donc. Pour chaque refuge, je souhaite afficher :
+
+- la période de gardiennage ;
+- le nombre de places, gardé et hors gardiennage ;
+- le téléphone et l'e-mail du refuge ;
+- les moyens de paiement acceptés et le prix de la nuitée ;
+- le lien vers vos pages de réservation et d'accès.
+
+Je ne reprendrais ni texte, ni photo, ni nom ou numéro personnel d'un gardien. Chaque information porterait votre nom, sa date et un lien vers la page du refuge. La réservation resterait chez vous : AlpiSafe ne fait qu'ouvrir votre page.
+
+Trois questions :
+
+1. Cette reprise est-elle permise, y compris si une offre payante existe un jour ? À quelles conditions ?
+2. Avez-vous un fichier ou une API ? Sinon, puis-je lire les pages une fois par semaine, à raison d'une page toutes les 30 secondes, comme le demande votre robots.txt ?
+3. Quelle mention souhaitez-vous ?
+
+D'ici votre réponse, AlpiSafe ne reprend rien de vos sites : il y renvoie par un lien.
 
 Bien à vous,
 

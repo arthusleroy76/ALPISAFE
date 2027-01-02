@@ -270,10 +270,17 @@ test("fiche d'un refuge FFCAM : lien vers sa page de réservation, sans annoncer
   await expect(sheet).not.toContainText("absent de l’outil");
 });
 
-test("site FFCAM non contrôlé : le lien mène au site du refuge, sans page de réservation devinée", async ({ page }) => {
-  await open(page, "/fr/refuges?fiche=r9944305839c9");
+test("fiche d'un refuge : son téléphone s'appelle d'une touche, avec sa source et sa date", async ({ page }) => {
+  await open(page, "/fr/refuges?fiche=rcf50ef4d7673");
+  const line = page.getByRole("region", { name: "Voir la fiche" }).locator(".sheet-facts > div").filter({ hasText: "Téléphone du refuge" });
+  await expect(line.getByRole("link")).toHaveAttribute("href", /^tel:\+33\d{9}$/);
+  await expect(line).toContainText(/OpenStreetMap, fiche modifiée le .+Il peut avoir changé\./);
+});
+
+test("site FFCAM sans page de réservation : le lien mène au site du refuge, sans page de réservation devinée", async ({ page }) => {
+  await open(page, "/fr/refuges?fiche=r449b49fbe9f6");
   const sheet = page.getByRole("region", { name: "Voir la fiche" });
-  await expect(sheet.getByRole("link", { name: "Ouvrir le site du refuge" })).toHaveAttribute("href", "https://refugealbert1er.ffcam.fr/");
+  await expect(sheet.getByRole("link", { name: "Ouvrir le site du refuge" })).toHaveAttribute("href", "https://refugechatelleret.ffcam.fr/");
   await expect(sheet.getByRole("link", { name: /réserver/ })).toHaveCount(0);
 });
 
