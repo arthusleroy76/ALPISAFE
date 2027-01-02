@@ -182,7 +182,7 @@ Pièges rencontrés plus tôt : « Aucune sortie enregistrée sur cet appareil �
 2. Sortie enregistrée dans le navigateur seulement, sur demande : à confirmer (l’export GPX et la fiche existent maintenant).
 3. Code couleur des cotations : B validé le 30/11, appliqué ; FFRandonnée avec le même code.
 3 bis. Seuil « information ancienne » de 5 ans : le garder ?
-3 quater. Carte des pentes : faire confirmer sa licence par l’IGN avant l’ouverture publique (rien d’écrit propre à la couche).
+3 quater. Carte des pentes : réponse générale de l’IGN reçue (29/12/2026), usage gratuit avec « ©IGN – nom du produit » ; reste à confirmer que la couche est bien un produit IGN, et sa date.
 3 quinquies. Bulletins hors de Suisse : licence d’avalanche.report non trouvée, Météo-France et autres à vérifier (peut demander de leur écrire).
 3 ter. Licences de réutilisation des échelles (CAS, FFME, FFRandonnée) : rien d’écrit dans les documents, à demander avant l’ouverture publique.
 4. Retours encore ouverts sur l’accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil, noir sur les autres pages.

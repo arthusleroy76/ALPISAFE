@@ -229,8 +229,8 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       tiles: ignTiles("GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN"),
       maxzoom: 16,
       bounds: FRANCE_BOUNDS,
-      // Courte, pour que les sources tiennent en deux lignes sur téléphone ; le détail est sur la page Sources.
-      attribution: `Pentes : ${IGN_LINK("© IGN")}`,
+      // Forme demandée par l'IGN (réponse de décembre 2026) : « ©IGN – nom du produit ».
+      attribution: `Pentes : ${IGN_LINK("© IGN – Carte des pentes")}`,
     },
     ignPhoto: {
       enabled: env.NEXT_PUBLIC_IGN_PHOTO_ENABLED !== "false",

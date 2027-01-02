@@ -24,7 +24,7 @@ Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, en
 | 2.1 | Club Alpin Suisse (**envoyée par la personne le 14/12/2026**, réponse attendue) | Reprise de ses listes de matériel ; usage de ses échelles de cotation | 1 |
 | 2.2 | FFRandonnée (**envoyée par la personne le 14/12/2026**, réponse attendue) | Reprise de « Préparer son sac à dos » ; usage de sa cotation | 2 |
 | 2.3 | camptocamp (**envoyée par la personne le 14/12/2026**, réponse attendue) | Usage de ses itinéraires, limites acceptables de l'API | 3 |
-| 2.4 | IGN (**envoyée par la personne le 14/12/2026**, réponse attendue) | Licence de la carte des pentes, date de mise à jour | 4 (neuf) |
+| 2.4 | IGN (**réponse générale reçue**, transmise le 29/12/2026 : gratuit, même payant, avec « ©IGN – nom du produit » ; reste à confirmer que la couche est un produit IGN, et sa date) | Licence de la carte des pentes, date de mise à jour | 4 (neuf) |
 | 2.5 | FFME (**envoyée par la personne le 14/12/2026**, réponse attendue) | Usage de ses échelles de cotation | 5 (neuf) |
 | 2.6 | refuges.info (**non envoyée** : la personne choisit de ne pas demander, 14/12/2026) | Usage de l'API, question du « non commercial » | 6 (neuf) |
 | 2.7 | avalanche.report (Euregio) | Licence des bulletins CAAML : rien n'est branché sans réponse | 7 (neuf) |
