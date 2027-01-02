@@ -7,8 +7,9 @@
 /** Indicatif, puis la forme du numéro sans lui. Le 09 français est gardé ; l'Italie garde son 0. */
 const FIXED_LINES: [string, RegExp][] = [
   ["33", /^[1-59]\d{8}$/],
-  // Après « 03 », seules les plages géographiques : un mobile 3xx précédé d'un 0 par erreur n'y entre pas.
-  ["39", /^(?!0878)0(?:[12456789]\d{4,9}|3(?:[0159]\d|2[1-4]|3[12]|[48][1-6]|6[2-59]|7[1-7])\d{2,7})$/],
+  // Un mobile italien commence par 3 et a 9 ou 10 chiffres : avec un 0 en trop, 10 ou 11. « 03 » s'arrête donc à 9,
+  // quitte à retenir les numéros fixes de dix chiffres de cette zone.
+  ["39", /^(?!0878)0(?:[12456789]\d{4,9}|3\d{4,7})$/],
   ["41", /^(?:2[12467]|3[1-4]|4[134]|5[256]|6[12]|[789]1)\d{7}$/],
   ["423", /^(?:2(?:01|1[27]|2[024]|3\d|6[02-578]|9[06])|3(?:[24]0|33|7[0135-7]|8[048]|9[0269]))\d{4}$/],
   // En 6, seuls les indicatifs de zone : 650 à 699 sont des mobiles, 662 est Salzbourg.
@@ -46,6 +47,9 @@ function phoneOf(written: string): string | null {
   // « 8123 / 8124 » : un numéro entier suivi d'une autre fin, qui n'est pas à recoller.
   const [first, ...rest] = written.split("/");
   if (rest.length && digitsIn(first) >= 8) return null;
+  // « 0000 - 0001 », « 00000-01 » : de même après un tiret, dans un numéro écrit avec des espaces.
+  const dash = written.lastIndexOf("-");
+  if (/\s/.test(written) && dash > 0 && digitsIn(written.slice(0, dash)) >= 8) return null;
   const compact = written.replace(/^\s*tel:/i, "").replace(/^\s*\(?\s*00/, "+");
   if (!/^[\s(]*\+[\d\s().\-/]+$/.test(compact)) return null;
   const italian = /^\D*39/.test(compact);
@@ -62,18 +66,63 @@ function phoneOf(written: string): string | null {
 export const readPhones = (value: string): Read => sorted(split(value), phoneOf);
 
 const ADDRESS = /^[\p{L}\p{N}._+-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+$/u;
-// « hut » et « haus » seuls prendraient des noms de famille (Hutter, Neuhaus) : seulement en fin de mot composé.
-const ROLE = /info|contact|kontakt|refuge|refugio|refugi|rifugio|huette\b|huette[n._-]|hutte\b|hutten|cabane|cabana|capanna|chamanna|koca|chalet|gite|schutzhaus|reserv|prenota|booking|buchung|office|bureau|accueil/;
+/** Mots de fonction ou de lieu : une adresse faite d'eux, ou de mots du nom du refuge, n'est celle de personne. */
+const ROLES = [
+  "info", "infos", "contact", "kontakt", "refuge", "refugio", "refugi", "rifugio", "hutte", "huette", "huettenwirt",
+  "huttenwirt", "cabane", "cabana", "capanna", "chamanna", "koca", "chalet", "gite", "schutzhaus", "reservation",
+  "reservations", "reservierung", "reserva", "reservas", "prenota", "prenotazione", "prenotazioni", "booking", "buchung",
+  "office", "bureau", "accueil",
+];
+const ARTICLES = [
+  "de", "du", "des", "la", "le", "les", "del", "della", "delle", "dei", "di", "da", "el", "los", "las", "al", "am",
+  "im", "der", "die", "das", "zur", "zum", "na", "pri",
+];
+// Quatre lettres au moins avant : « neuhaus » et « schutte » sont des noms de personnes.
+const COMPOUND = /^.{4,}(hutte|huette|haus)$/;
 
-const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ß", "ss");
+const UMLAUTS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue" };
+/** « Stüdl » s'écrit aussi « studl » et « stuedl ». */
+const spellings = (word: string) => {
+  const composed = word.normalize("NFC").toLowerCase();
+  return [plain(composed), plain(composed.replace(/[äöü]/g, (letter) => UMLAUTS[letter]))];
+};
+
+/**
+ * Le jeton est-il fait en entier de mots connus ? `null` : non. Sinon, vrai s'il porte un mot qui désigne le lieu,
+ * un article ne suffisant pas.
+ */
+function covered(token: string, vocabulary: Map<string, boolean>): boolean | null {
+  if (COMPOUND.test(token)) return true;
+  const found: (boolean | null)[] = [false, ...Array<null>(token.length).fill(null)];
+  for (let start = 0; start < token.length; start++) {
+    const before = found[start];
+    if (before === null) continue;
+    for (const [word, names] of vocabulary) {
+      if (token.startsWith(word, start)) found[start + word.length] = found[start + word.length] || before || names;
+    }
+  }
+  return found[token.length];
+}
+
+function vocabularyOf(hutName: string): Map<string, boolean> {
+  const vocabulary = new Map<string, boolean>(ROLES.map((word) => [word, true]));
+  // Une lettre seule du nom (« l'Aigle ») laisserait passer une initiale.
+  for (const word of hutName.split(/[^\p{L}\p{M}]+/u).flatMap(spellings)) {
+    if (word.length > 1 && !vocabulary.has(word)) vocabulary.set(word, word.length >= 4);
+  }
+  for (const article of ARTICLES) vocabulary.set(article, false);
+  return vocabulary;
+}
 
 export function readEmails(value: string, hutName: string): Read {
-  const words = plain(hutName).split(/[^\p{L}]+/u).filter((word) => word.length >= 4);
+  const vocabulary = vocabularyOf(hutName);
   return sorted(value.split(/[;,/]/), (written) => {
     const address = written.replace(/^mailto:/i, "").toLowerCase();
     if (!ADDRESS.test(address)) return null;
-    const local = plain(address.split("@")[0]);
-    return ROLE.test(local) || words.some((word) => local.includes(word)) ? address : null;
+    const tokens = plain(address.split("@")[0]).split(/[._+\-\d]+/).filter(Boolean);
+    const read = tokens.map((token) => covered(token, vocabulary));
+    return !read.includes(null) && read.includes(true) ? address : null;
   });
 }
 

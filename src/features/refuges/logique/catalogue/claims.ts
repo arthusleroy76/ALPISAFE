@@ -43,7 +43,7 @@ export const VALID_DAYS: Record<ClaimField, number> = {
   reservationPossible: 180, exploitant: 730, site: 730, siteReservation: 730,
   douche: 730, toilettes: 730, chauffage: 730, matelas: 730, repas: 365, electricite: 730, fauteuil: 730,
   lits: 730, cuisine: 730, chiens: 365, especes: 365, carte: 365, nuitee: 365, fermeACle: 365,
-  telephone: 365, courriel: 365,
+  telephone: 730, courriel: 730,
 };
 
 export type Claim = {

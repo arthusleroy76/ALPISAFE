@@ -9,6 +9,8 @@ export type Fact = {
   field: ClaimField; status: "actuel" | "ancien" | "contradictoire" | "inconnu"; value: string | null;
   /** La plus récente d'abord. */
   claims: Claim[];
+  /** Parmi elles, les périmées, quand un refuge a plusieurs contacts : chacune doit le dire. */
+  outdated?: Claim[];
 };
 
 export type SheetRow =
@@ -31,7 +33,9 @@ export function factOf({ claims }: Pick<Structure, "claims">, field: ClaimField,
     day(claim) !== "" && (Date.parse(today) - Date.parse(day(claim))) / DAY_MS <= (claim.validDays ?? VALID_DAYS[field]));
   const values = new Set(current.map(valueKey));
   const status = !known.length ? "inconnu" : !current.length ? "ancien" : values.size > 1 ? "contradictoire" : "actuel";
-  return { field, status, value: status === "actuel" ? current[0].value : null, claims: known };
+  const several = status === "contradictoire" && (CONTACT_FIELDS as readonly ClaimField[]).includes(field);
+  const outdated = several ? known.filter((claim) => !current.includes(claim)) : [];
+  return { field, status, value: status === "actuel" ? current[0].value : null, claims: known, ...(outdated.length && { outdated }) };
 }
 
 export function sheet(structure: Structure, today: string): SheetRow[] {

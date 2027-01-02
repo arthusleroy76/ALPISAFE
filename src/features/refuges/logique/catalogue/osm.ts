@@ -24,7 +24,8 @@ export function catalogueQuery([west, south, east, north]: Bbox, countries: stri
 
 export type Found = { element: Raw; countries: string[]; region: string | null };
 
-const PERSONAL_TAG = /(^|:|_)(phone|email|fax|mobile|whatsapp)(?![a-z])/;
+// Les messageries seulement en clé entière ou après « contact: » : « railway:signal » n'est à personne.
+const PERSONAL_TAG = /(^|:|_)(phones?|emails?|e-mails?|mail|telephone|tel|gsm|fax|mobile|whatsapp)(?![a-z])|^(contact:)?(sms|viber|telegram|signal)$/i;
 
 /** Les seules balises de contact lues, et seulement pour un refuge. */
 const CONTACT_TAGS = { telephone: ["phone", "contact:phone"], courriel: ["email", "contact:email"] } as const;

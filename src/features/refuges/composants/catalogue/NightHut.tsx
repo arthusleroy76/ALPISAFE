@@ -3,8 +3,8 @@
 /** La nuit en refuge, dans Préparer : choisir une fiche du catalogue et lire ce qu'on en sait, source et date comprises. */
 import { useState, type ReactNode } from "react";
 import { FAVORITES_KEY, parseFavorites } from "@/features/refuges/logique/favoris";
-import type { Claim } from "@/features/refuges/logique/catalogue/claims";
-import { factOf, sheet, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
+import { CONTACT_FIELDS, type Claim } from "@/features/refuges/logique/catalogue/claims";
+import { factOf, sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { bookingLink } from "@/features/refuges/logique/booking";
 import { httpsLink } from "@/features/refuges/logique/opening";
@@ -48,6 +48,17 @@ export function NightInfo({ structure, today }: { structure: Structure; today: s
       </Item>
     );
   };
+  const items = (facts: Fact[]) => facts.filter((fact) => fact.status !== "inconnu").map((fact) => {
+    const contact = (CONTACT_FIELDS as readonly string[]).includes(fact.field);
+    const limit = (fact.value !== null || contact) && catalogueTexts.limit(fact.field, fact.value ?? "");
+    return (
+      <Item key={fact.field} label={catalogueTexts.facts[fact.field as keyof typeof catalogueTexts.facts]}>
+        {factValue(catalogueTexts, fact)}
+        {limit && <small>{limit}</small>}
+      </Item>
+    );
+  });
+  const contacts = CONTACT_FIELDS.map((field) => factOf(structure, field, today));
   const site = factOf(structure, "site", today).claims[0];
   const url = site && httpsLink(site.value);
   const booking = bookingLink(structure, today);
@@ -61,15 +72,7 @@ export function NightInfo({ structure, today }: { structure: Structure; today: s
       {structure.missingSince && <p className="notice notice-warn">{catalogueTexts.missingSince(structure.missingSince)}</p>}
       <dl className="night-facts">
         {state("ouverture")}
-        {stateRow("ouverture").facts.filter((fact) => fact.status !== "inconnu").map((fact) => {
-          const limit = fact.value !== null && catalogueTexts.limit(fact.field, fact.value);
-          return (
-            <Item key={fact.field} label={catalogueTexts.facts[fact.field as keyof typeof catalogueTexts.facts]}>
-              {factValue(catalogueTexts, fact)}
-              {limit && <small>{limit}</small>}
-            </Item>
-          );
-        })}
+        {items(stateRow("ouverture").facts)}
         {state("acces")}
         <Item label={t.position}>
           {catalogueTexts.coordinates(structure.lat, structure.lng)}
@@ -79,6 +82,7 @@ export function NightInfo({ structure, today }: { structure: Structure; today: s
           {url ? <a href={url} target="_blank" rel="noopener noreferrer">{new URL(url).hostname}</a> : site?.value ?? catalogueTexts.unknown}
           {sourced(site)}
         </Item>
+        {items(contacts)}
         {state("reservation")}
       </dl>
       <div className="prep-links">

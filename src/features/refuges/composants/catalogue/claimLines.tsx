@@ -39,9 +39,13 @@ export function factValue(t: Texts, fact: Fact): ReactNode {
   if (fact.status === "actuel") return sourced(t, fact.claims[0]);
   if (fact.status === "contradictoire") {
     // Deux numéros ou deux adresses d'un refuge ne se contredisent pas.
-    if (CONTACTS.includes(fact.field)) return distinctValues(fact.claims).map((claim) => <div key={claim.value}>{sourced(t, claim)}</div>);
+    if (CONTACTS.includes(fact.field)) return distinctValues(fact.claims).map((claim) => (
+      <div key={claim.value}>{fact.outdated?.includes(claim) ? <small>{lastKnown(t, [claim])}</small> : sourced(t, claim)}</div>
+    ));
     if (!LINKS.has(fact.field)) return t.contradiction(fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(t.separator));
     return <>{t.severalSites}{distinctValues(fact.claims).map((claim) => <div key={claim.value}>{sourced(t, claim)}</div>)}</>;
   }
-  return <>{t.unknown}<small>{lastKnown(t, distinctValues(fact.claims))}</small></>;
+  const old = distinctValues(fact.claims);
+  // Deux contacts périmés ne sont pas des saisies qui divergent : une mention chacun.
+  return <>{t.unknown}<small>{CONTACTS.includes(fact.field) ? old.map((claim) => <div key={claim.value}>{lastKnown(t, [claim])}</div>) : lastKnown(t, old)}</small></>;
 }

@@ -7,21 +7,21 @@ La fiche d'un refuge (`/fr/refuges?fiche=…`) donne de quoi le joindre, d'aprè
 ## Règles
 
 - Catégorie `refuge` seulement. Cabane, abri et bivouac : rien, ni dans le cache ni sur la fiche.
-- Balises lues : `phone`, `contact:phone`, `email`, `contact:email`, avec leur `check_date`. Les autres balises personnelles (`mobile`, `fax`, `operator:phone`, `whatsapp`…) sont retirées. Aucun nom de gardien n'est lu.
+- Balises lues : `phone`, `contact:phone`, `email`, `contact:email`, avec leur `check_date`. Les autres balises personnelles (`mobile`, `fax`, `operator:phone`, `whatsapp`, `telephone`, `tel`, `gsm`, `mail`, `phones`, `emails`, `sms`, `viber`, `telegram`, `signal`…), sans tenir compte de la casse, sont retirées ; les messageries seulement en clé entière ou après `contact:`. Aucun nom de gardien n'est lu.
 - Le filtre passe au nettoyage, avant l'écriture du cache `build/refuges-cache/` : les valeurs refusées n'y entrent pas, seul leur nombre est noté (`contactHeld`). Le rapport d'import compte les publiés et les retenus sans en recopier aucun.
-- Validité : 365 jours. Au-delà, la fiche écrit « Dernière information ».
-- Plusieurs numéros ou adresses : tous affichés, chacun avec sa source et sa date, sans dire qu'ils se contredisent.
+- Validité : 730 jours, comme le site du refuge. Au-delà, la fiche écrit « Dernière information ».
+- Plusieurs numéros ou adresses : tous affichés, chacun avec sa source et sa date, sans dire qu'ils se contredisent ; chaque périmé dit « Dernière information ».
 - Pas dans l'historique des changements : ni l'apparition au premier import, ni un remplacement (un numéro retiré ne doit pas être republié comme « ancienne valeur »).
 - Absents : aucune ligne, et ils ne sont pas listés parmi les inconnus.
 
 ## Numéros
 
-Liste blanche ; tout le reste est retenu. Un numéro sans indicatif, ou qui porte autre chose que des chiffres et de la ponctuation, est retenu.
+Liste blanche ; tout le reste est retenu. Un numéro sans indicatif, ou qui porte autre chose que des chiffres et de la ponctuation, est retenu. De même un numéro entier suivi d'une autre fin (« 0000 / 0001 », « 0000 - 0001 », « 00000-01 » dans un numéro écrit avec des espaces).
 
 | Indicatif | Gardé | Retenu notamment |
 |---|---|---|
 | FR +33 | 9 chiffres commençant par 1 à 5, ou 9 | 6, 7, 08 |
-| IT +39 | 0 suivi de 5 à 10 chiffres, le 0 restant après +39 | 3 (mobiles), 0878, second chiffre hors plage après 03 |
+| IT +39 | 0 suivi de 4 à 9 chiffres, le 0 restant après +39 ; après 03, 9 chiffres au plus en tout | 3 (mobiles), 0878, 03 de 10 chiffres et plus (un mobile avec un 0 en trop en a 10 ou 11) |
 | CH +41 | zones 21 à 91 | 74 à 79 (mobiles), 51, 58, 8xx, 9xx |
 | LI +423 | 7 chiffres des plages fixes | 6, 7, 8, 9 |
 | AT +43 | 1 à 4, 5 (hors 50x, 51, 57, 59), 61x, 62x, 64x, 65x de zone, 662, 7 (hors 720, 780) | 650 à 699 mobiles, 8, 9 |
@@ -36,13 +36,15 @@ Limites : un numéro fixe peut être renvoyé vers un mobile, ou être celui du 
 
 ## E-mails
 
-Publié si la partie avant `@` porte un mot de fonction ou de lieu (info, contact, refuge, rifugio, hütte, cabane, capanna, koca, reservation, prenotazioni, office…) ou un mot d'au moins quatre lettres du nom du refuge. « hut » et « haus » seuls ne comptent pas : Hutter et Neuhaus sont des noms de personnes.
+La partie avant `@` est coupée en jetons aux `.`, `_`, `+`, `-` et aux chiffres. Chaque jeton doit être fait en entier de mots connus mis bout à bout : mot de fonction ou de lieu (info, contact, refuge, rifugio, hütte, cabane, capanna, koca, reservation, prenotazioni, office…), mot du nom du refuge, article ou préposition (de, du, la, del, am, zur, na…). Il en faut au moins un de fonction ou de lieu, ou un mot du nom d'au moins quatre lettres. Un jeton qui ne se décompose pas, une initiale comprise, fait retenir l'adresse. « ü » se lit « u » et « ue » (ö, ä de même).
 
-Limite : un refuge qui porte le nom d'une personne laisse passer une adresse qui porte ce nom.
+Un composé en -hütte, -huette ou -haus vaut un mot de lieu s'il a au moins quatre lettres avant, les autres jetons restant connus : « neuhaus » et « schutte » sont retenus.
+
+Limites : une adresse faite des mots du nom passe même quand ce nom est celui d'une personne (`jean.collet@` pour « Refuge Jean Collet ») ; un nom de famille long en -haus ou -hütte (Holzhaus) passe. Des adresses de refuges sont retenues à tort (mot étranger au nom, initiale).
 
 ## Écran
 
-Dans « Réservation », sous les faits existants : « Téléphone du refuge » (`tel:`) et « E-mail du refuge » (`mailto:`), chacun avec « Relevé dans OpenStreetMap, il peut avoir changé. », la source et la date. Cible tactile de 44 px. « Nuit en refuge » de Préparer ne change pas.
+Dans « Réservation », sous les faits existants : « Téléphone du refuge » (`tel:`) et « E-mail du refuge » (`mailto:`), chacun avec « Relevé dans OpenStreetMap, il peut avoir changé. », la source et la date. Cible tactile de 44 px. « Nuit en refuge » de Préparer montre les mêmes lignes, quand elles existent, à côté du site du refuge.
 
 ## Import
 
