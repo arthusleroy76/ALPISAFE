@@ -28,6 +28,11 @@ Le bulletin d'avalanche se garde en le lisant à l'étape Conditions (`2026-12-2
 - « Changer de lieu » ouvre la recherche et devient « Annuler ». Annuler referme la recherche : le lieu et la prévision affichée restent, aucune requête ne part.
 - Le focus suit le geste : premier champ à l'ouverture, bouton à l'annulation, titre « Lieu : X » après un choix. Changer de catégorie ne le déplace pas sur ce titre.
 
+## Position à l'arrivée (31/12/2026)
+- Arriver sur une page Météo par un lien l'ouvre en haut, quelle que soit la position de la page quittée. Précédent rend la position.
+- Next ne remonte la page que si le haut du contenu propre à la page est hors de l'écran. Le titre, la recherche et les catégories étant dans le layout, ce contenu commence vers 560 px : souvent déjà visible, il laissait la page décalée. Chaque page commence donc par `PageTop`, un repère vide placé tout en haut du document. Une nouvelle catégorie doit le poser aussi.
+- D'une catégorie à l'autre, la page ne remonte pas (`scroll={false}` sur ces liens).
+
 ## Règles
 - Rien ne part avant un geste, et le lieu n'est jamais écrit dans l'adresse.
 - Un seul bloc par page, nappes de gris arrondies, pas de filets ; la couleur est réservée aux informations.

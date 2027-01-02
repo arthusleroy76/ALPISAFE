@@ -43,6 +43,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **Fait (24/12), branche `meteo/apercu-avant-ajout`** : avant d’ajouter ou de remplacer la prévision d’une sortie, ses valeurs sont montrées (et celles déjà gardées) ; « Changer de lieu » s’annule et le focus suit le geste. Détail dans `superpowers/specs/2026-12-23-page-meteo-directe-design.md`. **Reste** : essai sur un vrai téléphone et avec un vrai lecteur d’écran. **Focus de l’ajout replacé (24/12), branche `meteo/focus-apercu`** : sur l’aperçu, puis sur le bouton de demande ou sur le lien de la sortie.
 
+**Corrigé (31/12/2026), branche `meteo/arrivee-en-haut`** : les cinq pages Météo pouvaient s’ouvrir décalées vers le bas quand on y venait d’une page défilée ; elles s’ouvrent en haut, et Précédent rend la position. Cause et règle dans la même conception. **Reste** : essai sur Safari et un vrai téléphone.
+
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi. **Pyrénées et Andorre ouvertes le 23/12** (recherche de lieux et webcams, conception `superpowers/specs/2026-12-23-pyrenees-design.md`).
 2. **Fait (30/11)** : activité, date, participants, nombre de jours. **Fait (2/12) : étapes par jour** (nuits choisies parmi les points de passage, journées calculées, dans la fiche). **Fait (4/12) : heure de départ de chaque jour** (arrivée estimée du jour).

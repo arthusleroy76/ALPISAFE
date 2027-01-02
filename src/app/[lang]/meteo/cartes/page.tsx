@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PageTop } from "@/features/meteo-avalanches/meteo/composants/PageTop";
 import { WeatherMapsView } from "@/features/meteo-avalanches/meteo/composants/WeatherMapsView";
 import { availableWeatherLayers } from "@/features/meteo-avalanches/meteo/logique/layer-state";
 import { providers } from "@/shared/providers";
@@ -17,6 +18,7 @@ export default function MeteoCartesPage() {
   if (availableWeatherLayers(providers).length === 0) notFound();
   return (
     <>
+      <PageTop />
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Météo", path: "/fr/meteo" }, { name: "Cartes", path: "/fr/meteo/cartes" }])} />
       <WeatherMapsView />
     </>
