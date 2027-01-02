@@ -404,3 +404,5 @@ Hors du lot, à reprendre :
 ## Les portions du bulletin sur la carte de « Préparer » (01/01/2027)
 
 Fait (branche `carte/portions-du-bulletin-dans-preparer`, pas en ligne) : à l'étape Conditions, la petite carte élargit les portions citées par le bulletin, avec sa légende ; le bloc et « Relire » disent le seuil d'environ 25°. Conception : `superpowers/specs/2027-01-01-portions-du-bulletin-dans-preparer-design.md`. **Reste** : essai sur un vrai téléphone et avec de vrais bulletins en saison ; autre navigateur que Chromium ; le texte `how` du croisement de l'ancienne carte (`fr-avalanche.ts`) ne dit pas les 25°.
+
+Import du 02/01/2027 : 1 584 refuges sur 4 306 ont au moins un contact (1 155 un téléphone, 971 un e-mail), dont 67 des 84 refuges à site FFCAM. 968 numéros et 291 e-mails retenus. 76 sites FFCAM mènent droit à leur page de réservation. **Reste à la personne** : envoyer ou non la lettre à la FFCAM (`demandes-autorisation.md`, 10), sans quoi dates de gardiennage, prix et places hors gardiennage restent sur ses sites.

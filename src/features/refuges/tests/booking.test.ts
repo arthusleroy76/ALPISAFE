@@ -22,8 +22,13 @@ describe("lien de réservation d'un refuge", () => {
       .toEqual({ tool: "site", url: "https://refugedesecrins.ffcam.fr/reservation.html" });
   });
 
-  it("mène au site tel que le catalogue le donne quand sa page de réservation n'a pas été contrôlée", () => {
-    const home = "https://refugealbert1er.ffcam.fr/";
+  it("mène à la page de réservation du refuge du Glacier Blanc", () => {
+    expect(linkOf({ claims: [site("https://refugeduglacierblanc.ffcam.fr/")] }))
+      .toEqual({ tool: "site", url: "https://refugeduglacierblanc.ffcam.fr/reservation.html" });
+  });
+
+  it("mène au site tel que le catalogue le donne quand sa page de réservation n'existe pas", () => {
+    const home = "https://refugechatelleret.ffcam.fr/";
     expect(linkOf({ claims: [site(home)] })).toEqual({ tool: "home", url: home });
   });
 
